@@ -129,6 +129,52 @@
     return `<label class="hx-sel hx-yr"><span class="sr">Stagione</span><select id="${id}" data-cx="1" aria-label="Stagione" onchange="window.CX.setSeason(this.value)">${seasons().map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>Stagione ${label(k)}${k === cur ? ' (in corso)' : ''}</option>`).join('')}</select></label>`;
   }
 
+  // ── Staffette (Team Relay): gara mista, ognuno con la sua categoria e i punti della posizione della squadra. La pagina
+  //    gara è unica (renderGaraStorica, id REL_<numero FCI>), con la categoria accanto a ogni corridore.
+  const _staffette = new Map();   // stagione -> staffette di quella stagione (solo se letta davvero)
+  async function staffetteDi(k) {
+    if (_staffette.has(k)) return _staffette.get(k);
+    const d = await loadSeason(k).catch(() => null);
+    if (!d) return {};
+    const out = {};
+    for (const g of d.cal) {
+      const mie = d.res.filter(r => r.staffetta && r.gara === g.fci_id);
+      if (mie.length) out['REL_' + g.fci_id] = { g, righe: mie, calId: `${slug(g.nome)}_${g.data}` };
+    }
+    _staffette.set(k, out);
+    return out;
+  }
+  async function stagioni() {
+    if (!cxIdx) cxIdx = await getJson('/data/ciclocross/index.json');
+    return seasons();
+  }
+  // id della staffetta per un indirizzo gara (quello di calendario, anche con la categoria in coda), oppure ''
+  async function idStaffetta(garaId) {
+    const m = String(garaId || '').match(/^(.*_(\d{4})-(\d{2})-\d{2})(?:_[A-Z0-9]+_[MF])?$/);
+    if (!m) return '';
+    // la stagione del ciclocross va da settembre a febbraio: le gare di primavera ed estate non si cercano
+    const anno = +m[2], mese = +m[3];
+    if (mese > 3 && mese < 9) return '';
+    const primo = mese >= 9 ? anno : anno - 1, k = `${primo}-${String(primo + 1).slice(2)}`;
+    try {
+      if (!(await stagioni()).includes(k)) return '';
+      const tutte = await staffetteDi(k);
+      return Object.keys(tutte).find(x => tutte[x].calId === m[1]) || '';
+    } catch (e) { return ''; }
+  }
+  async function datiStaffetta(id) {
+    let x = null;
+    for (const k of await stagioni().catch(() => [])) { x = (await staffetteDi(k))[id]; if (x) break; }
+    if (!x) return { risultati: [] };
+    const { g, righe } = x;
+    const mult = Math.max(MULT[String(g.geo || 'Regionale').toLowerCase()] || 1, /campionato regionale/i.test(g.nome) ? 2 : 1);
+    const categoria = (c) => { const n = CAT_LABEL[c.replace(/_[MF]$/, '')] || c; return c.endsWith('_F') ? 'Donne ' + n.replace('Allievi', 'Allieve') : n; };
+    return { risultati: righe.map(r => { const pos = parseInt(r.pos, 10) || 0; return { posizione: pos, gruppo: r.gruppo || '', atleta_id: r.atleta_id, nome_completo: r.nome, team: r.club,
+      categoria: categoria(r.cat), punti: ((typeof BASEPTS !== 'undefined' && BASEPTS[pos]) || 0) * mult,
+      nome_gara: g.nome, data: g.data, regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '', distacco: null }; }), media: [] };
+  }
+  window.CXStaffette = { id: idStaffetta, dati: datiStaffetta };
+
   // ── Conversione nel formato della stagione su strada ─────────────
   function build(liveGd) {
     const { cal, res } = cxData;
@@ -176,7 +222,7 @@
     // se ognuno parte da 1 (classifiche separate) si riordina ciascuno per conto suo.
     for (const r of res) r._pc = 0;
     const byKey = {};
-    for (const r of res) { const q = parseInt(r.pos, 10); if (q >= 1 && /^ES[12]_/.test(r.cat)) ((byKey[r.gara + '|' + r.cat] ||= {})[r.gruppo] ||= []).push(r); }   // solo Esordienti: Allievi, Juniores ed Elite/U23 tengono la posizione 1-10 della gara, qualunque sia l'anno
+    for (const r of res) { const q = parseInt(r.pos, 10); if (!r.staffetta && q >= 1 && /^ES[12]_/.test(r.cat)) ((byKey[r.gara + '|' + r.cat] ||= {})[r.gruppo] ||= []).push(r); }   // solo Esordienti: Allievi, Juniores ed Elite/U23 tengono la posizione 1-10 della gara, qualunque sia l'anno
     for (const grp of Object.values(byKey)) {
       const gs = Object.values(grp);
       const all = gs.flat();
@@ -190,7 +236,7 @@
     // Allievi, Juniores, Elite/U23: 1° e 2° anno sono UNA sola classifica (un solo 1°, 2°, 3°...). Se la FCI le pubblica come due
     // classifiche separate (ognuna parte da 1) le si intreccia per posizione, con l'anno più alto davanti a parità, senza doppioni.
     const byKey2 = {};
-    for (const r of res) { const q = parseInt(r.pos, 10); if (q >= 1 && !/^ES[12]_/.test(r.cat)) ((byKey2[r.gara + '|' + r.cat] ||= {})[r.gruppo] ||= []).push(r); }
+    for (const r of res) { const q = parseInt(r.pos, 10); if (!r.staffetta && q >= 1 && !/^ES[12]_/.test(r.cat)) ((byKey2[r.gara + '|' + r.cat] ||= {})[r.gruppo] ||= []).push(r); }
     for (const grp of Object.values(byKey2)) {
       const gs = Object.values(grp), all = gs.flat();
       if (gs.length < 2 || new Set(all.map(x => parseInt(x.pos, 10))).size === all.length) continue;   // una sola classifica, o già fette di una generale: posizioni della gara

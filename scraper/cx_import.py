@@ -14,7 +14,8 @@ dell'anno prima). I gruppi OPEN valgono ELI. Giovanissimi, Master e altro restan
 
 Uscita (cartella data/ciclocross/<stagione>/):
   calendar.json   gare del calendario (ciclocross, team relay, gravel segnalato)
-  results.json    una riga per piazzamento, con team DELLA GARA (non quello di strada)
+  results.json    una riga per piazzamento, con team DELLA GARA (non quello di strada). Le staffette (Team Relay) ci stanno
+                  con "staffetta": true: gara mista, ognuno con la sua categoria e la posizione della squadra
   athletes.json   per codice FCI: atleta_id, genere, ultima categoria/club
   review.json     gruppi non mappati, omonimi (stesso nome, piu codici FCI), doppioni nella stessa gara
 
@@ -136,6 +137,29 @@ def mappa_categoria(gruppo, cat):
     return None, 'non_riconosciuto'
 
 
+# ── Staffette ───
+# Categoria di chi corre una staffetta: quella delle sue altre gare della stagione; se non ne ha, dalla colonna «Cat.»
+STAFFETTA_CAT = {'ES': 'ES1', 'ED': 'ES1', 'AL': 'AL', 'DA': 'AL', 'JU': 'JUN', 'JUN': 'JUN', 'DJ': 'JUN', 'EL': 'ELI', 'UN': 'ELI', 'DE': 'ELI', 'DU': 'ELI'}
+
+
+def categorie_staffetta(staffette, results):
+    """Righe delle staffette complete di categoria; Master, Giovanissimi e sigle sconosciute restano fuori."""
+    note = {}
+    for r in sorted(results, key=lambda r: r['data']):
+        if not r.get('staffetta'):
+            note[r['cod_fci']] = r['cat']
+    out = []
+    for r in staffette:
+        cat = r.get('cat') or note.get(r['cod_fci'])
+        if not cat:
+            sigla = (r.get('cat_fci') or '').upper()
+            base = STAFFETTA_CAT.get(sigla)
+            cat = f"{base}_{'F' if sigla in FEMM_CAT else 'M'}" if base else None
+        if cat:
+            out.append({**r, 'cat': cat})
+    return out
+
+
 # ── Calendario ───────────────────────────────────────────────────────────────
 def calendario_mese(anno, mese):
     out = {}
@@ -245,6 +269,7 @@ def main():
     # 2. dettagli
     limite = (datetime.date.today() - datetime.timedelta(days=refresh_days)).isoformat()
     results, review_gruppi_fuori, review_gruppi_incerti = [], collections.Counter(), collections.Counter()
+    staffette = []
     non_rec = collections.Counter()
     calendario = []
     scaricate = 0
@@ -253,6 +278,8 @@ def main():
         old = prev_cal.get(rid)
         passata = g['data'] <= oggi
         riusa = bool(old) and rid in prev_results and g['data'] < limite and old.get('n_righe', 0) > 0
+        if riusa and 'relay' in (old.get('tipo_gara') or '').lower() and not any(r.get('staffetta') for r in prev_results[rid]):
+            riusa = False  # staffetta salvata nel vecchio formato
         if riusa:
             g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe') if k in old})
             results.extend(prev_results[rid])
@@ -271,6 +298,14 @@ def main():
         n = 0
         if g.get('disciplina') != 'ciclocross':
             continue  # gravel e altro: hanno la loro stagione (anno solare) e il loro importer
+        if d and 'relay' in (g.get('tipo_gara') or '').lower():
+            # staffetta: piu corridori per posizione; la categoria si assegna dopo, quando si conoscono tutte le gare
+            righe = [{'gara': rid, 'data': g['data'], 'gruppo': c['gruppo'], 'pos': x['pos'], 'cod_fci': x['cod_fci'], 'atleta_id': atleta_id(x['nome']),
+                      'nome': x['nome'], 'club': x['club'], 'cat_fci': x['cat_fci'], 'staffetta': True} for c in d['classifiche'] for x in c['righe']]
+            staffette.extend(righe)
+            g['n_righe'] = len(righe)
+            calendario.append(g)
+            continue
         if d and g.get('disciplina') == 'ciclocross':
             visti = set()
             for c in d['classifiche']:
@@ -294,6 +329,8 @@ def main():
         calendario.append(g)
         if scaricate % 20 == 0 and scaricate:
             print(f'  dettagli scaricati: {scaricate}', flush=True)
+
+    results.extend(categorie_staffetta(staffette, results))
 
     # schede doppie gia' unite (data/atleti_alias.json: vecchio id -> id vero)
     try:

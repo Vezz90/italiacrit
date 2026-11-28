@@ -5197,7 +5197,7 @@ function route() {
     // eventuale suffisso leggibile dopo l'id (es. "CIC_1620-trofeo-sintofarm-
     // 2008", vedi _ciclismoGaraHref) è puramente cosmetico/SEO: si legge solo
     // la parte numerica iniziale, il resto viene ignorato dal router.
-    if (m_gara[1].startsWith('PRO_')) return renderGaraStorica(m_gara[1]);   // gare professionistiche in Italia (PCS), stessa pagina delle storiche
+    if (m_gara[1].startsWith('PRO_') || m_gara[1].startsWith('REL_')) return renderGaraStorica(m_gara[1]);   // gare professionistiche in Italia (PCS) e staffette, stessa pagina delle storiche
     if (m_gara[1].startsWith('CIC_')) {
       const numId = (m_gara[1].slice(4).match(/^\d+/) || [])[0];
       return renderGaraStorica(numId || m_gara[1].slice(4));
@@ -21173,7 +21173,9 @@ window._proAttachCalIds = function (events) {
 async function renderGaraStorica(ciclismoGaraId) {
   // Gare professionistiche in Italia (id PRO_<slug>_<anno>, dati PCS, senza punti): stessa pagina, altra sorgente dati
   const isPro = String(ciclismoGaraId).startsWith('PRO_');
-  const garaKey = isPro ? String(ciclismoGaraId) : 'CIC_' + ciclismoGaraId;
+  // Staffette di ciclocross (id REL_<numero FCI>): gara mista, più corridori per posizione
+  const isRel = String(ciclismoGaraId).startsWith('REL_');
+  const garaKey = isPro || isRel ? String(ciclismoGaraId) : 'CIC_' + ciclismoGaraId;
   const _srcPath = isPro ? `/data/pro-race/${encodeURIComponent(ciclismoGaraId)}` : `/ciclismo-results/gara/${encodeURIComponent(ciclismoGaraId)}`;
   window._currentGaraId = garaKey;
   // Un solo tentativo poteva mostrare "pagina non trovata" per una gara che
@@ -21185,8 +21187,8 @@ async function renderGaraStorica(ciclismoGaraId) {
   // secondi (osservato dal vivo: 8s su un tentativo).
   let payload;
   try {
-    payload = await apiCall(_srcPath);
-    for (let wait = 2000; !payload?.risultati?.length && wait <= 4000; wait += 2000) {
+    payload = isRel ? await window.CXStaffette.dati(garaKey) : await apiCall(_srcPath);
+    for (let wait = 2000; !isRel && !payload?.risultati?.length && wait <= 4000; wait += 2000) {
       await new Promise(r => setTimeout(r, wait));
       payload = await apiCall(_srcPath);
     }
@@ -21218,7 +21220,7 @@ async function renderGaraStorica(ciclismoGaraId) {
   // come fa _loadGaraPcsExt sulle gare native (lì il circuito ICS è sempre
   // completo 1-10, qui può avere buchi in mezzo).
   try {
-    const pcsRows = isPro ? [] : await apiCall(`/pcs-results/gara/${encodeURIComponent(garaKey)}`);
+    const pcsRows = isPro || isRel ? [] : await apiCall(`/pcs-results/gara/${encodeURIComponent(garaKey)}`);
     const havePos = new Set(rows.map(r => r.posizione));
     // Un corridore può già essere presente in ciclismo_results con una
     // posizione DIVERSA da quella PCS (la numerazione di ciclismo.info ha
@@ -21291,9 +21293,39 @@ async function renderGaraStorica(ciclismoGaraId) {
         <td class="td-hide-mobile">${esc(r.distacco && !/^,+$/.test(r.distacco) ? r.distacco : '—')}</td>
         <td class="td-hide-mobile" style="text-align:right">—</td>
         <td class="td-hide-mobile" style="text-align:right">—</td>
-        <td class="td-pts">${isPro && r.atleta_id && _ptsMap[r.atleta_id] != null ? esc(_ptsMap[r.atleta_id]) : '—'}</td>
+        <td class="td-pts">${isRel && r.punti ? esc(r.punti) : isPro && r.atleta_id && _ptsMap[r.atleta_id] != null ? esc(_ptsMap[r.atleta_id]) : '—'}</td>
       </tr>`;
     }).join('');
+
+  // Staffetta: raggruppata per squadra come la cronometro a squadre, con la categoria accanto a ogni corridore.
+  // Se i componenti sono di società diverse la riga è «Squadra mista» e ognuno ha accanto la sua.
+  const _relayRows = () => {
+    const perPos = new Map();
+    const chiave = r => `${r.gruppo || ''}|${r.posizione}`;
+    rows.forEach(r => { if (!perPos.has(chiave(r))) perPos.set(chiave(r), []); perPos.get(chiave(r)).push(r); });
+    const squadre = Object.values(globalData?.teams || {});
+    const ordine = k => [k.slice(0, k.lastIndexOf('|')), +k.slice(k.lastIndexOf('|') + 1) || 999];
+    return [...perPos.keys()].sort((a, b) => ordine(a)[0].localeCompare(ordine(b)[0]) || ordine(a)[1] - ordine(b)[1]).map(k => {
+      const g = perPos.get(k), pos = g[0].posizione, nomi = [...new Set(g.map(r => r.team).filter(Boolean))], una = nomi.length === 1;
+      const t = una ? squadre.find(x => String(x.nome || '').toUpperCase() === nomi[0].toUpperCase()) : null;
+      const titolo = una ? nomi[0] : 'Squadra mista';
+      const punti = g[0].punti;
+      return `<tr><td colspan="8" style="padding:0;border:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;${pos === 1 ? 'background:rgba(245,196,0,.06);' : ''}border-bottom:1px solid var(--border-subtle)">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0">
+            <span class="td-pos ${posClass(pos)}" style="font-weight:800;flex-shrink:0">${pos ? pos + '°' : '—'}</span>
+            ${t ? `<a href="#/team/${esc(t.id)}" style="font-weight:700;font-family:var(--font-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(titolo)}</a>` : `<span class="sq-team" style="font-weight:700;font-family:var(--font-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(titolo)}</span>`}
+          </div>
+          <div style="display:flex;align-items:center;gap:16px;font-size:.85rem;color:var(--text-secondary);flex-shrink:0"><span>—</span><strong style="color:var(--primary)">${punti ? esc(punti) : '—'} pt</strong></div>
+        </div>
+        ${g.map(r => `<div class="sq-rider" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 4px 5px 38px;font-size:.84rem;border-bottom:1px solid var(--border-subtle)">
+          ${r.atleta_id ? `<a href="#/atleta/${esc(r.atleta_id)}" style="color:var(--text-secondary)">${esc(r.nome_completo)}</a>` : `<span>${esc(r.nome_completo)}</span>`}
+          <span class="sq-cat" style="font-size:.72rem;color:var(--text-muted)">${esc(r.categoria || '')}</span>
+          ${una ? '' : `<span class="sq-club" style="font-size:.72rem;color:var(--text-muted)">${esc(r.team || '')}</span>`}
+        </div>`).join('')}
+      </td></tr>`;
+    }).join('');
+  };
 
   const posColorMedia = p => p === 1 ? 'var(--gold)' : p === 2 ? 'var(--silver)' : p === 3 ? 'var(--bronze)' : 'var(--text-muted)';
   const posLabelMedia = p => { p = Number(p); if (!p) return ''; return p === 1 ? '🥇 1°' : p === 2 ? '🥈 2°' : p === 3 ? '🥉 3°' : `${p}°`; };
@@ -21465,15 +21497,17 @@ async function renderGaraStorica(ciclismoGaraId) {
           <thead><tr>
             <th>POS</th><th>ATLETA</th><th class="td-hide-mobile">TEAM</th>${cats.length > 1 ? '<th class="td-hide-mobile">CATEGORIA</th>' : ''}<th class="td-hide-mobile">TEMPO</th><th class="td-hide-mobile" style="text-align:right">KM</th><th class="td-hide-mobile" style="text-align:right">MEDIA</th><th class="td-pts">PTS</th>
           </tr></thead>
-          <tbody id="main-results-tbody">${rowsHtml}</tbody>
+          <tbody id="main-results-tbody">${isRel ? _relayRows() : rowsHtml}</tbody>
         </table>
       </div>
       <div id="gara-pcs-ext"></div>
     </div>
     <div id="race-albo-doro" style="margin-top:8px;display:none"><div style="padding:20px;color:var(--text-muted);font-size:.86rem">Caricamento…</div></div>
+    ${isRel ? '<div id="gara-comments-section" style="margin-top:28px"></div>' : ''}
     <div style="font-size:.72rem;color:var(--text-muted);margin-top:12px">${isPro ? (Object.keys(_ptsMap).length ? 'Gara professionistica (UCI) · risultati da ProCyclingStats · punti ICS (×3) alle atlete italiane in archivio.' : 'Gara professionistica (UCI) · risultati da ProCyclingStats · nessun punto ICS.') : 'Dati storici — archivio in fase di validazione.'}</div>
     </div>
   `);
+  if (isRel) _loadGaraComments(garaKey);
   if (!isPro) _injectRaceAlboDoro(garaKey, { nomeGara: first.nome_gara, luogo: first.luogo || '', gender: /^DONNE/i.test(String(cats[0] || '')) ? 'F' : 'M', band: _ALBO_BAND_OF[String(cats[0] || '').toUpperCase()] || 'ELI' });
 
   // (I risultati PCS sono già stati uniti a "rows" più sopra, per riempire
@@ -25905,6 +25939,11 @@ function _initGaraMediaModals() {
 
 async function renderGara(gara_id) {
   if (!globalData) return;
+  // gara di ciclocross che è una staffetta: pagina unica, mista
+  const _dove = location.pathname + location.hash;
+  const _staffetta = window.CXStaffette ? await window.CXStaffette.id(gara_id) : '';
+  if (_dove !== location.pathname + location.hash) return;   // nel frattempo si e cambiata pagina
+  if (_staffetta) return renderGaraStorica(_staffetta);
   const { resultsRaw, calendar } = globalData;
 
   // Esordienti 1°/2° Anno sono categorie indipendenti come tutte le altre

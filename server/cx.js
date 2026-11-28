@@ -12,7 +12,7 @@ function buildCx(cal, res) {
   const list = (res || []).map(r => ({ ...r, _pc: 0 }));
   const gruppi = (soloEs) => {
     const m = {};
-    for (const r of list) { if (parseInt(r.pos, 10) >= 1 && /^ES[12]_/.test(r.cat) === soloEs) ((m[r.gara + '|' + r.cat] ||= {})[r.gruppo] ||= []).push(r); }
+    for (const r of list) { if (!r.staffetta && parseInt(r.pos, 10) >= 1 && /^ES[12]_/.test(r.cat) === soloEs) ((m[r.gara + '|' + r.cat] ||= {})[r.gruppo] ||= []).push(r); }
     return Object.values(m).map(g => Object.values(g));
   };
   for (const gs of gruppi(true)) {
