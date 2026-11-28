@@ -36,7 +36,12 @@
   "MASTER FASCIA 4": 1,
   "EWS": 1
  },
- "gruppi_non_riconosciuti": {},
+ "gruppi_non_riconosciuti": {
+  "55-59 M": 11,
+  "70-74 M": 8,
+  "65-69 M": 5,
+  "80+": 1
+ },
  "gruppi_anno_incerto": {},
  "omonimi_stesso_nome_codici_diversi": {
   "SERRA_FEDERICO": [
