@@ -55,6 +55,23 @@
   }
   const top3Html = list => `<ol class="hx-top3">${list.map(t => `<li><i class="hx-med p${t.pos}">${t.pos}</i>${t.id ? (t.cr ? `<span class="hx-nm"><a class="nm" href="/atleta/${esc(t.id)}">${esc(t.nome)}</a>${t.cr}</span>` : `<a class="nm" href="/atleta/${esc(t.id)}">${esc(t.nome)}</a>`) : `<span class="nm">${esc(t.nome)}</span>`}<span class="g">${esc(t.gap)}</span></li>`).join('')}</ol>`;
 
+  // Staffetta (Team Relay): gara unica, i primi tre sono le squadre con sotto i loro componenti
+  const squadreStaffetta = cats => {
+    const righe = cats.flatMap(([, cd]) => cd.results || []);
+    if (!righe.length || !righe.every(r => r.staffetta)) return null;
+    const m = new Map();
+    for (const r of righe) { const k = `${r.gruppo || ''}|${r.posizione}`; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+    const classifiche = new Map();
+    for (const g of m.values()) {
+      const club = [...new Set(g.map(r => r.team).filter(Boolean))], una = club.length === 1, nome = g[0].gruppo || '';
+      if (!classifiche.has(nome)) classifiche.set(nome, []);
+      classifiche.get(nome).push({ pos: g[0].posizione, nome: una ? club[0] : 'Squadra mista', href: una && g[0].team_id ? `/team/${g[0].team_id}` : '',
+        chi: g.map(r => tc(r.cognome || r.nome || '')).join(' · ') });
+    }
+    return [...classifiche].map(([nome, l]) => ({ nome, squadre: l.sort((a, b) => a.pos - b.pos).slice(0, 3) }));
+  };
+  const top3Squadre = list => `<ol class="hx-top3">${list.map(t => `<li><i class="hx-med p${t.pos}">${t.pos}</i><span style="min-width:0">${t.href ? `<a class="nm" href="${esc(t.href)}" style="display:block">${esc(t.nome)}</a>` : `<span class="nm" style="display:block">${esc(t.nome)}</span>`}<small style="display:block;font-size:11px;color:var(--text-secondary)">${esc(t.chi)}</small></span><span class="g"></span></li>`).join('')}</ol>`;
+
   const shareBtn = id => id ? `<button class="rs-sh" type="button" title="Condividi risultati" aria-label="Condividi risultati" onclick="event.stopPropagation();window.quickShareGara('${esc(id)}')"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>` : '';
 
   function tierBadges(race) {
@@ -130,10 +147,12 @@
     const first = cats[0] && cats[0][1].results && cats[0][1].results[0] || {};
     const km = parseFloat(first.km) > 0 ? Math.round(parseFloat(first.km)) : '';
     const multi = cats.length > 1;
-    const body = cats.map(([code, cd]) => `${multi ? `<div class="rs-catl">${esc(catLabel(code) || code)}</div>` : ''}${top3Html(podium(cd.results || []))}`).join('');
+    const staffetta = squadreStaffetta(cats);
+    const body = staffetta ? staffetta.map(c => `${staffetta.length > 1 ? `<div class="rs-catl">${esc(c.nome)}</div>` : ''}${top3Squadre(c.squadre)}`).join('')
+      : cats.map(([code, cd]) => `${multi ? `<div class="rs-catl">${esc(catLabel(code) || code)}</div>` : ''}${top3Html(podium(cd.results || []))}`).join('');
     const col = colOf(firstCode)[0];
     window._risShareCache = window._risShareCache || {};
-    return `<div class="hx-rk ${m.has ? '' : 'nomedia'}" data-href="${href}">${m.has ? mediaBlock(firstCode, m) : `<div class="hx-spine" style="--sp:${col}"></div>`}<div class="hx-rk-b"><div class="hx-rk-h">${tierBadges(race)}<span>${esc(multi ? cats.map(c => catLabel(c[0]) || c[0]).join(' · ') : (catLabel(firstCode) || firstCode))}</span>${km ? `<span>·</span><span class="num">${km} km</span>` : ''}${shareBtn(cats[0] && cats[0][1].gara_id)}</div><h3><a href="${href}">${esc(raceTitle(race.nome))}</a></h3><div class="hx-loc">${esc(tc(luogo))}</div>${body}</div></div>`;
+    return `<div class="hx-rk ${m.has ? '' : 'nomedia'}" data-href="${href}">${m.has ? mediaBlock(firstCode, m) : `<div class="hx-spine" style="--sp:${col}"></div>`}<div class="hx-rk-b"><div class="hx-rk-h">${tierBadges(race)}<span>${esc(staffetta ? 'Team Relay' : multi ? cats.map(c => catLabel(c[0]) || c[0]).join(' · ') : (catLabel(firstCode) || firstCode))}</span>${km ? `<span>·</span><span class="num">${km} km</span>` : ''}${staffetta ? '' : shareBtn(cats[0] && cats[0][1].gara_id)}</div><h3><a href="${href}">${esc(raceTitle(race.nome))}</a></h3><div class="hx-loc">${esc(tc(luogo))}</div>${body}</div></div>`;
   }
 
   /* ---------- riga lista ---------- */
@@ -144,6 +163,11 @@
     const name = `<a href="${href}">${esc(raceTitle(race.nome))}</a><br><small>${esc(luogo)}</small>`;
     if (race._pending) return `<tr data-href="${href}"><td>${name}</td><td>${esc(tc(race._categoriaLabel || ''))}</td><td>${tierBadges(race)}</td><td colspan="3" class="rs-wait">${race.data === ctx.today ? 'In attesa dei risultati' : 'Nessun risultato'}</td><td></td></tr>`;
     const m = mediaOf(race, ctx);
+    const staffetta = squadreStaffetta(Object.entries(race.byCategory || {}));
+    if (staffetta) return staffetta.map(c => {
+      const cell = i => { const t = c.squadre[i]; return t ? `<span class="rs-w"><i class="hx-med p${t.pos}">${t.pos}</i>${t.href ? `<a href="${esc(t.href)}">${esc(t.nome)}</a>` : esc(t.nome)}</span>` : '—'; };
+      return `<tr data-href="${href}"><td>${name}</td><td>Team Relay${staffetta.length > 1 ? ' · ' + esc(c.nome) : ''}</td><td>${tierBadges(race)}</td><td>${cell(0)}</td><td>${cell(1)}</td><td>${cell(2)}</td><td>${m.hasPhoto ? '📷 ' : ''}${m.vids ? '▶ ' + m.vids : ''}</td></tr>`;
+    }).join('');
     return Object.entries(race.byCategory || {}).map(([code, cd]) => {
       const p = podium(cd.results || []);
       const cell = i => p[i] ? `<span class="rs-w"><i class="hx-med p${p[i].pos}">${p[i].pos}</i>${p[i].id ? `<a href="/atleta/${esc(p[i].id)}">${esc(p[i].nome)}</a>` : esc(p[i].nome)}</span>` : '—';

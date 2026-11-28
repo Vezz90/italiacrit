@@ -17892,10 +17892,23 @@ window.openRaceEdition = async (garaId, year) => {
 // Filtro puro sul DOM (nasconde le righe non corrispondenti) invece di
 // ricostruire la tabella: la classifica di una gara è già tutta in pagina
 // (nessuna paginazione), quindi non serve rifare il fetch/render dei dati.
+// staffetta: classifica generale (squadre) o per categoria di appartenenza
+window._relVista = vista => {
+  const g = document.getElementById('relay-generale'), c = document.getElementById('relay-categorie');
+  if (!g || !c) return;
+  g.style.display = vista === 'cat' ? 'none' : ''; c.style.display = vista === 'cat' ? '' : 'none';
+  document.querySelectorAll('.rel-viste button').forEach(b => b.classList.toggle('active-cat', b.dataset.vista === vista));
+};
+
 window.filterGaraResults = (q) => {
   const tbody = document.getElementById('main-results-tbody');
   if (!tbody) return;
   q = (q || '').trim().toLowerCase();
+  document.querySelectorAll('#relay-categorie .rel-cat').forEach(s => {
+    let n = 0;
+    s.querySelectorAll('tbody tr').forEach(tr => { const ok = !q || tr.textContent.toLowerCase().includes(q); tr.style.display = ok ? '' : 'none'; if (ok) n++; });
+    s.style.display = n ? '' : 'none';
+  });
   let visible = 0;
   const rows = [...tbody.querySelectorAll('tr')].filter(tr => !tr.classList.contains('gara-search-empty'));
   for (const tr of rows) {
@@ -21327,6 +21340,23 @@ async function renderGaraStorica(ciclismoGaraId) {
     }).join('');
   };
 
+  // Seconda vista della staffetta: classifica per categoria di appartenenza, in ordine d'arrivo (chi e nella stessa squadra
+  // e pari merito). Non assegna punti: i punti vengono solo dalla classifica generale.
+  const _relayCategorie = () => {
+    const ordineCat = c => { const k = ['Esordienti', 'Allie', 'Junior', 'Elite'].findIndex(x => c.includes(x)); return (/^Donne/.test(c) ? 10 : 0) + (k < 0 ? 9 : k); };
+    const m = new Map();
+    rows.forEach(r => { const k = `${r.categoria || 'Altri'}|${r.gruppo || ''}`; if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    const piuClassifiche = new Set(rows.map(r => r.gruppo || '')).size > 1;
+    return [...m].sort(([a], [b]) => ordineCat(a) - ordineCat(b) || a.localeCompare(b)).map(([k, l]) => {
+      const [cat, gruppo] = k.split('|'), inOrdine = l.slice().sort((a, b) => (a.posizione || 999) - (b.posizione || 999));
+      return `<section class="rel-cat" style="margin-top:16px"><h3 style="margin:0 0 6px;font-size:1rem">${esc(cat)}${piuClassifiche && gruppo ? ' · ' + esc(gruppo) : ''}</h3>
+        <div class="results-table-wrap"><table class="results-table"><thead><tr><th>POS</th><th>ATLETA</th><th>TEAM</th></tr></thead><tbody>${inOrdine.map(r => {
+        const pos = r.posizione ? 1 + inOrdine.filter(x => x.posizione && x.posizione < r.posizione).length : 0;
+        return `<tr><td class="td-pos ${posClass(pos)}">${pos ? pos + '°' : '—'}</td><td>${r.atleta_id ? `<a href="#/atleta/${esc(r.atleta_id)}">${esc(r.nome_completo)}</a>` : esc(r.nome_completo)}</td><td class="rel-team">${esc(r.team || '')}</td></tr>`;
+      }).join('')}</tbody></table></div></section>`;
+    }).join('');
+  };
+
   const posColorMedia = p => p === 1 ? 'var(--gold)' : p === 2 ? 'var(--silver)' : p === 3 ? 'var(--bronze)' : 'var(--text-muted)';
   const posLabelMedia = p => { p = Number(p); if (!p) return ''; return p === 1 ? '🥇 1°' : p === 2 ? '🥈 2°' : p === 3 ? '🥉 3°' : `${p}°`; };
 
@@ -21492,7 +21522,11 @@ async function renderGaraStorica(ciclismoGaraId) {
         <input type="search" id="gara-results-search" placeholder="Cerca atleta o team…"
           oninput="window.filterGaraResults(this.value)" aria-label="Cerca nei risultati" />
       </div>
-      <div class="results-table-wrap">
+      ${isRel ? `<div class="rel-viste" style="display:flex;gap:8px;margin-bottom:12px">
+        <button type="button" class="tab-btn active-cat" data-vista="gen" onclick="window._relVista('gen')">Generale</button>
+        <button type="button" class="tab-btn" data-vista="cat" onclick="window._relVista('cat')">Per categoria</button>
+      </div>` : ''}
+      <div class="results-table-wrap"${isRel ? ' id="relay-generale"' : ''}>
         <table class="results-table">
           <thead><tr>
             <th>POS</th><th>ATLETA</th><th class="td-hide-mobile">TEAM</th>${cats.length > 1 ? '<th class="td-hide-mobile">CATEGORIA</th>' : ''}<th class="td-hide-mobile">TEMPO</th><th class="td-hide-mobile" style="text-align:right">KM</th><th class="td-hide-mobile" style="text-align:right">MEDIA</th><th class="td-pts">PTS</th>
@@ -21500,6 +21534,7 @@ async function renderGaraStorica(ciclismoGaraId) {
           <tbody id="main-results-tbody">${isRel ? _relayRows() : rowsHtml}</tbody>
         </table>
       </div>
+      ${isRel ? `<div id="relay-categorie" style="display:none">${_relayCategorie()}</div>` : ''}
       <div id="gara-pcs-ext"></div>
     </div>
     <div id="race-albo-doro" style="margin-top:8px;display:none"><div style="padding:20px;color:var(--text-muted);font-size:.86rem">Caricamento…</div></div>
@@ -31070,13 +31105,15 @@ async function renderRisultati() {
   // cambia: qui cambia solo come appaiono nell'elenco Risultati.
   const eventMap = {};
   for (const r of resultsRaw) {
-    const eventKey = r.gara_id || (r.nome_gara.trim().toUpperCase() + '|' + r.data + '|' + (r.genere||'M'));
+    // staffetta (Team Relay): una sola card per la gara, qualunque sia la categoria dei corridori
+    const eventKey = r.staffetta ? r.gara_id.replace(/_[A-Z0-9]+_[MF]$/, '') : r.gara_id || (r.nome_gara.trim().toUpperCase() + '|' + r.data + '|' + (r.genere||'M'));
     if (!eventMap[eventKey]) {
       eventMap[eventKey] = {
-        id: r.gara_id,
+        id: r.staffetta ? eventKey : r.gara_id,
         nome: r.nome_gara,
         data: r.data,
-        genere: r.genere,
+        genere: r.staffetta ? '' : r.genere,
+        staffetta: !!r.staffetta,
         tipo: r.tipo,
         regione: r.regione,
         byCategory: {},
@@ -31258,7 +31295,7 @@ async function renderRisultati() {
   const _pendBand = c => String(c || '').replace(/^ES\d/, 'ES').replace(/_[MF]$/, '');
   const _pendGen = ev => { const l = String(ev._categoriaLabel || '').toUpperCase(); if (!l || /PROMISCUA|OPEN|M\/F|MULTICATEGORIA|PIU' CATEGORIE/.test(l)) return ''; return /DONNE|DONNA|ALLIEVE|JUNIORES F|FEMMIN/.test(l) ? 'F' : 'M'; };
   const _pendCatOk = (ev, codes) => { const l = ev._categoriaLabel; if (!l) return true; const bands = _calBandsOf(l); return !bands.size || codes.some(c => bands.has(_pendBand(c))); };
-  if (risQueryGenere) races = races.filter(r => r._pending ? (!_pendGen(r) || _pendGen(r) === risQueryGenere) : r.genere === risQueryGenere);
+  if (risQueryGenere) races = races.filter(r => r._pending ? (!_pendGen(r) || _pendGen(r) === risQueryGenere) : r.genere === risQueryGenere || (r.staffetta && Object.keys(r.byCategory).some(c => c.endsWith('_' + risQueryGenere))));
   // Filtro hub (top-nav, es. "Elite / U23"): confronta i CODICI categoria
   // esatti (activeHub.catCodes, es. ['ELI_M']) contro le chiavi di byCategory
   // — che ora sono sempre codici (getRankingFileCode), mai etichette testuali.
