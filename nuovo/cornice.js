@@ -203,6 +203,19 @@
     ${P} :is(a:hover b,a:hover .nm):not(.el-pc *){color:#e0135c}
     ${P} :is(.el-who,.el-who>div){min-width:0}
     ${P} .el-who b{white-space:normal;overflow-wrap:anywhere;line-height:1.2}`;
+  // i primi tre di atleti e squadre (e degli altri elenchi): riquadri chiari come il podio delle classifiche
+  const T = P + ' .el-pod .el-pc';
+  elenchi.textContent += `${T}{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;align-items:center;justify-content:normal;min-height:0;background:#fff;color:#101b2e;border:1px solid #e3e8ef;border-top:4px solid #f2c400;border-radius:12px;padding:14px 16px}
+    ${T}:nth-child(2){border-top-color:#aeb8c8}${T}:nth-child(3){border-top-color:#d08a4a}
+    ${T}:hover{border-color:#e0135c;box-shadow:0 8px 20px rgba(14,27,45,.10)}
+    ${T} .rk{display:none}
+    ${T} .av{grid-column:1;grid-row:1/3;width:56px;height:56px;margin:0;background:#dde3ec;color:#0e1b2d;border:3px solid #e0135c;font:800 18px Montserrat,sans-serif}
+    ${T} .av img{object-position:50% 15%}
+    ${T} b{grid-column:2;grid-row:1;align-self:end;min-width:0;font:800 16px/1.2 Montserrat,sans-serif!important;text-transform:none;overflow-wrap:anywhere}
+    ${T} small{grid-column:2;grid-row:2;align-self:start;min-width:0;margin:2px 0 0;font-size:13px;color:#61708a;opacity:1}
+    ${T} .pt{grid-column:1/-1;grid-row:3;margin-top:10px;font:800 28px/1.1 Montserrat,sans-serif!important}
+    ${T} .pt span{margin-left:6px;font:600 13px 'Source Sans 3',sans-serif!important;color:#61708a;opacity:1}
+    ${T} .pt span::after{content:' · 1°'}${T}:nth-child(2) .pt span::after{content:' · 2°'}${T}:nth-child(3) .pt span::after{content:' · 3°'}`;
   const C = P + ' .am-hall .am-champ';
   elenchi.textContent += `${C}{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:12px;align-items:center;background:#fff;border:1px solid #e3e8ef;border-top:4px solid #c9d2de;border-radius:12px;padding:14px 16px;min-height:0;color:#101b2e}
     ${C}:nth-child(1){border-top-color:#f2c400}${C}:nth-child(2){border-top-color:#aeb8c8}${C}:nth-child(3){border-top-color:#d08a4a}
