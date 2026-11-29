@@ -26490,7 +26490,7 @@ async function renderGara(gara_id) {
       // calcolo standard invece di restare 0.
       const pts = rows[0].punti_effettivi != null ? rows[0].punti_effettivi : (BASEPTS[pos] || 0) * mult;
       const tempoDisplay = pos === 1
-        ? (_calcWinnerTime(rows[0].km, rows[0].media) || '—')
+        ? (_calcWinnerTime(rows[0].km, rows[0].media) || rows[0].tempo?.trim() || '—')
         : (rows[0].tempo && rows[0].tempo.trim() ? _fmtGap(rows[0].tempo) : 'S.T.');
       const riderRows = realRiders.map(r => `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 4px 5px 38px;font-size:.84rem;border-bottom:1px solid var(--border-subtle)">
@@ -26534,7 +26534,7 @@ async function renderGara(gara_id) {
       // Colonna tempo: vincitore → tempo calcolato; stesso gap del precedente → S.T.; altri → gap pulito
       let tempoDisplay;
       if (r.posizione === 1) {
-        tempoDisplay = _calcWinnerTime(r.km, r.media) || '—';
+        tempoDisplay = _calcWinnerTime(r.km, r.media) || r.tempo?.trim() || '—';
       } else if (!r.tempo || !r.tempo.trim()) {
         tempoDisplay = 'S.T.';
       } else if (r.tempo === _prevTempo) {
