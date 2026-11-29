@@ -1238,11 +1238,50 @@ async function _cxDati() {
   return _cxBuilt;
 }
 // Calendario e risultati di una gara: su strada; se la strada non la conosce, quelli del ciclocross
+// cognome da "COGNOME NOME": con le particelle (DI, DE, DEL, DALLA...) il cognome ha due parole
+const _cognomeDi = (nome) => { const p = String(nome || '').trim().split(/\s+/); return /^(DI|DE|DEL|DELLA|DELLE|DEI|DEGLI|DA|DAL|DALLA|DALL'|LA|LO|LE|LI|D'|MC|MAC|VAN|VON)$/i.test(p[0] || '') && p.length > 2 ? p[0] + ' ' + p[1] : (p[0] || ''); };
+// Staffette di ciclocross (REL_<numero FCI>, vedi ciclocross.js): una riga per squadra, con i componenti in `membri`
+async function _relDati(id) {
+  const fci = String(id).replace(/^REL_/, '');
+  const idx = await readDataJsonFromGH('ciclocross/index.json').catch(() => null);
+  for (const k of (idx?.seasons || [])) {
+    const cal = await readDataJsonFromGH(`ciclocross/${k}/calendar.json`).catch(() => null);
+    const g = (cal || []).find(x => String(x.fci_id) === fci);
+    if (!g) continue;
+    const res = await readDataJsonFromGH(`ciclocross/${k}/results.json`).catch(() => null);
+    const mie = (res || []).filter(r => r.staffetta && String(r.gara) === fci && parseInt(r.pos, 10) >= 1);
+    if (!mie.length) return null;
+    const tipo = String(g.geo || 'Regionale').toLowerCase(), regione = String(g.regione || '').toUpperCase();
+    const perPos = new Map();
+    for (const r of mie) { const p = parseInt(r.pos, 10); if (!perPos.has(p)) perPos.set(p, []); perPos.get(p).push(r); }
+    const rows = [...perPos.keys()].sort((a, b) => a - b).map(p => {
+      const sq = perPos.get(p), club = sq[0].club || '';
+      return { _cx: true, gara_id: id, nome_gara: g.nome, data: g.data, categoria: 'Staffetta', genere: 'M', tipo, regione, posizione: p,
+        cognome: '', nome: '', atleta_id: null, team: club, team_id: cxLib.slug(club), tempo: '', km: '', media: '',
+        membri: sq.map(r => _titleWords(_cognomeDi(r.nome))).join(', ') };
+    });
+    const calEntry = { id, nome: g.nome, data: g.data, tipo, regione, luogo: g.luogo || '', categoria: 'Staffetta' };
+    const cx = await _cxDati().catch(() => null);
+    return { cal: calEntry, resultsRaw: [...rows, ...(cx?.rows || [])], calendar: [calEntry, ...(cx?.calendar || [])] };
+  }
+  return null;
+}
 async function _datiGara(id, calendar, resultsRaw) {
   const strada = { cal: _findCalEntryForNativeGaraId(calendar, id), resultsRaw, calendar };
+  if (/^REL_/.test(id)) return (await _relDati(id).catch(() => null)) || strada;
   if (/^(CIC|PRO)_/.test(id) || (resultsRaw || []).some(r => r.gara_id === id)) return strada;
   const cx = await _cxDati().catch(() => null);
-  if (!cx || !cx.rows.some(r => r.gara_id === id)) return strada;
+  if (!cx) return strada;
+  if (!cx.rows.some(r => r.gara_id === id)) {
+    // gara di ciclocross condivisa senza categoria (piu categorie nella stessa gara): si mostra la classifica della categoria principale
+    const suoi = cx.rows.filter(r => String(r.gara_id).startsWith(id + '_'));
+    if (!suoi.length) return strada;
+    const ORDINE = ['ELI_M', 'JUN_M', 'AL_M', 'ES2_M', 'ES1_M', 'ELI_F', 'JUN_F', 'AL_F', 'ES2_F', 'ES1_F'];
+    const cats = [...new Set(suoi.map(r => String(r.gara_id).slice(id.length + 1)))];
+    const scelta = id + '_' + (ORDINE.find(c => cats.includes(c)) || cats[0]);
+    const righe = cx.rows.filter(r => r.gara_id === scelta).map(r => ({ ...r, gara_id: id }));
+    return { cal: cx.calendar.find(g => g.id === id), resultsRaw: [...righe, ...cx.rows.filter(r => r.gara_id !== scelta)], calendar: cx.calendar };
+  }
   return { cal: cx.calendar.find(g => g.id === id.replace(/_[A-Z0-9]+_[MF]$/, '')), resultsRaw: cx.rows, calendar: cx.calendar };
 }
 const _isCx = (rows) => !!rows?.[0]?._cx;
@@ -13058,15 +13097,19 @@ function buildGaraResultsCardSvg({ title, catLabel, date, mult, km, media, winne
   const rowsHtml = results.slice(0, 10).map((r, i) => {
     const ry = listTop + i * rH, mid = ry + rH / 2;
     const isFirst = i === 0;
-    const name = `${r.cognome || ''} ${r.nome || ''}`.trim();
+    // staffette: la squadra al posto del corridore, i componenti accanto; ciclocross: niente tempi (non «ST»)
+    const squadra = !r.atleta_id && !r.cognome && !r.nome && r.team;
+    const name = squadra ? r.team : `${r.cognome || ''} ${r.nome || ''}`.trim();
+    const accanto = squadra ? (r.membri || '') : (r.team || '');
+    const distacco = r._cx ? '' : _ogFmtGap(r.tempo);
     return `${isFirst
         ? `<rect x="${pad}" y="${ry + 2}" width="${1200 - pad * 2}" height="${rH - 4}" rx="8" fill="rgba(245,196,0,0.07)" stroke="rgba(245,196,0,0.35)"/>`
         : (i % 2 === 0 ? `<rect x="${pad}" y="${ry}" width="${1200 - pad * 2}" height="${rH}" fill="rgba(255,255,255,0.022)"/>` : '')}
     <rect x="${pad + 10}" y="${mid - 15}" width="42" height="30" rx="6" fill="${i < 3 ? medal[i] : 'rgba(255,255,255,0.08)'}"/>
     <text x="${pad + 31}" y="${mid + 7}" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="800" fill="${i < 3 ? '#1a1200' : 'rgba(255,255,255,0.5)'}" text-anchor="middle">${String(i + 1).padStart(2, '0')}</text>
     <text x="${pad + 68}" y="${mid + 7}" font-family="Arial,Helvetica,sans-serif" font-size="23" font-weight="700" fill="${i < 3 ? '#f4f4f4' : 'rgba(255,255,255,0.88)'}">${_ogEsc(name.slice(0, 26))}</text>
-    <text x="${pad + 560}" y="${mid + 7}" font-family="Arial,Helvetica,sans-serif" font-size="16" fill="rgba(255,255,255,0.4)">${_ogEsc((r.team || '').slice(0, 26))}</text>
-    <text x="${1200 - pad - 10}" y="${mid + 7}" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="${isFirst ? 'rgba(245,196,0,0.85)' : 'rgba(255,255,255,0.4)'}" text-anchor="end">${_ogEsc(isFirst ? (winnerTime || '') : _ogFmtGap(r.tempo))}</text>`;
+    <text x="${pad + 560}" y="${mid + 7}" font-family="Arial,Helvetica,sans-serif" font-size="16" fill="rgba(255,255,255,0.4)">${_ogEsc(accanto.slice(0, squadra ? 40 : 26))}</text>
+    <text x="${1200 - pad - 10}" y="${mid + 7}" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="700" fill="${isFirst ? 'rgba(245,196,0,0.85)' : 'rgba(255,255,255,0.4)'}" text-anchor="end">${_ogEsc(isFirst ? (winnerTime || '') : distacco)}</text>`;
   }).join('');
 
   const body = `
@@ -13307,7 +13350,7 @@ function buildGaraSplitPanelSvg({ catLabel, title, subtitle, results = [], credi
   const rows3 = results.slice(0, n).map((r) => {
     const isTeamResult = !r.atleta_id && (r.team || r.team_id);
     const name = isTeamResult ? (r.team || r.team_id) : `${r.cognome || ''} ${r.nome || ''}`.trim();
-    const team = isTeamResult ? '' : (r.team || '');
+    const team = isTeamResult ? (r.membri || '') : (r.team || '');   // staffette: i componenti sotto la squadra
     return { r, name, team };
   });
   const fitRow = (text, base, avail) => {
@@ -13321,7 +13364,7 @@ function buildGaraSplitPanelSvg({ catLabel, title, subtitle, results = [], credi
   const rowsHtml = rows3.map(({ r, name, team }, i) => {
     const ry = rowsTop + i * rH;
     const mid = ry + rH / 2;
-    const time = r.posizione === 1 ? (r.tempo || '') : _ogFmtGap(r.tempo);
+    const time = r._cx ? '' : r.posizione === 1 ? (r.tempo || '') : _ogFmtGap(r.tempo);   // ciclocross: niente tempi
     return `
     ${i > 0 ? `<line x1="${pad}" y1="${ry}" x2="${panelW - pad}" y2="${ry}" stroke="rgba(255,255,255,0.12)"/>` : ''}
     <rect x="${pad}" y="${mid - badgeSize / 2 - 9}" width="${badgeSize}" height="${badgeSize}" rx="6" fill="${medal[i]}"/>
@@ -13502,8 +13545,9 @@ async function _generateGaraOgBuffer(garaId, adjust) {
   // Il calendario usa l'id senza suffisso categoria/genere: stesso fallback
   // di /og/gara/:id, altrimenti titolo/data/luogo restano vuoti quando si
   // condivide dalla pagina di una gara già scrapata (id suffissato).
-  const calendar = (await readDataJsonFromGH('calendar.json')) || [];
-  const cal = _findCalEntryForNativeGaraId(calendar, garaId);
+  const _dati = await _datiGara(garaId, (await readDataJsonFromGH('calendar.json')) || [], (await readDataJsonFromGH('results_raw.json')) || []);
+  const calendar = _dati.calendar || [];
+  const cal = _dati.cal;
   const title = cal?.nome || garaId.replace(/_\d{4}-\d{2}-\d{2}.*$/, '').replace(/_/g, ' ');
 
   // Risultati caricati una sola volta, riusati sia per il pannello podio
@@ -13518,7 +13562,7 @@ async function _generateGaraOgBuffer(garaId, adjust) {
   // risultati e cadeva sempre sulla card generica "solo nome gara" invece
   // di mostrare il podio — segnalato dal vivo condividendo "La Gialla
   // Cycling Tipo Pista".
-  let resultsRaw = (await readDataJsonFromGH('results_raw.json')) || [];
+  let resultsRaw = _dati.resultsRaw || [];
   resultsRaw = await _mergeManualResultsIntoRaw(resultsRaw);
   // Stesso fallback usato per titolo/testo — vedi _resolveGaraResults: senza
   // il fallback PCS, una gara con risultati per ora solo importati da PCS
