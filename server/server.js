@@ -787,6 +787,8 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
 
 const FRONTEND_DIR = path.join(__dirname, '..');
 app.use(express.static(FRONTEND_DIR, {
+  // Come su GitHub Pages, le sezioni generate senza estensione hanno metadati propri.
+  extensions: ['html'],
   setHeaders(res, filePath) {
     if (filePath.endsWith('.json')) res.setHeader('Cache-Control', 'public, max-age=300');
     else if (/\.(png|jpg|jpeg|webp|svg|ico|woff2?)$/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=86400');
@@ -811,8 +813,6 @@ function requireAdmin(req, res, next) {
   requireAuth(req, res, () => {
     if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accesso negato' });
     next();
-  // Come su GitHub Pages, le sezioni generate senza estensione hanno metadati propri.
-  extensions: ['html'],
   });
 }
 
@@ -14544,10 +14544,14 @@ async function _getHeadMetaFor(type, id) {
     const roster = Object.entries(athletes || {}).filter(([, a]) => a.team_id === id);
     const rosterCount = roster.length;
     const desc = rosterCount ? `${rosterCount} corridori — Italia Cycling Stats` : 'Squadra ciclistica: risultati, corridori e storico stagione per stagione — Italia Cycling Stats';
+    const e = _ogHtmlEsc;
+    const list = roster.filter(([, a]) => a.risultati?.length).slice(0, 12).map(([aid, a]) =>
+      `<li><a href="/atleta/${e(encodeURIComponent(aid))}">${e(_titleWords([a.nome, a.cognome].filter(Boolean).join(' ')))}</a></li>`).join('');
     return {
       title: `${title} | ICS`, desc,
       canonical: `${SITE_URL}/team/${encodeURIComponent(id)}`,
       ogImage: `${API_BASE_URL}/api/og-image/team/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}`,
+      visibleSummary: list ? _visibleSummary(title, desc, `<h2>Corridori con risultati</h2><ul style="padding-inline-start:2rem">${list}</ul>`) : undefined,
     };
   }
   return null;
@@ -14706,14 +14710,10 @@ async function _leggiProposteTag() {
   const { data } = await supabase.from('kv_store').select('value').eq('key', 'foto_tag_proposte').maybeSingle();
   let v = data && data.value; if (typeof v === 'string') v = JSON.parse(v);
   return Array.isArray(v) ? v : [];
-    const e = _ogHtmlEsc;
-    const list = roster.filter(([, a]) => a.risultati?.length).slice(0, 12).map(([aid, a]) =>
-      `<li><a href="/atleta/${e(encodeURIComponent(aid))}">${e(_titleWords([a.nome, a.cognome].filter(Boolean).join(' ')))}</a></li>`).join('');
 }
 app.get('/api/admin/foto-tag-proposte', requireAdmin, async (req, res) => {
   try {
     const st = String(req.query.status || 'pending');
-      visibleSummary: list ? _visibleSummary(title, desc, `<h2>Corridori con risultati</h2><ul style="padding-inline-start:2rem">${list}</ul>`) : undefined,
     const items = (await _leggiProposteTag()).filter(p => p.stato === st);
     if (st === 'pending' && items.length) {
       // Squadra effettiva (override impostato sul profilo) e segnale "possibile omonimo", per non confermare a occhi chiusi.
