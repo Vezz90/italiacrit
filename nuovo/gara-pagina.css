@@ -52,6 +52,7 @@ table.squadre td.nome{width:100%}
 @media (max-width:760px){table.squadre,table.squadre thead tr,table.squadre tbody{display:block}table.squadre thead{display:none}
   table.squadre tr.squadra_{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}table.squadre tr.componente{display:grid;grid-template-columns:34px minmax(0,1fr)}table.squadre tr.squadra_ td,table.squadre tr.componente td{width:auto}}
 @media (max-width:760px){table.squadre tr,table.squadre td{border:0!important}table.squadre tbody{border-top:1px solid var(--line)}table.squadre tbody:first-of-type{border-top:0}table.squadre tr.componente{padding:2px 0!important}}
+.gestione-alta{margin-top:12px}
 /* i primi tre sotto la testata */
 .podio-gara{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
 .podio-gara>*{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-top:4px solid #f2c400;border-radius:12px;padding:12px 14px;color:var(--ink)}

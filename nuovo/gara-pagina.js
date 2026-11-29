@@ -172,7 +172,8 @@
     const gestione = [...w.querySelectorAll('.gr-actions button, button.admin-edit-btn')].filter(b => b !== condividi && !b.closest('table') && b.style.display !== 'none');
     const extra = [...w.querySelectorAll('.tab-group button[id^="sl-tab-"]')];
     const gruppoSchede = w.querySelector('#tab-albo');
-    const senzaAlbo = !gruppoSchede || gruppoSchede.closest('.tab-group').style.display === 'none';
+    // il sito toglie la scheda (tutto il gruppo, o solo il suo tasto) quando non ci sono edizioni da mostrare
+    const senzaAlbo = !gruppoSchede || gruppoSchede.style.display === 'none' || gruppoSchede.closest('.tab-group').style.display === 'none';
     const generale = w.querySelector(':scope > div > a.btn-share[href*="/gara/"]');
     const edizioni = [...w.querySelectorAll(':scope > div > .card')].filter(c => !c.querySelector('h3') && c.querySelector('a')).map(c => {
       const a = c.querySelector('a');
@@ -238,22 +239,20 @@
   const riquadro = (nome, titolo, classe = '') => `<section class="card sito ${classe}">${titolo ? `<div class="testa"><h2>${titolo}</h2></div>` : ''}<slot name="${nome}"></slot></section>`;
   const c_e = nome => { const n = [...ospite.children].find(x => x.getAttribute('slot') === nome); return !!n && (n.children.length > 0 || testo(n).length > 0); };
 
+  const comandiGestione = D => D.gestione.length ? `<section class="card gestione-alta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
   function corpo(D) {
     const filtrate = D.righe.map((r, i) => ({ r, i })).filter(x => !cerca || (x.r.nome + ' ' + x.r.squadra).toLowerCase().includes(cerca.toLowerCase()));
-    const gestione = D.gestione.length ? `<section class="card tutta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
     if (D.programma) return dalCalendario(D) + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
-    const prima = D.righe.length ? '' : gestione, dopo = D.righe.length ? gestione : '';
     const campioni = [...ospite.children].filter(n => /^campione/.test(n.getAttribute('slot') || '')).map(n => riquadro(n.getAttribute('slot'), '', 'tutta')).join('');
-    if (scheda === 'Risultati') return prima + campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria) : tabella(filtrate, true)}</div></section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}${dopo}`;
+    if (scheda === 'Risultati') return campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria) : tabella(filtrate, true)}</div></section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}`;
     if (scheda === 'Info Gara') return dalCalendario(D) + informazioni(D.schedaInfo) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
     if (scheda === 'Albo d’oro') return riquadro('albo', '', 'tutta');
     if (scheda === 'Iscritti' || scheda === 'Partenti') return riquadro(scheda.toLowerCase(), scheda, 'tutta');
     // panoramica: foto e video a sinistra, lo scritto a destra (i primi tre stanno gia sotto la testata)
     const media = c_e('media') ? riquadro('media', 'Foto e video', 'larga') : mediaVuoto();
     const scritto = c_e('cronaca') ? riquadro('cronaca', 'Cronaca') : inBreve(D) || `<section class="card in-breve"><div class="testa"><h2>Cronaca</h2></div><p class="vuoto">La cronaca arriverà con i risultati.</p></section>`;
-    return `${prima}${campioni}${media}${scritto}
+    return `${campioni}${media}${scritto}
       ${c_e('gallerie') ? riquadro('gallerie', '', 'tutta') : ''}
-      ${dopo}
       ${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
   }
 
@@ -304,6 +303,7 @@
             <div class="etichette">${categoria ? `<span class="pill">${e_(categoria)}</span>` : ''}${resto.map(x => `<span>${e_(x)}</span>`).join('')}</div></div>
           ${primo ? '' : `<div class="rank storico"><div class="tit">${D.programma ? 'In programma' : 'Risultati'}</div><div class="num">—</div><div class="pt">${D.programma ? e_(D.occhiello.split('·').pop().trim()) : 'non disponibili'}</div></div>`}
           ${foto.length > 1 ? `<div class="comandi"><div class="punti">${foto.map((_, i) => `<button data-f="${i}" aria-label="Foto ${i + 1} di ${foto.length}"></button>`).join('')}</div></div>` : ''}</section>
+        ${comandiGestione(D)}
         ${D.programma ? '' : podio(D)}
         ${D.generale ? `<div class="anni"><a class="generale" href="${e_(D.generale.getAttribute('href'))}">← Classifica generale</a></div>` : ''}
         ${D.tappe.length ? `<div class="anni"><b>Tappe</b>${D.tappe.map((b, k) => `<button data-tappa="${k}" aria-pressed="${b.classList.contains('active-cat')}">${e_(testo(b))}</button>`).join('')}</div>` : ''}

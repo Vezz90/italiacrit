@@ -247,7 +247,10 @@
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
     if (q) { if (q[1] === '1') localStorage.setItem('ics-nuovo', '1'); else localStorage.removeItem('ics-nuovo'); }
-    if (localStorage.getItem('ics-nuovo') === '1' && !/^\/admin(\/|$)/.test(location.pathname)) { window.ICS_NUOVO_V = 2; L = L.concat(N); }
+    if (localStorage.getItem('ics-nuovo') === '1' && !/^\/admin(\/|$)/.test(location.pathname)) { window.ICS_NUOVO_V = 2; L = L.concat(N);
+      // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
+      var h = document.documentElement, st = document.createElement('style'); st.textContent = 'html.n-cambio #app main,html.n-cambio #navbar{visibility:hidden!important}';
+      document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }
   } catch (e) { /* senza memoria del browser resta la grafica di sempre */ }
   var R = 'https://italiacrit.onrender.com/';
   function load(base) {

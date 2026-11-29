@@ -133,7 +133,7 @@
   }
 
   function crea(idOspite, fogli, attesa) {
-    const ospite = document.createElement('div'); ospite.id = idOspite;
+    const ospite = document.createElement('div'); ospite.id = idOspite; ospite.dataset.nPer = chiave();
     const radice = ospite.attachShadow({ mode: 'open' });
     radice.innerHTML = '<style>[data-vai-a]{cursor:pointer}tr[data-vai-a]:hover>td,li[data-vai-a]:hover{background:#fde8f0}[data-vai-a]:hover td.nome,li[data-vai-a]:hover b,table td a[href*="/gara/"]:hover{color:#e0135c}.comandi-admin{display:flex;gap:8px;flex-wrap:wrap}.comandi-admin button{border:1px solid #e3e8ef;border-radius:8px;padding:6px 12px;background:#fff;font-weight:700;cursor:pointer}.comandi-admin button:hover{border-color:#e0135c;color:#e0135c}table.tutti tbody tr:has(a[href*="/gara/"]){cursor:pointer}table.tutti tbody tr:has(a[href*="/gara/"]):hover>td{background:#fde8f0}.radice{visibility:hidden}.con-numero{position:relative}.non-letti{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e0135c;color:#fff;font:700 11px/18px "Source Sans 3",sans-serif;text-align:center}.non-letti[hidden]{display:none}header select.lingua{cursor:pointer}</style>' + ['/nuovo/modello.css', '/nuovo/squadra-pagina.css', ...fogli].map(f => `<link rel="stylesheet" href="${f}${window.ICS_NUOVO_V ? '?v=' + window.ICS_NUOVO_V : ''}">`).join('') + `<div class="radice"><div id="corpo"><p class="attesa">${e_(attesa)}</p></div></div>`;
     document.body.insertBefore(ospite, document.body.firstChild);
@@ -279,6 +279,67 @@
       return aperte.get(k);
     };
   }
+
+  // ---------- passaggio da una pagina all'altra ----------
+  // Il sito disegna subito la sua pagina e quella nuova arriva un attimo dopo: nel frattempo la vecchia resta coperta.
+  const MEZZE = /^\/(cerca|record|regolamento|privacy|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|articoli|articolo|forma)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
+  const dove = () => (location.hash.startsWith('#/') ? location.hash.slice(1) : location.pathname);
+  // pagine che condividono la stessa pagina nuova hanno la stessa chiave: li non si copre nulla
+  function chiave() {
+    const p = dove(), s = p.split('/').filter(Boolean);
+    if (!s.length) return 'home';
+    if (MEZZE.test(p)) return 'mezza';
+    if (s[0] === 'atleta' || s[0] === 'gara' || s[0] === 'gara-storia') return s.slice(0, 2).join('/');
+    if (s[0] === 'team' && s[1] && !/^(M|F)$/.test(s[1])) return 'squadra';
+    return s[0];
+  }
+  const coperta = document.createElement('style');
+  coperta.textContent = `html.n-cambio body{background:#f3f5f8!important}
+    html.n-cambio #app main,html.n-cambio #navbar,html.n-cambio [data-n-vecchio]{visibility:hidden!important}
+    html.n-cambio body::before{content:'';position:fixed;top:0;left:0;right:0;height:101px;background:#0e1b2d;z-index:2147483000;pointer-events:none}
+    @media(max-width:760px){html.n-cambio body::before{height:68px}}`;
+  document.head.appendChild(coperta);
+  let pagina_ = '', attesa_ = 0;
+  const scopri = () => { clearInterval(attesa_); attesa_ = 0; document.documentElement.classList.remove('n-cambio'); };
+  const attesa = k => 'n-' + ({ home: 'home', risultati: 'risultati', calendario: 'calendario', squadra: 'squadra', mezza: 'sito' }[k] || (/^gara(-storia)?\//.test(k) ? 'gara' : /^atleta\//.test(k) ? 'atleta' : 'generica')) + '-pagina';
+  // un indirizzo che non esiste ha la pagina «non trovata», che e tra quelle a meta
+  const tutte = () => [...document.querySelectorAll('[id^="n-"][id$="-pagina"]')];
+  const pronta = () => tutte().some(h => {
+    if (h.dataset.nPer !== pagina_ || (h.id !== attesa(pagina_) && h.id !== 'n-sito-pagina')) return false;
+    const r = h.shadowRoot?.querySelector('.radice');
+    return r && h.getBoundingClientRect().height > 0 && getComputedStyle(r).visibility !== 'hidden';
+  });
+  function copri() {
+    const k = chiave();
+    if (k === pagina_) return;
+    pagina_ = k;
+    if (/^\/admin(\/|$)/.test(dove())) return scopri();
+    tutte().forEach(h => h.toggleAttribute('data-n-vecchio', h.dataset.nPer !== k));
+    document.documentElement.classList.add('n-cambio');
+    clearInterval(attesa_);
+    const inizio = Date.now();
+    // se la pagina nuova non arriva (indirizzo che non gestisce), dopo qualche secondo resta quella del sito
+    attesa_ = setInterval(() => { if (pronta() || Date.now() - inizio > 15000) scopri(); }, 40);
+  }
+  const vera = history.pushState;
+  history.pushState = function (...a) { const r = vera.apply(this, a); copri(); return r; };
+  const cambia = history.replaceState;   // cambi di indirizzo della stessa pagina (nomi leggibili, schede unite)
+  history.replaceState = function (...a) {
+    const r = cambia.apply(this, a), prima = pagina_;
+    pagina_ = chiave();
+    tutte().forEach(h => { if (h.dataset.nPer === prima) h.dataset.nPer = pagina_; });
+    return r;
+  };
+  // in cattura: prima che il sito ridisegni, cosi la pagina nuova appena creata non viene presa per vecchia
+  addEventListener('popstate', copri, true); addEventListener('hashchange', copri, true);
+  // il sito ridisegna la stessa pagina (dati arrivati, indirizzo riscritto): se quella nuova per un attimo non c'e, si ricopre
+  let cera = false;
+  new MutationObserver(() => {
+    const c_e = /\bn-pagina-/.test(document.documentElement.className);
+    if (cera && !c_e) { pagina_ = ''; copri(); }
+    cera = c_e;
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  copri();
 
   if (window.ICS_NUOVO_V) {
     const admin = setInterval(() => { if (/^\/admin(\/|$)/.test(location.pathname) || /^#\/admin(\/|$)/.test(location.hash)) { clearInterval(admin); location.reload(); } }, 200);
