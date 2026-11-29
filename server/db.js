@@ -1023,7 +1023,9 @@ const queries = {
            LIMIT 1
          ) cr ON true
          WHERE rp.status = 'approved'
-           AND (',' || rp.atleta_ids || ',') LIKE ('%,' || $1 || ',%')
+           AND ((',' || rp.atleta_ids || ',') LIKE ('%,' || $1 || ',%')
+             -- gara d'archivio corsa dall'atleta e foto senza corridori indicati: come per le gare di quest'anno
+             OR (COALESCE(rp.atleta_ids, '') = '' AND cr.nome_gara IS NOT NULL))
          ORDER BY rp.created_at DESC`,
       [atletaId]),
 

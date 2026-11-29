@@ -412,7 +412,13 @@
     const gare = {}; for (const [, x] of corse.slice().sort((a, b) => eur(a[1][0], b[1][0]))) gare[x[1].toUpperCase().trim()] = x[0];
     const giorniCx = new Set(corse.filter(([d]) => d === 'ciclocross').map(([, x]) => x[0])), vinte = new Set(corse.filter(([, x]) => x[2] === 1).map(([, x]) => x[0]));
     const tutte = [], viste = new Set();
-    for (const m of media) {
+    // foto caricate sulle sue gare senza corridori indicati (o con il suo nome)
+    const sue = new Map(corse.filter(([, x]) => x[8]).map(([, x]) => [x[8], x]));
+    const caricate = ((await prova(api('race-photos'), {}))?.photos || []).filter(p => {
+      const chi = String(p.atleta_ids || '').split(',').map(s => s.trim()).filter(Boolean);
+      return p.filename && sue.has(p.gara_id) && (!chi.length || chi.includes(scheda.id));
+    }).map(p => ({ photo_url: '/photos/' + p.filename, data: sue.get(p.gara_id)[0], nome_gara: sue.get(p.gara_id)[1] }));
+    for (const m of [...media, ...caricate]) {
       let titolo = m.nome_gara || '', quando = m.data || '', fonte = 'ciclismo.info';
       if (!quando && titolo.includes('|')) { titolo = titolo.split('|').pop().trim(); quando = gare[titolo.toUpperCase()] || ''; fonte = 'galleria ICS'; }
       const p = m.photo_url || '';
@@ -532,6 +538,6 @@
     return { dati: out, completa };
   }
 
-  const dimentica = tutto => { for (const k of [...memo.keys()]) if (tutto || /^api:(athlete-photos|admin\/override|ciclismo-media)/.test(k)) memo.delete(k); };
+  const dimentica = tutto => { for (const k of [...memo.keys()]) if (tutto || /^api:(athlete-photos|admin\/override|ciclismo-media|race-photos)/.test(k)) memo.delete(k); };
   window.ICSAtletaDati = { scheda, dimentica };
 })();
