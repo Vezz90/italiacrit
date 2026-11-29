@@ -1,0 +1,32 @@
+/* solo cio che la squadra ha in piu della scheda atleta; il resto viene da modello.css */
+.radice{min-height:100vh;visibility:visible}
+.attesa{padding:60px 16px;text-align:center;color:var(--mut)}
+header a{color:inherit}
+header nav a{white-space:nowrap;align-items:center}
+header .cerca{border:0;cursor:pointer;font:inherit;color:var(--mut)}
+button.ico{color:#fff;border:0;background:none}
+.ritratto.stemma{background:#fff;color:var(--navy)}
+.ritratto.stemma img{object-fit:contain;object-position:center;padding:6px}
+.azione figcaption:empty{display:none}
+.corridori{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.corridori a{min-width:0}
+.ritrattino{display:grid;place-items:center;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#dde3ec;font:800 28px Montserrat,sans-serif;color:var(--navy)}
+.ritrattino img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.corridori b{display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.corridori small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sq a:hover{color:var(--acc)}
+@media (max-width:760px){.corridori{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:761px){header .riga1>a{grid-column:1;grid-row:1/3;align-self:center}}
+.albo .titolo small{font-weight:600;color:var(--mut)}
+.vinte .sq a:hover,.vinte>li a:hover{color:var(--acc)}
+/* telefono: bandierina intera e nome del corridore sotto il titolo */
+@media (max-width:760px){.albo .titolo{flex-wrap:wrap;row-gap:0}.albo .titolo i{flex:none}.albo .titolo small{width:100%;padding-left:20px}}
+/* le foto in testata girano e basta: niente lente al passaggio del mouse */
+.hero.conazione{cursor:default}
+/* telefono: i social non finiscono sotto il riquadro del ranking, anche con nomi su due righe */
+@media (max-width:760px){.hero{height:auto;grid-template-rows:176px minmax(232px,auto) 66px}.hero .chi{padding-bottom:10px}}
+/* testata squadra senza riquadro del ranking */
+.hero.senza-rank{grid-template-columns:auto minmax(0,1fr)}
+@media (max-width:760px){.hero.senza-rank{grid-template-columns:104px minmax(0,1fr);grid-template-rows:176px minmax(200px,auto)}}
+/* su schermo medio la lente in piu finiva su una riga da sola: la ricerca in testata c'e gia */
+@media (min-width:761px){header .ico.primo{display:none}}

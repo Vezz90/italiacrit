@@ -1,0 +1,72 @@
+/* solo cio che la gara ha in piu; il resto e la scheda atleta (modello.css) */
+.gara-testa{grid-template-columns:minmax(0,1fr) 260px!important}
+.gara-testa h1{font-size:clamp(24px,3vw,40px)}
+.rank.vincitore .chi-vince{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:8px;font:800 20px/1.2 Montserrat,sans-serif}
+.rank.vincitore .chi-vince img{width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:3px solid var(--acc)}
+.squadra-vince{margin-top:4px;font-size:13px;color:#b9c6db}
+.corridore{display:flex;align-items:center;gap:10px;min-width:0}
+.tondino{width:34px;height:34px;border-radius:50%;overflow:hidden;flex:none;display:grid;place-items:center;background:#dde3ec;font:800 12px Montserrat,sans-serif;color:var(--navy)}
+.tondino img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.solo-stretto{display:none}
+.arrivo td a:hover{color:var(--acc)}
+.ritocchi{display:flex;gap:4px;justify-content:flex-end}
+.ritocchi button,.comandi-gara button{border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.comandi-gara{display:flex;gap:8px;flex-wrap:wrap}
+#cerca-risultati{font:400 15px 'Source Sans 3',sans-serif;padding:6px 12px;border:1px solid var(--line);border-radius:7px;min-width:0;width:260px}
+.sito{align-self:start}
+.informazioni h3{font:700 14px Montserrat,sans-serif;margin:14px 0 8px}
+.voci{display:grid;grid-template-columns:minmax(120px,max-content) minmax(0,1fr);gap:5px 16px}
+.voci dd{text-align:left;overflow-wrap:anywhere}
+.calendario-azioni{margin-top:12px}.calendario-azioni a{border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-weight:600;font-size:14px}.calendario-azioni a:hover{border-color:var(--acc);color:var(--acc)}
+.voci dt:empty+dd{grid-column:1/-1}
+@media (max-width:900px){.gara-testa{grid-template-columns:minmax(0,1fr)!important}.arrivo .largo{display:none}.solo-stretto{display:block}}
+@media (max-width:760px){#cerca-risultati{width:100%}.testa:has(#cerca-risultati){flex-wrap:wrap}.voci{grid-template-columns:minmax(0,1fr)}.voci dd{margin-bottom:4px}.voci dt:empty{display:none}.gara-testa .rank.vincitore{display:block}}
+.arrivo td:not(.nome),.hero.gara-testa .etichette span{white-space:nowrap}
+.gara-testa .chi{max-width:640px}
+/* telefono: tutto su una colonna (la gara non ha il ritratto accanto al nome) */
+@media (max-width:760px){
+  .hero.gara-testa>*{grid-column:1/-1!important}
+  .gara-testa .azione{justify-self:stretch}
+  .hero.gara-testa .etichette{flex-wrap:wrap}
+  .gara-testa .rank.vincitore{justify-self:stretch;text-align:center;min-width:0}
+  .rank.vincitore .chi-vince{margin-top:4px;font-size:18px}
+  .rank.vincitore .chi-vince img{width:56px;height:56px}
+}
+@media (max-width:760px){.hero.gara-testa{height:auto!important;min-height:0}.hero.gara-testa .rank.vincitore{display:flex!important;flex-direction:column;align-items:center;gap:2px;height:auto!important;padding:12px}}
+@media (max-width:760px){.hero.gara-testa{grid-template-rows:none!important;grid-auto-rows:auto!important;row-gap:10px}.hero.gara-testa>.azione{grid-area:1/1/auto/-1!important}.hero.gara-testa>.chi{grid-area:2/1/auto/-1!important}.hero.gara-testa>.rank{grid-area:3/1/auto/-1!important}.hero.gara-testa>.comandi{grid-area:4/1/auto/-1!important}}
+.anni .generale{background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 14px;font-weight:700}
+.griglia .podio td:first-child{width:44px}.griglia .podio td{vertical-align:top}
+/* sul telefono il riquadro tiene la sua scritta (Vincitore, Edizioni) e non quella della classifica */
+@media (max-width:760px){.hero.gara-testa .rank .tit{display:block!important;font-size:13px!important}.hero.gara-testa .rank .tit::before,.hero.gara-testa .rank .tit::after{content:none!important}.hero.gara-testa .rank.vincitore .num{font-size:34px}}
+@media (max-width:760px){.hero.gara-testa .rank::before,.hero.gara-testa .rank::after,.hero.gara-testa .rank *::before,.hero.gara-testa .rank *::after{content:none!important}}
+.hero.gara-testa:not(:has(.rank)){grid-template-columns:minmax(0,1fr)!important}
+/* classifica a squadre: la squadra in evidenza, sotto i corridori rientrati */
+table.squadre tr.squadra_ td{border-top:1px solid var(--line);border-bottom:0;padding-top:12px}
+table.squadre tbody:first-of-type tr.squadra_ td{border-top:0}
+table.squadre tr.squadra_ b{font-size:16px}
+table.squadre tr.componente td{border:0;padding-top:3px;padding-bottom:3px;color:var(--mut)}
+table.squadre tr.componente a{color:var(--ink);font-weight:600}
+table.squadre .cat_{margin-left:10px;font-size:13px;color:var(--mut)}
+table.squadre td.nome{width:100%}
+.segno{display:inline-block;margin:2px 6px 0 0;padding:1px 7px;border-radius:5px;background:#fff1d6;color:#8a5a00;font-size:11px;font-weight:700}
+@media (max-width:760px){table.squadre,table.squadre thead tr,table.squadre tbody{display:block}table.squadre thead{display:none}
+  table.squadre tr.squadra_{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}table.squadre tr.componente{display:grid;grid-template-columns:34px minmax(0,1fr)}table.squadre tr.squadra_ td,table.squadre tr.componente td{width:auto}}
+@media (max-width:760px){table.squadre tr,table.squadre td{border:0!important}table.squadre tbody{border-top:1px solid var(--line)}table.squadre tbody:first-of-type{border-top:0}table.squadre tr.componente{padding:2px 0!important}}
+/* i primi tre sotto la testata */
+.podio-gara{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.podio-gara>*{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-top:4px solid #f2c400;border-radius:12px;padding:12px 14px;color:var(--ink)}
+.podio-gara>.p2{border-top-color:#aeb8c8}.podio-gara>.p3{border-top-color:#d08a4a}
+.podio-gara .posto{font:800 24px Montserrat,sans-serif}
+.podio-gara .viso{width:46px;height:46px;border-radius:50%;background:#dde3ec;display:grid;place-items:center;font:800 15px Montserrat,sans-serif;overflow:hidden;color:#0e1b2d}
+.podio-gara .viso img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.podio-gara .chi_{min-width:0}.podio-gara .chi_ b{display:block;font:800 15px Montserrat,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.podio-gara .chi_ small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--mut);line-height:1.3}
+.podio-gara .quanto{text-align:right;white-space:nowrap}.podio-gara .quanto b{display:block;font:800 22px Montserrat,sans-serif}.podio-gara .quanto small{font-size:12px;color:var(--mut)}
+.in-breve p{margin:0 0 10px;line-height:1.55}
+.media-vuoto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.media-vuoto>div{aspect-ratio:16/10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:2px dashed #c8d0dc;border-radius:10px;color:var(--mut)}
+.media-vuoto button{background:var(--acc);color:#fff;border-radius:9px;padding:8px 16px;font-weight:700}
+@media (max-width:1100px){.podio-gara{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media (max-width:760px){.media-vuoto{grid-template-columns:minmax(0,1fr)}}
+.viste{display:flex;gap:8px;margin:0 0 12px}.viste button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;font-weight:700;cursor:pointer}.viste button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.cat-titolo{margin:18px 0 6px;font:700 15px Montserrat,system-ui,sans-serif}

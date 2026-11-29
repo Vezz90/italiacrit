@@ -15,6 +15,7 @@ server/uploads/
 
 # Dati scaricati dal bot
 data/*.json
+!data/foto-apertura.json
 data/*.html
 data/*.log
 data/rankings/

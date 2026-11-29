@@ -1,0 +1,33 @@
+/* solo cio che i risultati hanno in piu: il resto e la scheda atleta (modello.css) e il calendario */
+.cerca-gare button:disabled{opacity:.45;cursor:default}
+.dirette{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.risultato{cursor:pointer}
+.risultato:hover{border-color:var(--acc)}
+.risultato .capo{align-items:center}
+/* foto a meta sinistra e video a meta destra, anche quando ce n'e uno solo */
+.meta-media{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.meta-media figure{position:relative;margin:0;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:linear-gradient(135deg,var(--navy),var(--navy2));grid-row:1}
+.meta-media .foto-g{grid-column:1}.meta-media .video-g{grid-column:2}
+.meta-media img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block}
+.meta-media i{position:absolute;inset:0;margin:auto;width:38px;height:38px;border-radius:50%;background:rgba(6,14,28,.7)}
+.meta-media i::after{content:'';position:absolute;left:15px;top:11px;border:8px solid transparent;border-left:12px solid #fff;border-right:0}
+.meta-media figcaption{position:absolute;left:6px;bottom:6px;display:flex;gap:4px;flex-wrap:wrap}
+.meta-media figcaption span{background:rgba(6,14,28,.75);color:#fff;border-radius:5px;padding:1px 6px;font-size:12px;font-weight:700}
+.meta-media figcaption .diretta{background:var(--acc)}
+.condividi-g{margin-left:auto;display:grid;place-items:center;width:30px;height:30px;flex:none;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.condividi-g svg{width:15px;height:15px}
+.risultato .podio td.dx{white-space:nowrap;color:var(--mut)}
+.risultato .podio td:nth-child(2){width:100%}
+.comandi-gara button{border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-weight:600;font-size:14px;cursor:pointer}
+.scorri{overflow-x:auto}.elenco{min-width:620px}.elenco tr[data-apri]{cursor:pointer}
+.prossime{list-style:none}
+.prossime li+li{border-top:1px solid var(--line)}
+.prossime a{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:9px 0}
+.prossime time{text-align:center;font-size:12px;color:var(--mut);text-transform:uppercase}
+.prossime time b{display:block;font:800 22px Montserrat,sans-serif;color:var(--ink)}
+.prossime time.forse{text-transform:none;font-weight:700;line-height:1.2;align-self:center}
+.prossime div{min-width:0}.prossime div>b{display:block;line-height:1.25}
+.prossime small{display:block;color:var(--mut);font-size:13px}
+@media (max-width:760px){.cerca-gare [data-scelta]{flex:1 1 40%}}
+.cal-corpo.solo{grid-template-columns:minmax(0,1fr)}.cal-corpo.solo #lato{display:none}.cal-corpo.solo .gare{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:760px){.cal-corpo.solo .gare{grid-template-columns:minmax(0,1fr)}}

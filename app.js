@@ -606,6 +606,7 @@ async function _uploadPhotoBlob(blob, entityType, entityId, filename) {
       target.replaceWith(newImg);
     }
     if (authUser()?.role !== 'admin') _track('foto_aggiunta');
+    window.dispatchEvent(new CustomEvent('ics:foto', { detail: { tipo: entityType, id: entityId } }));
     const toast = document.createElement('div');
     toast.className = 'upload-toast';
     toast.textContent = 'Foto aggiornata ✓';
@@ -26488,7 +26489,7 @@ async function renderGara(gara_id) {
         ${infoBlocks}
         <div id="race-route-box"></div>
         <div style="margin-top:16px;">
-          <a href="${esc(_raceDetail.fci_url)}" target="_blank" class="btn-action" style="font-size:0.8rem; display:inline-block;">VAI ALLA SCHEDA FCI &rarr;</a>
+          <a href="${esc(/^https?:\/\//i.test(_raceDetail.fci_url) ? _raceDetail.fci_url : '')}" target="_blank" rel="noopener" class="btn-action" style="font-size:0.8rem; display:inline-block;">VAI ALLA SCHEDA FCI &rarr;</a>
         </div>
       </div>
     `;

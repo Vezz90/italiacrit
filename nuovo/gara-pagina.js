@@ -1,0 +1,380 @@
+/* ICS - pagina GARA con la grafica della scheda atleta (anteprima locale).
+   La pagina del sito (renderGara) viene disegnata nascosta: testata, classifica e informazioni si leggono e si
+   ridisegnano; foto, video, cronaca, percorso, albo d'oro, elenchi e commenti sono i blocchi veri del sito, spostati
+   qui dentro con i loro comandi. */
+(function () {
+  'use strict';
+  const { e_ } = window.ICSN;
+  let ospite = null, radice = null, involucro = null, scheda = 'Panoramica', firma = '', cerca = '', scelta = 0, ultimo = Date.now(), percorso = '', vista = 'gen';
+  const testo = n => n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
+  const SIGLE = new Set(['GP', 'ASD', 'MTB', 'U23', 'UC', 'GS', 'SC', 'II', 'III', 'IV']);
+  const bello = s => String(s || '').toLowerCase().replace(/(^|[\s'’(\-./"“])([a-zà-ÿ0-9]+)/g, (m, x, y) => x + (SIGLE.has(y.toUpperCase()) ? y.toUpperCase() : y.charAt(0).toUpperCase() + y.slice(1))).replace(/\b(Di|Del|Della|Dei|Delle|E|Da|De|Al)\b/g, (m, _, i) => i ? m.toLowerCase() : m);
+  const aperta = () => {
+    const m = (location.pathname + location.hash).match(/\/(gara-storia|gara)\/([^/?#]+)/);
+    return m ? (m[1] === 'gara-storia' ? 'storia:' : '') + decodeURIComponent(m[2]) : '';
+  };
+  const q = s => involucro ? involucro.querySelector(s) : null;
+  const suo = s => (ospite && ospite.querySelector(s)) || q(s);   // un blocco puo essere ancora nella pagina o gia spostato qui
+
+  // ---------- blocchi del sito mostrati dentro la pagina nuova ----------
+  const BLOCCHI = [
+    ['media', '#gara-results-panel > .comp-section'], ['gallerie', '#gara-media-gallery'], ['cronaca', '#gara-narrative-box'], ['estere', '#gara-pcs-ext'],
+    ['albo', '#race-albo-doro'], ['percorso', '#race-route-box'], ['commenti', '#gara-comments-section'], ['iscritti', '#sl-panel-iscritti'], ['partenti', '#sl-panel-partenti']
+  ];
+  function sposta() {
+    // campioni regionali non in classifica: il sito li segnala sopra la tabella (possono essere piu d'uno)
+    involucro.querySelectorAll('.rc-out-banner').forEach((n, i) => { n.setAttribute('slot', 'campione' + i); ospite.appendChild(n); });
+    for (const [nome, sel] of BLOCCHI) {
+      const n = q(sel);
+      if (!n) continue;
+      const vecchio = [...ospite.children].find(x => x.getAttribute('slot') === nome);
+      if (vecchio) vecchio.remove();
+      n.setAttribute('slot', nome); n.dataset.nBlocco = nome;
+      ospite.appendChild(n);
+    }
+    completaMedia();
+    [...ospite.children].forEach(n => {
+      if (/^(albo|iscritti|partenti)$/.test(n.getAttribute('slot') || '') && n.style.display === 'none') n.style.display = 'block';
+    });
+    // archivio: gli altri video stanno in un secondo riquadro
+    const altri = q('#gara-results-panel > .comp-section');
+    if (altri && !ospite.querySelector('[slot="gallerie"] .gara-videos-grid')) { ospite.querySelectorAll(':scope > [slot="gallerie"]').forEach(n => n.remove()); altri.setAttribute('slot', 'gallerie'); altri.dataset.nBlocco = 'gallerie'; ospite.appendChild(altri); }
+    // elenchi iscritti/partenti con altri nomi
+    involucro.querySelectorAll('[id^="sl-panel-"]').forEach(n => { n.setAttribute('slot', n.id.replace('sl-panel-', '')); n.style.display = 'block'; ospite.appendChild(n); });
+    // gara in programma: i riquadri del sito per foto, video e risultati inseriti dagli iscritti
+    if (!q('#gara-results-panel') && !ospite.querySelector('[slot^="attesa"]')) {
+      [...involucro.querySelectorAll(':scope > .card')].filter(c => !/Informazioni e Dettagli/i.test(c.textContent)).forEach((c, i) => { c.setAttribute('slot', 'attesa' + i); ospite.appendChild(c); });
+    }
+  }
+
+  // ---------- classifica a squadre (cronometro a squadre, staffette): una riga per squadra e sotto i corridori ----------
+  function aSquadre(td) {
+    const [testata, ...sotto] = [...td.children];
+    if (!testata) return null;
+    const posto_ = testata.querySelector('.td-pos'), link = testata.querySelector('a[href*="/team/"]'), nome = link || testata.querySelector('.sq-team');
+    const destra = testata.lastElementChild, comandi = [...testata.querySelectorAll('button')];
+    const corridori = sotto.map(d => {
+      const a = d.querySelector('a[href*="/atleta/"]') || d.querySelector(':scope > span:not(.sq-cat):not(.sq-club)');
+      if (!a) return null;
+      const b = d.querySelector('button'), k = b ? comandi.push(b) - 1 : -1;
+      return { nome: testo(a), href: a.getAttribute('href') || '', categoria: testo(d.querySelector('.sq-cat')), club: testo(d.querySelector('.sq-club')), k };
+    }).filter(Boolean);
+    const aggiungi = sotto.map(d => (d.querySelector('a, .sq-cat') ? null : d.querySelector('button'))).find(Boolean);
+    return { gruppo: true, pos: parseInt(testo(posto_), 10) || '—', squadra: testo(nome), hrefSquadra: link ? link.getAttribute('href') : '',
+      tempo: testo(destra && destra.querySelector('span')), punti: testo(destra && destra.querySelector('strong')).replace(/\s*pt$/, ''),
+      nome: corridori.map(x => x.nome).join(' '), corridori, comandi, aggiungi: aggiungi ? comandi.push(aggiungi) - 1 : -1 };
+  }
+  const tabellaSquadre = (l, completa) => `<table class="tutti arrivo squadre"><thead><tr><th>Pos</th><th>Squadra e corridori</th><th class="dx">Tempo</th><th class="dx">Punti</th></tr></thead>${l.map(({ r, i }) => {
+    const tasto = (k, etichetta, titolo) => (completa && k > -1 ? `<button data-riga="${i}" data-k="${k}" title="${e_(titolo)}">${e_(etichetta)}</button>` : '');
+    const nome = r.hrefSquadra ? `<a href="${e_(r.hrefSquadra)}"><b>${e_(bello(r.squadra))}</b></a>` : `<b>${e_(bello(r.squadra))}</b>`;
+    return `<tbody><tr class="squadra_"><td><span class="p p${parseInt(r.pos, 10) || ''}">${e_(r.pos)}°</span></td><td class="nome">${nome}<span class="ritocchi">${tasto(r.comandi.length && r.corridori.every(x => x.k !== 0) ? 0 : -1, '✎', 'Modifica posizione, squadra o distacco')}</span></td><td class="dx">${e_(r.tempo || '—')}</td><td class="dx"><b>${e_(r.punti || '—')}</b></td></tr>
+      ${r.corridori.map(x => `<tr class="componente"><td></td><td colspan="3">${x.href ? `<a href="${e_(x.href)}">${e_(bello(x.nome))}</a>` : e_(bello(x.nome))}${x.categoria ? `<span class="cat_">${e_(x.categoria)}</span>` : ''}${x.club ? `<span class="cat_">${e_(bello(x.club))}</span>` : ''}<span class="ritocchi">${tasto(x.k, '✎', 'Modifica corridore')}</span></td></tr>`).join('')}
+      ${completa && r.aggiungi > -1 ? `<tr class="componente"><td></td><td colspan="3"><span class="ritocchi">${tasto(r.aggiungi, '＋ ' + (r.corridori.length ? 'Aggiungi un altro corridore' : 'Aggiungi i corridori di questa squadra'), 'Aggiungi')}</span></td></tr>` : ''}</tbody>`;
+  }).join('')}</table>`;
+
+  // ---------- foto e video: le due meta ci sono sempre; quella vuota ha il tasto per inserire (anche per chi e iscritto) ----------
+  const garaDelSito = () => window._currentGaraId || aperta();
+  function inserisci(cosa) {
+    if (typeof authUser !== 'function' || !authUser()) {
+      if (typeof showToast === 'function') showToast('Accedi per inserire foto e video: bastano pochi secondi', 'info');
+      return window.navTo('/login');
+    }
+    const tasti = [...document.querySelectorAll('.race-photo-upload-btn')];
+    // per i video vale solo un tasto che porta anche la gara di calendario (serve per l'altra annata Esordienti)
+    const t = tasti.find(b => { const o = b.getAttribute('onclick') || ''; return cosa === 'foto' ? o.includes('openRacePhotoUpload') : o.includes('openVideoSubmit') && !/,\s*''\s*\)/.test(o); });
+    if (t) return t.click();
+    const id = garaDelSito();
+    if (cosa === 'foto') window.openRacePhotoUpload?.(id); else window.openVideoSubmit?.(id, (globalData.garaToCalId || {})[id] || id);
+  }
+  const VUOTO = { foto: ['Nessuna foto', 'Inserisci foto'], video: ['Nessun video', 'Inserisci video'] };
+  function completaMedia() {
+    const blocco = [...ospite.children].find(n => n.getAttribute('slot') === 'media');
+    if (!blocco) return;
+    let griglia = blocco.querySelector('.gara-hero-media');
+    if (!griglia) { griglia = document.createElement('div'); griglia.className = 'gara-hero-media gara-hero-split n-aggiunta'; blocco.appendChild(griglia); }
+    const veri = [...griglia.querySelectorAll(':scope > .gara-media-half:not(.n-vuoto)')];
+    const mancano = [['foto', veri.some(x => x.matches('.gara-media-photo'))], ['video', veri.some(x => !x.matches('.gara-media-photo'))]].filter((x, i) => !x[1] && veri.length < 2).map(x => x[0]);
+    griglia.querySelectorAll(':scope > .n-vuoto').forEach(n => { if (!mancano.includes(n.dataset.cosa)) n.remove(); });
+    // senza foto ne video bastano i due tasti nei riquadri: quelli in alto del sito si nascondono (restano a comandare)
+    blocco.querySelectorAll('.race-photo-upload-btn').forEach(b => { b.style.display = mancano.length === 2 ? 'none' : ''; });
+    // le scritte «nessuna foto» del sito diventano inutili con i due riquadri
+    if (mancano.length) blocco.querySelectorAll('p, span').forEach(n => { if (!n.childElementCount && /^(Nessuna foto ancora|Accedi per caricare)/.test(n.textContent.trim())) n.style.display = 'none'; });
+    for (const cosa of mancano) {
+      if (griglia.querySelector(`:scope > .n-vuoto[data-cosa="${cosa}"]`)) continue;
+      const d = document.createElement('div'); d.className = 'gara-media-half n-vuoto' + (cosa === 'foto' ? ' gara-media-photo' : ''); d.dataset.cosa = cosa;
+      d.innerHTML = `<span>${VUOTO[cosa][0]}</span><button type="button">＋ ${VUOTO[cosa][1]}</button>`;
+      d.querySelector('button').onclick = ev => { ev.stopPropagation(); inserisci(cosa); };
+      griglia.appendChild(d);
+    }
+  }
+  // il sito non ha preparato il riquadro (gare d'archivio per chi non e entrato): si mettono qui le due meta
+  const mediaVuoto = () => `<section class="card larga"><div class="testa"><h2>Foto e video</h2></div><div class="media-vuoto">${Object.entries(VUOTO).map(([k, v]) => `<div><span>${v[0]}</span><button data-inserisci="${k}">＋ ${v[1]}</button></div>`).join('')}</div></section>`;
+
+  // ---------- i primi tre, in orizzontale sotto la testata ----------
+  function podio(D) {
+    const primi = D.righe.filter(r => [1, 2, 3].includes(r.pos)), visti = new Set();
+    const l = primi.filter(r => !visti.has(r.pos) && visti.add(r.pos)).sort((a, b) => a.pos - b.pos).slice(0, 3);
+    if (!l.length) return '';
+    return `<div class="podio-gara">${l.map(r => {
+      const squadra = r.gruppo, href = squadra ? r.hrefSquadra : r.href, nome = bello(squadra ? r.squadra : r.nome);
+      const sotto = squadra ? r.corridori.map(x => bello(x.nome)).join(', ') : bello(r.squadra);
+      const corpo = `<span class="posto">${e_(r.pos)}°</span><span class="viso">${!squadra && r.foto ? `<img src="${e_(r.foto)}" alt="" loading="lazy">` : e_(ini(nome))}</span>
+        <span class="chi_"><b translate="no">${e_(nome)}</b><small translate="no">${e_(sotto)}</small></span><span class="quanto"><b>${e_(r.punti || '0')}</b><small>punti${r.tempo && r.tempo !== '—' ? ' · ' + e_(r.tempo) : ''}</small></span>`;
+      return href ? `<a class="p${parseInt(r.pos, 10) || ''}" href="${e_(href)}">${corpo}</a>` : `<div class="p${parseInt(r.pos, 10) || ''}">${corpo}</div>`;
+    }).join('')}</div>`;
+  }
+  // quando la cronaca scritta non c'e: i fatti, presi dalla classifica
+  function inBreve(D) {
+    const [a, b, c] = D.righe;
+    if (!a) return '';
+    const chi = r => r.gruppo ? bello(r.squadra) : `${bello(r.nome)}${r.squadra ? ` (${bello(r.squadra)})` : ''}`;
+    const frasi = [a.gruppo ? `${chi(a)} vince ${bello(D.nome)}${a.corridori.length ? ` con ${a.corridori.map(x => bello(x.nome)).join(', ')}` : ''}.` : `${chi(a)} vince ${bello(D.nome)}.`];
+    if (b) frasi.push(c ? `Sul podio anche ${chi(b)}, seconda posizione, e ${chi(c)}, terza.` : `Al secondo posto ${chi(b)}.`);
+    const dati = D.meta.filter(x => /km|media|\b(19|20)\d\d\b/i.test(x));
+    if (dati.length) frasi.push(dati.join(' · ') + '.');
+    return `<section class="card in-breve"><div class="testa"><h2>In breve</h2></div>${frasi.map(f => `<p>${e_(f)}</p>`).join('')}</section>`;
+  }
+
+  // ---------- lettura ----------
+  function dati() {
+    const w = involucro;
+    const nome = testo(w.querySelector('.race-name-display'));
+    const programma = !w.querySelector('#gara-results-panel') && !ospite.querySelector('[data-n-blocco="media"]');
+    const occhiello = programma ? testo(w.querySelector('.race-header > div')).replace(/^[^\p{L}]+/u, '') : '';
+    const meta = [...w.querySelectorAll('.race-meta-row > span:not(.race-meta-sep)')].map(testo).filter(Boolean);
+    const gruppo = etichetta => [...w.querySelectorAll(`.tab-group[aria-label="${etichetta}"] button`)];
+    const titoli = [...ospite.parentNode.querySelectorAll('.gara-wrap .results-table thead th')].map(th => testo(th).toUpperCase());
+    const colonna = (c, nome) => { const k = titoli.findIndex(t => t.startsWith(nome)); return k > -1 ? testo(c[k]) : ''; };
+    const righe = [...(w.querySelector('#main-results-tbody') ? w.querySelectorAll('#main-results-tbody tr') : [])].filter(tr => tr.querySelector('.td-pos')).map(tr => {
+      const c = tr.children, a = tr.querySelector('a[href*="/atleta/"]'), squadra = tr.querySelector('td a[href*="/team/"]');
+      if (c.length === 1 && c[0].colSpan > 1) return aSquadre(c[0]);
+      const foto = tr.querySelector('.rk-av-wrap img');
+      return {
+        pos: parseInt(testo(c[0]), 10) || testo(c[0]), nome: a ? testo(a) : testo(c[1]), href: a ? a.getAttribute('href') : '', foto: foto ? foto.src : '',
+        squadra: squadra ? testo(squadra) : testo(c[2]), hrefSquadra: squadra ? squadra.getAttribute('href') : '',
+        tempo: testo(tr.querySelector('.td-time')) || colonna(c, 'TEMPO') || colonna(c, 'DISTACCO'), km: colonna(c, 'KM'), media: colonna(c, 'MEDIA'), categoria: colonna(c, 'CATEGORIA'),
+        punti: ((tr.querySelector('.td-pts') || {}).firstChild || { textContent: '' }).textContent.trim(), classifica: testo(tr.querySelector('.ris-rank-pos')),
+        comandi: [...tr.querySelectorAll('button')],
+        // segni che il sito mette accanto al nome: categoria di chi corre in una gara mista, campione regionale
+        segni: [...tr.querySelectorAll('.cat-intruder, .rc-row-badge')].map(n => ({ t: testo(n).replace(/\s*✕$/, ''), titolo: n.title || '' }))
+      };
+    });
+    const perCategoria = [...w.querySelectorAll('#relay-categorie .rel-cat')].map(s => ({ nome: testo(s.querySelector('h3')), righe: [...s.querySelectorAll('tbody tr')].map(tr => {
+      const c = tr.children, a = c[1].querySelector('a');
+      return { pos: parseInt(testo(c[0]), 10) || '', nome: testo(c[1]), href: a ? a.getAttribute('href') : '', squadra: testo(c[2]) };
+    }) }));
+    const schedaInfo = [...w.querySelectorAll(':scope > .card')].find(c => /Informazioni e Dettagli/i.test(c.textContent));
+    // in testata c'e sempre e solo la foto principale scelta per la gara (la stessa grande nel riquadro "Foto e video")
+    const principale = ospite.querySelector('#gara-hero-img') || w.querySelector('#gara-hero-img');
+    const foto = principale ? [principale.getAttribute('src')] : [...ospite.querySelectorAll('[slot="gallerie"] .race-gallery-item img')].slice(0, 1).map(x => x.getAttribute('src'));
+    const condividi = w.querySelector('.gr-actions button.btn-share');
+    const gestione = [...w.querySelectorAll('.gr-actions button, :scope > .card .admin-edit-btn')].filter(b => b !== condividi);
+    const extra = [...w.querySelectorAll('.tab-group button[id^="sl-tab-"]')];
+    const gruppoSchede = w.querySelector('#tab-albo');
+    const senzaAlbo = !gruppoSchede || gruppoSchede.closest('.tab-group').style.display === 'none';
+    const generale = w.querySelector(':scope > div > a.btn-share[href*="/gara/"]');
+    const edizioni = [...w.querySelectorAll(':scope > div > .card')].filter(c => !c.querySelector('h3') && c.querySelector('a')).map(c => {
+      const a = c.querySelector('a');
+      return { titolo: testo(a), href: a.getAttribute('href'), podio: [...c.children[1].children].filter(r => r.children.length > 1).map((r, k) => {
+        const m = testo(r.children[0]), n = r.children[1], link = n.getAttribute('href');
+        return { pos: m === '🥇' ? 1 : m === '🥈' ? 2 : m === '🥉' ? 3 : parseInt(m, 10) || k + 1, nome: testo(n), href: link || '', squadra: testo(r.children[2]) };
+      }) };
+    });
+    return { nome, programma, occhiello, meta, categorie: gruppo('Categorie della gara'), tappe: gruppo('Tappe del giro'), righe, perCategoria, schedaInfo, foto, condividi, gestione, extra, senzaAlbo, generale, edizioni };
+  }
+
+  // la gara come sta nel calendario: data, luogo, categoria, valore, ritrovo
+  function dalCalendario(D) {
+    const id = aperta(), cal = (globalData.calendar || []).find(c => c.id === ((globalData.garaToCalId || {})[id] || id));
+    const righe = [], voce = (k, v) => { if (v) righe.push(`<dt>${e_(k)}</dt><dd>${e_(v)}</dd>`); };
+    let indicazioni = '';
+    if (cal) {
+      const dettagli = (globalData.raceDetails || {})[cal.id] || (globalData.raceDetails || {})[id];
+      const r = typeof _parseRitrovo === 'function' ? _parseRitrovo(dettagli) : {};
+      const giorno = cal.data ? new Date(cal.data + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const mult = cal.moltiplicatore || (typeof multFromType === 'function' ? multFromType(cal.tipo, cal.campionato_regionale, cal.campionato_italiano) : '');
+      voce('Data', /-12-31$/.test(cal.data || '') ? 'Da confermare' : giorno.charAt(0).toUpperCase() + giorno.slice(1));
+      voce('Categoria', cal.categoria ? (catLabel(cal.categoria) || cal.categoria) : '');
+      voce('Località', cal.luogo ? bello(cal.luogo) : '');
+      voce('Regione', cal.regione ? bello(cal.regione) : '');
+      voce('Tipo', cal.campionato_italiano ? 'Campionato italiano' : cal.campionato_regionale ? 'Campionato regionale' : cal.tipo ? bello(cal.tipo) : '');
+      voce('Moltiplicatore', mult ? '×' + mult : '');
+      voce('Ritrovo', r.luogo_ritrovo ? bello(r.luogo_ritrovo) : '');
+      voce('Indirizzo del ritrovo', r.indirizzo_ritrovo ? bello(r.indirizzo_ritrovo) : '');
+      if (r.indirizzo_ritrovo || r.luogo_ritrovo || cal.luogo) indicazioni = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([r.indirizzo_ritrovo, r.luogo_ritrovo || cal.luogo, cal.regione, 'Italia'].filter(Boolean).join(', '));
+    } else D.meta.forEach((x, i) => voce(['Data', 'Categoria', 'Regione', 'Luogo'][i] || 'Dato', x.replace(/^📍\s*/, '')));
+    return `<section class="card tutta informazioni"><div class="testa"><h2>Dal calendario</h2></div>${righe.length ? `<dl class="voci">${righe.join('')}</dl>` : '<p class="vuoto">Questa gara non è nel calendario.</p>'}${cal ? `<div class="comandi-gara calendario-azioni">${indicazioni ? `<a href="${e_(indicazioni)}" target="_blank" rel="noopener">Indicazioni</a>` : ''}<a href="/calendario/${e_(encodeURIComponent(cal.id))}">Vedi nel calendario</a></div>` : ''}</section>`;
+  }
+
+  // informazioni tecniche: le righe "Voce: valore" della scheda federale, senza il testo grezzo iniziale
+  function informazioni(c) {
+    if (!c) return '';
+    const copia = c.cloneNode(true);
+    copia.querySelectorAll('#race-route-box, h3, a.btn-action, button').forEach(n => n.remove());
+    copia.querySelectorAll('br').forEach(n => n.replaceWith('\n'));
+    copia.querySelectorAll('div, p, h4, li').forEach(n => n.append('\n'));
+    const blocchi = []; let elenco = null;
+    copia.querySelectorAll('b, strong').forEach(n => n.before('\n'));
+    for (const grezza of copia.textContent.replace(/(INFORMAZIONI(?: [A-ZÀ-Ù]{3,})+)/g, '\n$1\n').split('\n')) {
+      const r = grezza.replace(/\s+/g, ' ').trim();
+      if (!r || /ID Gara|^[|.]+$/.test(r)) continue;
+      const m = r.match(/^([^:]{2,40}):\s*(.*)$/);
+      if (r === r.toUpperCase() && /[A-Z]{4}/.test(r) && !m) { blocchi.push(`<h3>${e_(bello(r))}</h3>`); elenco = null; continue; }
+      if (!elenco) { elenco = []; blocchi.push(elenco); }
+      elenco.push(m ? `<dt>${e_(m[1])}</dt><dd>${e_(m[2] || '—')}</dd>` : `<dt></dt><dd>${e_(r)}</dd>`);
+    }
+    const link = c.querySelector('a.btn-action'), fci = link && /^https?:\/\//i.test(link.getAttribute('href') || '') ? link : null;
+    return `<section class="card tutta informazioni"><div class="testa"><h2>Informazioni</h2>${fci ? `<a class="link" href="${e_(fci.getAttribute('href'))}" target="_blank" rel="noopener">Scheda FCI →</a>` : ''}</div>${blocchi.map(b => Array.isArray(b) ? `<dl class="voci">${b.join('')}</dl>` : b).join('') || '<p class="vuoto">Nessun dettaglio disponibile.</p>'}</section>`;
+  }
+
+  // ---------- disegno ----------
+  const ini = n => String(n).split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+  const tabella = (l, completa) => l.length && l[0].r.gruppo ? tabellaSquadre(l, completa) : l.length ? `<table class="tutti arrivo"><thead><tr><th>Pos</th><th>Corridore</th>${completa ? '<th class="largo">Squadra</th>' : ''}<th>Tempo</th>${completa ? '<th class="dx largo">Km</th><th class="dx largo">Media</th>' : ''}<th class="dx">Punti</th></tr></thead><tbody>${l.map(({ r, i }) => `<tr><td><span class="p p${parseInt(r.pos, 10) || ''}">${e_(r.pos)}°</span></td><td class="nome"><div class="corridore"><span class="tondino">${r.foto ? `<img src="${e_(r.foto)}" alt="" loading="lazy">` : e_(ini(r.nome))}</span><span>${r.href ? `<a href="${e_(r.href)}"><b>${e_(bello(r.nome))}</b></a>` : `<b>${e_(bello(r.nome))}</b>`}<span class="sq ${completa ? 'solo-stretto' : ''}">${e_(bello(r.squadra))}</span>${completa && r.categoria ? `<span class="sq">${e_(bello(r.categoria.replace(/_/g, ' ')))}</span>` : ''}${(r.segni || []).map(s => `<span class="segno" title="${e_(s.titolo)}">${e_(s.t)}</span>`).join('')}</span></div></td>${completa ? `<td class="largo">${r.hrefSquadra ? `<a href="${e_(r.hrefSquadra)}">${e_(bello(r.squadra))}</a>` : e_(bello(r.squadra))}</td>` : ''}<td>${e_(r.tempo || '—')}</td>${completa ? `<td class="dx largo">${e_(r.km || '—')}</td><td class="dx largo">${e_(r.media || '—')}</td>` : ''}<td class="dx"><b>${e_(r.punti || '0')}</b>${r.classifica ? `<span class="sq">${e_(r.classifica)}</span>` : ''}${completa && r.comandi.length ? `<span class="ritocchi">${r.comandi.map((b, k) => `<button data-riga="${i}" data-k="${k}" title="${e_(b.title || testo(b))}">${e_(testo(b) || '✎')}</button>`).join('')}</span>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="vuoto">Nessuna classifica disponibile.</p>';
+  const tabellaCategorie = l => l.map(c => {
+    const righe = c.righe.filter(r => !cerca || (r.nome + ' ' + r.squadra).toLowerCase().includes(cerca.toLowerCase()));
+    return righe.length ? `<h3 class="cat-titolo">${e_(c.nome)}</h3><table class="tutti arrivo"><thead><tr><th>Pos</th><th>Corridore</th><th class="largo">Squadra</th></tr></thead><tbody>${righe.map(r => `<tr><td><span class="p p${parseInt(r.pos, 10) || ''}">${r.pos ? e_(r.pos) + '°' : '—'}</span></td><td class="nome">${r.href ? `<a href="${e_(r.href)}"><b>${e_(bello(r.nome))}</b></a>` : `<b>${e_(bello(r.nome))}</b>`}<span class="sq solo-stretto">${e_(bello(r.squadra))}</span></td><td class="largo">${e_(bello(r.squadra))}</td></tr>`).join('')}</tbody></table>` : '';
+  }).join('') || '<p class="vuoto">Nessun corridore trovato.</p>';
+  const riquadro = (nome, titolo, classe = '') => `<section class="card sito ${classe}">${titolo ? `<div class="testa"><h2>${titolo}</h2></div>` : ''}<slot name="${nome}"></slot></section>`;
+  const c_e = nome => { const n = [...ospite.children].find(x => x.getAttribute('slot') === nome); return !!n && (n.children.length > 0 || testo(n).length > 0); };
+
+  function corpo(D) {
+    const filtrate = D.righe.map((r, i) => ({ r, i })).filter(x => !cerca || (x.r.nome + ' ' + x.r.squadra).toLowerCase().includes(cerca.toLowerCase()));
+    const gestione = D.gestione.length ? `<section class="card tutta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
+    if (D.programma) return dalCalendario(D) + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
+    const prima = D.righe.length ? '' : gestione, dopo = D.righe.length ? gestione : '';
+    const campioni = [...ospite.children].filter(n => /^campione/.test(n.getAttribute('slot') || '')).map(n => riquadro(n.getAttribute('slot'), '', 'tutta')).join('');
+    if (scheda === 'Risultati') return prima + campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria) : tabella(filtrate, true)}</div></section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}${dopo}`;
+    if (scheda === 'Info Gara') return dalCalendario(D) + informazioni(D.schedaInfo) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
+    if (scheda === 'Albo d’oro') return riquadro('albo', '', 'tutta');
+    if (scheda === 'Iscritti' || scheda === 'Partenti') return riquadro(scheda.toLowerCase(), scheda, 'tutta');
+    // panoramica: foto e video a sinistra, lo scritto a destra (i primi tre stanno gia sotto la testata)
+    const media = c_e('media') ? riquadro('media', 'Foto e video', 'larga') : mediaVuoto();
+    const scritto = c_e('cronaca') ? riquadro('cronaca', 'Cronaca') : inBreve(D) || `<section class="card in-breve"><div class="testa"><h2>Cronaca</h2></div><p class="vuoto">La cronaca arriverà con i risultati.</p></section>`;
+    return `${prima}${campioni}${media}${scritto}
+      ${c_e('gallerie') ? riquadro('gallerie', '', 'tutta') : ''}
+      ${dopo}
+      ${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
+  }
+
+  const FASCE = [['ES', 'Esordienti'], ['AL', 'Allievi'], ['JUN', 'Juniores'], ['ELI', 'Elite-U23']];
+  function barra(D, id) {
+    const m = id.match(/_(ELI|JUN|AL|ES1|ES2)_([MF])$/), scritta = D.meta[1] || '';
+    const fascia = m ? m[1].replace(/\d/, '') : /esord/i.test(scritta) ? 'ES' : /alliev/i.test(scritta) ? 'AL' : /junior/i.test(scritta) ? 'JUN' : /elite|under/i.test(scritta) ? 'ELI' : '';
+    const genere = m ? m[2] : fascia ? (/donn|femm/i.test(scritta) ? 'F' : 'M') : '';
+    const cx = /^\d{4,}_/.test(id) || document.body.classList.contains('disc-cx');
+    const anno = (id.match(/(\d{4})-\d{2}-\d{2}/) || [])[1] || ((D.meta.join(' ').match(/\b(19|20)\d{2}\b/) || [])[0]) || '';
+    const bott = (t, on) => `<button class="${on ? 'on' : ''}" disabled>${t}</button>`;
+    const categorie = D.categorie.length ? D.categorie.map((b, k) => `<button class="${b.classList.contains('active-cat') ? 'on' : ''}" data-categoria="${k}">${e_(testo(b))}</button>`).join('') : FASCE.map(([k, n]) => bott(n, k === fascia)).join('');
+    return `<div class="filtri" id="filtri"><div class="wrap">
+      <button class="riassunto" aria-expanded="false"><span>${[cx ? 'Ciclocross' : 'Strada', genere === 'F' ? 'Donne' : genere ? 'Uomini' : '', (FASCE.find(x => x[0] === fascia) || [])[1], anno].filter(Boolean).join(' · ')}</span> <span>▾</span></button>
+      <div class="gruppo"><b>Disciplina</b><div class="seg">${bott('Strada', !cx)}${bott('Ciclocross', cx)}</div></div>
+      <div class="gruppo"><b>Settore</b><div class="seg">${bott('Uomini', genere === 'M')}${bott('Donne', genere === 'F')}</div></div>
+      <div class="gruppo"><b>Categoria</b><div class="seg">${categorie}</div></div>
+      <div class="gruppo stagione"><b>Stagione</b><select disabled aria-label="Stagione"><option>${e_(anno || 'Tutte')}</option></select></div></div></div>`;
+  }
+
+  function disegnaStoria(D) {
+    const nome = bello(D.nome), l = D.edizioni;
+    radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('gare')}${barra(D, '')}
+      <main class="wrap">
+        <section class="hero gara-testa"><div class="sfondo" aria-hidden="true">Storia</div><figure class="azione vuota" aria-hidden="true"></figure>
+          <div class="chi"><div class="maglie"><div class="tricolore" role="img" aria-label="Italia"></div></div><h1><b>${e_(nome)}</b></h1><div class="etichette"><span class="pill">Storia della corsa</span></div></div>
+          <div class="rank vincitore"><div class="tit">Edizioni</div><div class="num">${l.length}</div>${l.length ? `<div class="pt">${e_((l.at(-1).titolo.match(/^\d{4}/) || [''])[0])} – ${e_((l[0].titolo.match(/^\d{4}/) || [''])[0])}</div>` : ''}</div></section>
+        <div class="griglia">${l.map(e => `<section class="card"><div class="testa"><h2>${e_((e.titolo.match(/^\d{4}/) || ['Edizione'])[0])}</h2><a class="link" href="${e_(e.href)}">Classifica →</a></div><p class="nota">${e_(bello(e.titolo.replace(/^\d{4}\s*—\s*/, '')))}</p>${e.podio.length ? `<table class="podio">${e.podio.map(r => `<tr><td><span class="p p${parseInt(r.pos, 10) || ''}">${e_(r.pos)}°</span></td><td>${r.href ? `<a href="${e_(r.href)}"><b>${e_(bello(r.nome))}</b></a>` : `<b>${e_(bello(r.nome))}</b>`}<span class="sq">${e_(bello(r.squadra))}</span></td></tr>`).join('')}</table>` : '<p class="vuoto">Podio non disponibile.</p>'}</section>`).join('')}</div>
+      </main>`;
+    document.title = `${nome} · Storia · ICS`;
+  }
+  function disegna(D) {
+    if (aperta().startsWith('storia:')) return disegnaStoria(D);
+    const id = aperta(), nome = bello(D.nome), primo = D.righe[0];
+    const foto = D.foto; if (scelta >= foto.length) scelta = 0;
+    const etichette = D.programma ? [...involucro.querySelectorAll('.race-meta-chip')].map(testo) : D.meta;
+    const categoria = D.programma ? '' : D.meta[1] || '';
+    const resto = D.programma ? etichette : D.meta.filter((x, i) => i !== 1).map(x => x === x.toLowerCase() ? bello(x) : x);
+    const iscritti = D.extra.map(b => testo(b).replace(/[^\p{L} ]/gu, '').trim());
+    const schede = D.programma ? [] : ['Panoramica', 'Risultati', 'Info Gara', ...iscritti, ...(D.senzaAlbo ? [] : ['Albo d’oro'])];
+    if (!schede.includes(scheda)) scheda = 'Panoramica';
+    radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('gare')}${barra(D, id)}
+      <main class="wrap">
+        <section class="hero gara-testa${foto.length ? ' conazione' : ''}"><div class="sfondo" aria-hidden="true">${e_(categoria)}</div>
+          ${foto.length ? `<figure class="azione">${foto.map((f, i) => `<img data-i="${i}" ${i === scelta ? 'src' : 'data-src'}="${e_(f)}" class="${i === scelta ? 'vista' : ''}" alt="${e_(nome)}">`).join('')}</figure>` : '<figure class="azione vuota" aria-hidden="true"></figure>'}
+          <div class="chi"><div class="maglie"><div class="tricolore" role="img" aria-label="Italia"></div>${D.occhiello ? `<span class="titolo">${e_(D.occhiello)}</span>` : ''}</div>
+            <h1><b>${e_(nome)}</b></h1>
+            <div class="etichette">${categoria ? `<span class="pill">${e_(categoria)}</span>` : ''}${resto.map(x => `<span>${e_(x)}</span>`).join('')}</div></div>
+          ${primo ? '' : `<div class="rank storico"><div class="tit">${D.programma ? 'In programma' : 'Risultati'}</div><div class="num">—</div><div class="pt">${D.programma ? e_(D.occhiello.split('·').pop().trim()) : 'non disponibili'}</div></div>`}
+          ${foto.length > 1 ? `<div class="comandi"><div class="punti">${foto.map((_, i) => `<button data-f="${i}" aria-label="Foto ${i + 1} di ${foto.length}"></button>`).join('')}</div></div>` : ''}</section>
+        ${D.programma ? '' : podio(D)}
+        ${D.generale ? `<div class="anni"><a class="generale" href="${e_(D.generale.getAttribute('href'))}">← Classifica generale</a></div>` : ''}
+        ${D.tappe.length ? `<div class="anni"><b>Tappe</b>${D.tappe.map((b, k) => `<button data-tappa="${k}" aria-pressed="${b.classList.contains('active-cat')}">${e_(testo(b))}</button>`).join('')}</div>` : ''}
+        ${schede.length || D.condividi ? `<div class="barra"><div class="tabs" role="tablist">${schede.map(t => `<button role="tab" aria-selected="${t === scheda}" data-s="${e_(t)}">${e_(t)}</button>`).join('')}</div><div class="azioni">${D.condividi ? '<button data-condividi><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>Condividi</span></button>' : ''}</div></div>` : ''}
+        <div class="griglia">${corpo(D)}</div>
+      </main>`;
+    mostra(scelta);
+    document.title = `${nome} · ICS`;
+  }
+  let D = null;
+  function mostra(i) {
+    const l = D ? D.foto : []; if (!l[i]) return; scelta = i;
+    radice.querySelectorAll('.azione img').forEach(x => { const k = +x.dataset.i; if ((k === i || k === (i + 1) % l.length) && x.dataset.src) { x.src = x.dataset.src; delete x.dataset.src; } x.classList.toggle('vista', k === i); });
+    radice.querySelectorAll('.punti button').forEach(x => x.setAttribute('aria-current', String(+x.dataset.f === i)));
+  }
+
+  function aggiorna(forza) {
+    sposta();
+    const nuovo = dati();
+    const ora = JSON.stringify([nuovo.edizioni.length, nuovo.senzaAlbo, nuovo.nome, nuovo.meta, nuovo.righe.map(r => [r.nome, r.punti, r.foto]), nuovo.perCategoria.length, nuovo.foto, nuovo.extra.length, nuovo.gestione.length, nuovo.tappe.length, nuovo.categorie.length, !!nuovo.schedaInfo, BLOCCHI.map(([n]) => c_e(n))]);
+    D = nuovo;
+    if (!forza && ora === firma) return;
+    firma = ora;
+    const attivo = radice.activeElement && radice.activeElement.id === 'cerca-risultati';
+    disegna(D);
+    if (attivo) { const x = radice.getElementById('cerca-risultati'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }
+  }
+
+  function clic(ev) {
+    if (window.ICSN.clic(ev, radice)) return;
+    const c = s => ev.target.closest ? ev.target.closest(s) : null;
+    const s = c('[data-s]'); if (s) { scheda = s.dataset.s; const t = D.extra.find(b => testo(b).includes(scheda)); if (t) t.click(); if (scheda === 'Albo d’oro') { const b = q('#tab-albo'); if (b) b.click(); } return aggiorna(true); }
+    if (c('[data-condividi]')) return D.condividi.click();
+    const ins = c('[data-inserisci]'); if (ins) return inserisci(ins.dataset.inserisci);
+    const v = c('[data-vista]'); if (v) { vista = v.dataset.vista; return aggiorna(true); }
+    const g = c('[data-gestione]'); if (g) return D.gestione[+g.dataset.gestione].click();
+    const r = c('[data-riga]'); if (r) return D.righe[+r.dataset.riga].comandi[+r.dataset.k].click();
+    const k = c('[data-categoria]'); if (k) return D.categorie[+k.dataset.categoria].click();
+    const t = c('[data-tappa]'); if (t) return D.tappe[+t.dataset.tappa].click();
+    const f = c('[data-f]'); if (f) { ultimo = Date.now(); return mostra(+f.dataset.f); }
+    if (c('.hero') && !c('a,button,.rank') && D.foto[scelta]) openPhotoLightbox(D.foto[scelta]);
+  }
+
+  function chiudi() {
+    if (ospite) ospite.remove();
+    ospite = radice = involucro = D = null; firma = ''; percorso = '';
+    document.documentElement.classList.remove('n-pagina-gara');
+  }
+  function controlla() {
+    const id = aperta();
+    if (!id) return chiudi();
+    if (typeof globalData === 'undefined' || !globalData) return;
+    const w = document.querySelector('main .gara-wrap');
+    // pagina nuova o ridisegnata dal sito (altra gara, dopo una modifica): si riparte dai blocchi nuovi
+    if (ospite && (percorso !== id || (w && w !== involucro))) { if (percorso !== id) { scheda = 'Panoramica'; cerca = ''; scelta = 0; vista = 'gen'; } chiudi(); }
+    if (!ospite) {
+      if (!w || !w.querySelector('.race-name-display')) return;
+      involucro = w; percorso = id;
+      ({ ospite, radice } = window.ICSN.crea('n-gara-pagina', ['/nuovo/gara-pagina.css'], 'Carico la gara…'));
+      w.closest('main').after(ospite);   // dopo la pagina del sito: i suoi comandi trovano prima i blocchi appena ridisegnati
+      radice.addEventListener('click', clic);
+      radice.addEventListener('input', ev => { if (ev.target.id === 'cerca-risultati') { cerca = ev.target.value; aggiorna(true); } });
+      document.documentElement.classList.add('n-pagina-gara');
+      window.scrollTo(0, 0);
+      aggiorna(true);
+    } else aggiorna(false);
+  }
+  addEventListener('popstate', controlla); addEventListener('hashchange', controlla);
+  const calma = matchMedia('(prefers-reduced-motion: reduce)');
+  setInterval(() => {
+    controlla();
+    if (!D || !radice || D.foto.length < 2 || calma.matches || document.hidden || document.getElementById('photo-lightbox') || radice.querySelector('.hero:hover') || Date.now() - ultimo < 5000) return;
+    ultimo = Date.now(); mostra((scelta + 1) % D.foto.length);
+  }, 500);
+})();

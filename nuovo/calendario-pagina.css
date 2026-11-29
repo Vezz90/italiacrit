@@ -1,0 +1,39 @@
+/* solo cio che il calendario ha in piu; il resto e la scheda atleta (modello.css) */
+.titolo-pagina{display:flex;align-items:baseline;gap:12px;margin-top:16px;flex-wrap:wrap}
+.titolo-pagina h1{margin:0;color:var(--ink)}
+.cerca-gare{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px}
+.cerca-gare input,.cerca-gare select,.cerca-gare button{font:600 15px 'Source Sans 3',sans-serif;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 12px;min-width:0}
+.cerca-gare input{flex:1 1 220px;font-weight:400}
+.cerca-gare button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.cal-corpo{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start;margin:14px 0 30px}
+.colonna{display:flex;flex-direction:column;min-width:0}
+#lista{display:flex;flex-direction:column;gap:14px}
+#lista[hidden],.mappa[hidden]{display:none}
+.giorno h2::first-letter{text-transform:uppercase}
+.gare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.gara{border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.gara.evidenza{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.gara .capo{display:flex;gap:8px;justify-content:space-between;align-items:flex-start}
+.gara h3{font:700 15px/1.25 Montserrat,sans-serif;overflow-wrap:anywhere}
+.gara h3 a:hover,.gara td a:hover{color:var(--acc)}
+.gara .stella{font-size:20px;line-height:1;color:#c3ccda;cursor:pointer}
+.gara .stella[aria-pressed=true]{color:#e0a800}
+.gara .dove{font-size:13px;color:var(--mut)}
+.etichette-gara{display:flex;gap:6px;flex-wrap:wrap}
+.eti{border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700;background:var(--bg)}
+.eti.cat{background:var(--navy);color:#fff}
+.eti.ita{background:#ffe9a8}.eti.reg{background:#d9eafc}.eti.int{background:var(--acc-soft);color:var(--acc)}.eti.naz{background:#e2e6ee}.eti.ris{background:#dcf3e4;color:#12803c}
+.gara h4{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-top:4px}
+.podio td{padding:5px 4px}.podio td:first-child{width:44px}.gara-nome{min-width:0}
+.comandi-gara{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.comandi-gara a{border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-weight:600;font-size:14px}
+.comandi-gara a:hover{border-color:var(--acc);color:var(--acc)}
+.separa{display:flex;align-items:baseline;gap:10px;margin-top:8px}
+.separa b{font:800 20px Montserrat,sans-serif}.separa span{color:var(--mut)}
+.ancora{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font-weight:700;color:var(--acc);cursor:pointer}
+.mappa{padding:8px;min-height:560px}
+@media (max-width:1100px){.cal-corpo{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.gare{grid-template-columns:minmax(0,1fr)}.cerca-gare select{flex:1 1 40%}.cerca-gare button{flex:1 1 100%}.mappa{min-height:420px}}
+/* con "Tutti" e "Tutte" la barra resta su una riga */
+@media (min-width:761px){.filtri .wrap{column-gap:12px}.filtri .seg button{padding:5px 10px}.filtri .gruppo{gap:6px}}
+.eti.lunga{width:100%;font-weight:400;color:var(--mut);background:none;padding:0}
