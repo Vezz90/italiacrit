@@ -3279,8 +3279,8 @@ function fmtDateShort(iso) {
   return `${parseInt(d)} ${months[parseInt(m)-1]}`;
 }
 
-function badgeCat(code) {
-  const label = catLabel(code);
+function badgeCat(code, categoryYear) {
+  const label = catLabel(code) + (categoryYear ? ` ${categoryYear}° anno` : '');
   const cls = code.replace(/[^a-zA-Z]/g, '').toLowerCase(); // as a safe class name
   return `<span class="badge-cat badge-${cls}">${esc(label)}</span>`;
 }
@@ -18868,6 +18868,20 @@ function _ensureAliasFile() {
   if (!_aliasFileLoaded) _aliasFileLoaded = loadJson('data/atleti_alias.json').then(j => { if (j && typeof j === 'object') Object.assign(window._athAlias, j); }).catch(() => {});
   return _aliasFileLoaded;
 }
+function _athProfileCategoryYear(roadCode, cxCode, year, cxYear, birthYear, isCx) {
+  const code = isCx ? cxCode : roadCode;
+  const firstAge = { AL: 15, JUN: 17 }[code?.replace(/_[MF]$/, '')];
+  if (!firstAge) return null;
+  if (birthYear) {
+    const index = (isCx ? cxYear : year) - birthYear - firstAge + 1;
+    if (index === 1 || index === 2) return index;
+  }
+  if (!birthYear && cxYear === year + 1 && /^AL_[MF]$/.test(roadCode) && cxCode === roadCode.replace('AL_', 'JUN_')) {
+    return isCx ? 1 : 2;
+  }
+  return null;
+}
+
 async function renderAtleta(atleta_id, opts = {}) {
   if (!globalData) return;
   await _ensureAliasFile();
@@ -18949,14 +18963,26 @@ async function renderAtleta(atleta_id, opts = {}) {
 
   // Recupero ranking asincrono per evitare crash
   const atletaOv = await getEntityOverrides('atleta', atleta_id);
-  // Categoria mostrata: se un admin l'ha corretta a mano (campo "categoria"
+  // Su strada, se un admin ha corretto la categoria a mano (campo "categoria"
   // nel form Modifica), quella vince sempre — anche per atleti con risultati
   // FCI reali, la cui a.categoria arriva "congelata" dallo scraper (calcolata
   // dalla categoria della gara in cui compare, che può differire dalla vera
   // categoria dell'atleta in casi di gare promiscue o iscrizioni fuori
   // categoria). Prima solo gli atleti PCS-only potevano essere corretti.
   // (gare promiscue: vince la categoria in cui ha più risultati, vedi _buildAthleteHomeCats)
-  const displayCategoria = atletaOv.categoria || (_isLoadedYear && athleteHomeCat(atleta_id)) || a.categoria;
+  const isCxProfile = globalData.meta?.disciplina === 'ciclocross';
+  const displayCategoria = isCxProfile
+    ? a.categoria || athleteHomeCat(atleta_id)
+    : atletaOv.categoria || (_isLoadedYear && athleteHomeCat(atleta_id)) || a.categoria;
+  const otherData = window.CX?.otherGd();
+  const otherCategoria = otherData?.athletes?.[atleta_id]?.categoria;
+  const cxSeason = (isCxProfile ? globalData : otherData)?.meta?.stagione;
+  const cxCategoryYear = Number(String(cxSeason || '').match(/^([0-9]{4})[/-][0-9]{2}$/)?.[1]) + 1;
+  const categoryYear = _athProfileCategoryYear(
+    isCxProfile ? otherCategoria : displayCategoria,
+    isCxProfile ? displayCategoria : otherCategoria,
+    Number(selYear), cxCategoryYear, Number(atletaOv.anno_nascita), isCxProfile
+  );
   (window._athBirthYearOv = window._athBirthYearOv || {})[atleta_id] = atletaOv.anno_nascita ? Number(atletaOv.anno_nascita) : null;
   const rCode = getRankingFileCode(displayCategoria);
   const displayCognome = atletaOv.cognome || a.cognome || '';
@@ -19030,7 +19056,7 @@ async function renderAtleta(atleta_id, opts = {}) {
   const headerHtml = `
     <div class="athlete-header ath-hero">
       <div class="athlete-header-top" id="atleta-header-top">
-        ${badgeCat(displayCategoria)}
+        ${displayCategoria ? badgeCat(displayCategoria, categoryYear) : ''}
         ${atletaOv.anno_nascita ? `<span class="badge-cat">Classe ${esc(atletaOv.anno_nascita)}</span>` : ''}
         ${a.genere === 'F' ? '<span class="badge-cat badge-genere-f">♀</span>' : ''}
         <span id="atleta-team-pill-wrap">${displayTeamId ? `<a href="#/team/${esc(displayTeamId)}" style="font-family:var(--font-heading);font-size:.8rem;color:var(--text-secondary);border:1px solid var(--border-subtle);padding:2px 10px;border-radius:2px">${esc(displayTeam)} →</a>` : ''}</span>
@@ -24505,7 +24531,7 @@ window.openManualResultBulkForm = (garaId, prefilledRows, catHint) => {
         return { pos: r.pos, cognome: match.cognome, nome: match.nome, team, tempo: r.tempo || '', atletaId: match.id, _autoMatched: true, _ocrRaw: `${r.cognome || ''} ${r.nome || ''}`.trim(), _dbTeam: match.team || '' };
       }
       return { pos: r.pos, cognome: r.cognome || '', nome: r.nome || '', team: r.team || '', tempo: r.tempo || '', atletaId: null,
-               _ocrCognome: r.cognome || '', _ocrNome: r.nome || '', _ocrTeam: r.team || '' };
+               _raw: `${r.cognome || ''} ${r.nome || ''}`.trim(), _ocrCognome: r.cognome || '', _ocrNome: r.nome || '', _ocrTeam: r.team || '' };
     });
   } else if (allRows.length) {
     const byPos = new Map();
@@ -24528,7 +24554,7 @@ window.openManualResultBulkForm = (garaId, prefilledRows, catHint) => {
         <strong style="font-size:1rem">Aggiungi risultati — <span id="mr-bulk-cat-label">${esc(catLabel(window._mrMeta.categoria) || window._mrMeta.categoria || '')}</span></strong>
         <button onclick="this.closest('[style*=fixed]').remove()" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--text-muted)">✕</button>
       </div>
-      <p style="font-size:0.76rem;color:var(--text-muted);margin:0 0 12px">Il campo corridore cerca solo tra gli atleti di questa categoria/genere. Lascia vuote le righe che non ti servono.${prefilledRows && prefilledRows.length ? ' <strong style="color:var(--accent)">Righe estratte dalla foto — controlla nomi e team prima di salvare, l\'OCR può sbagliare su scritte poco chiare o tagliate.</strong>' : ''}</p>
+      <p style="font-size:0.76rem;color:var(--text-muted);margin:0 0 12px">Cerca il corridore per nome e seleziona il profilo dai suggerimenti. Lascia vuote le righe che non ti servono.${prefilledRows && prefilledRows.length ? ' <strong style="color:var(--accent)">Righe estratte dalla foto — controlla nomi e team prima di salvare, l\'OCR può sbagliare su scritte poco chiare o tagliate.</strong>' : ''}</p>
       ${window._mrMeta?.esordientiAmbiguous ? _mrEsordientiAnnoPicker('mr-bulk-anno') : ''}
       ${window._mrMeta?.categoriaUnresolved || window._mrMeta?.sceltaLibera ? _mrCategoriaPicker('mr-bulk-cat') : ''}
       ${!prefilledRows ? `<button onclick="document.getElementById('modal-overlay').remove();window.openOcrArrivoUpload('${escJs(garaId)}','${escJs(window._mrBulkCatHint || '')}')" style="margin-bottom:10px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📷 Compila da foto dell'ordine d'arrivo</button><button onclick="document.getElementById('modal-overlay').remove();window.openPdfArrivoUpload('${escJs(garaId)}')" style="margin:0 0 10px 6px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📄 Compila da PDF</button>` : ''}
@@ -24555,6 +24581,7 @@ window._mrBulkRemoveRow = (idx) => {
 window._mrBulkRender = () => {
   const box = document.getElementById('mr-bulk-rows');
   if (!box) return;
+  const canCreate = authUser()?.role === 'admin';
   const inp = 'width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:0.82rem;background:var(--bg-primary);color:var(--text-primary)';
   box.innerHTML = `
     <div style="display:grid;grid-template-columns:52px 1fr 1fr 110px 28px;gap:6px;font-size:.68rem;color:var(--text-muted);font-weight:700;padding:0 2px 4px">
@@ -24580,9 +24607,9 @@ window._mrBulkRender = () => {
             title="${r._autoMatched ? `Riconosciuto — la foto riportava \\"${esc(r._ocrRaw)}\\", già a database come sopra` : ''}"/>
           ${teamMismatch
             ? `<div style="font-size:.66rem;color:${col};margin-top:2px">⚠ team diverso da quello a database ("${esc(r._dbTeam)}") — verifica prima di salvare</div>`
-            : r._autoMatched ? `<div style="font-size:.66rem;color:${col};margin-top:2px">✓ già a database (foto: "${esc(r._ocrRaw)}")</div>` : ''}`; })()}
-          ${((r._ocrCognome || (r._raw && !r.cognome)) && !r._autoMatched && authUser()?.role === 'admin') ? `<div style="font-size:.66rem;margin-top:2px"><button onclick="window.openMrBulkCreateAthlete(${idx})" style="background:none;border:none;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-size:inherit">＋ Nessun atleta trovato — crea nuovo profilo</button></div>` : ''}
-          <div id="mr-bulk-dd-${idx}" style="display:none;position:absolute;left:0;right:0;top:100%;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:var(--r-sm);max-height:180px;overflow:auto;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.3)"></div>
+            : r._autoMatched ? `<div style="font-size:.66rem;color:${col};margin-top:2px">✓ già a database (foto: "${esc(r._ocrRaw)}")</div>` : ''}
+          ${canCreate ? `<div id="mr-bulk-create-${idx}" ${r.atletaId || r._autoMatched || !_mrWordList(_dispVal).length || _mrBulkAthleteSuggestions(_dispVal).length ? 'hidden' : ''} style="font-size:.66rem;margin-top:2px"><button onclick="window.openMrBulkCreateAthlete(${idx})" style="background:none;border:none;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-size:inherit">＋ Nessun atleta trovato — crea nuovo profilo</button></div>` : ''}`; })()}
+          <div id="mr-bulk-dd-${idx}" style="display:none;position:absolute;left:0;min-width:300px;max-width:90vw;top:100%;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:var(--r-sm);max-height:180px;overflow:auto;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.3)"></div>
         </div>
         <div style="position:relative">
           <input type="text" placeholder="Team (obbligatorio se il corridore è vuoto)" autocomplete="off" value="${esc(r.team)}"
@@ -24595,57 +24622,62 @@ window._mrBulkRender = () => {
   `;
 };
 
-// Ricerca corridore per riga N, filtrata a categoria+genere della gara (window._mrMeta)
+function _mrBulkAthleteSuggestions(value) {
+  const query = _mrWordList(value).join(' ');
+  if (!query || !globalData) return [];
+  const meta = window._mrMeta || {};
+  const sesso = meta.categoria ? meta.categoria.slice(-1) : meta.genere;
+  const exact = [], mismatched = [];
+  const current = globalData.athletes || {};
+  const other = window.CX?.otherGd()?.athletes || {};
+  for (const pool of [current, other]) {
+    for (const [id, a] of Object.entries(pool)) {
+      if (pool !== current && current[id]) continue;
+      if (sesso && a.genere && a.genere !== sesso) continue;
+      const name = _mrWordList(`${a.cognome || ''} ${a.nome || ''}`).join(' ');
+      if (!name.includes(query)) continue;
+      const catOk = pool === current && (!meta.categoria || !a.categoria || a.categoria === meta.categoria);
+      const item = { id, cognome: a.cognome || '', nome: a.nome || '', team: a.team_attuale || '', categoria: a.categoria || '', otherDiscipline: pool !== current };
+      (catOk ? exact : mismatched).push(item);
+      if (exact.length === 6) return exact;
+      if (pool !== current && exact.length + mismatched.length >= 6) break;
+    }
+    if (exact.length + mismatched.length >= 6) break;
+  }
+  return [...exact, ...mismatched].slice(0, 6);
+}
+
 window._mrBulkSearch = (idx, val) => {
   const dd = document.getElementById(`mr-bulk-dd-${idx}`);
-  window._mrBulkRows[idx].cognome = ''; // se digita a mano, non è più un match confermato finché non sceglie
-  window._mrBulkRows[idx].atletaId = null;
-  window._mrBulkRows[idx]._autoMatched = false;
-  const parts = val.trim().split(/\s+/);
-  window._mrBulkRows[idx]._raw = val;
+  const row = window._mrBulkRows[idx];
+  // Il testo resta da confermare finché non viene selezionato un profilo.
+  row.cognome = '';
+  row.atletaId = null;
+  row._autoMatched = false;
+  row._raw = val;
   if (!dd) return;
-  const ql = val.trim().toLowerCase();
-  if (!ql || !globalData) { dd.style.display = 'none'; return; }
+  const out = _mrBulkAthleteSuggestions(val);
+  const create = document.getElementById(`mr-bulk-create-${idx}`);
+  if (create) create.hidden = !_mrWordList(val).length || out.length > 0;
+  if (!val.trim() || !globalData) { dd.style.display = 'none'; return; }
   const meta = window._mrMeta || {};
-  // Escludere per categoria diversa dal profilo era troppo aggressivo: un
-  // profilo importato da fonti storiche (es. ciclismo.info) può avere una
-  // categoria vecchia/mancante o semplicemente diversa dalla gara che si sta
-  // inserendo ora (un'atleta cambia categoria a stagione in corso) — la
-  // ricerca la nascondeva del tutto, l'admin non la trovava mai e finiva per
-  // crearne un doppione (segnalato dal vivo: profilo FISCARELLI_REBECCA già
-  // esistente, mai trovato dalla ricerca durante l'inserimento di un ordine
-  // d'arrivo Juniores Donne). Ora un profilo con categoria diversa compare
-  // comunque, ma dopo quelli che combaciano e con un avviso chiaro — così
-  // resta possibile scegliere consapevolmente "sì, è la stessa persona,
-  // aggiornale la categoria" invece di crearne una seconda per errore. Il
-  // genere resta un filtro rigido (un mismatch qui è quasi sempre un errore
-  // di dati, non un cambio legittimo).
-  const exact = [], mismatched = [];
-  for (const [id, a] of Object.entries(globalData.athletes || {})) {
-    if (meta.genere && a.genere && a.genere !== meta.genere) continue;
-    const name = `${a.cognome || ''} ${a.nome || ''}`.toLowerCase();
-    if (!name.includes(ql)) continue;
-    const catOk = !meta.categoria || !a.categoria || a.categoria === meta.categoria;
-    const item = { id, cognome: a.cognome || '', nome: a.nome || '', team: a.team_attuale || '', categoria: a.categoria || '' };
-    (catOk ? exact : mismatched).push(item);
-    if (exact.length >= 6) break;
-  }
-  const out = [...exact, ...mismatched].slice(0, 6);
   dd.innerHTML = out.length
     ? out.map(o => {
-        const catWarn = meta.categoria && o.categoria && o.categoria !== meta.categoria;
-        return `<div class="search-result-item" style="padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--border-subtle);font-size:.8rem"
-          onclick="window._mrBulkPick(${idx},'${escJs(o.cognome)}','${escJs(o.nome)}','${escJs(o.team)}')">
-          <strong>${esc(o.cognome)}</strong> ${esc(o.nome)} <span style="color:var(--text-muted);font-size:.72rem">— ${esc(o.team)}</span>
+        const catWarn = !o.otherDiscipline && meta.categoria && o.categoria && o.categoria !== meta.categoria;
+        return `<div class="mr-dd-voce" style="display:block !important;padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--border-subtle);font-size:.8rem;line-height:1.3;text-align:left"
+          onclick="window._mrBulkPick(${idx},'${escJs(o.cognome)}','${escJs(o.nome)}','${escJs(o.team)}','${escJs(o.id)}')">
+          <strong>${esc(o.cognome)}</strong> ${esc(o.nome)}<div style="color:var(--text-muted);font-size:.72rem">${esc(o.team)}${o.categoria ? ' · ' + esc(catLabel(o.categoria) || o.categoria) : ''}${o.otherDiscipline ? (meta.disciplina === 'ciclocross' ? ' · Strada' : ' · Ciclocross') : ''}</div>
           ${catWarn ? `<div style="color:#F59E0B;font-size:.68rem">⚠ a database come "${esc(catLabel(o.categoria) || o.categoria)}", diversa da questa gara — scegli solo se è la stessa persona</div>` : ''}
         </div>`; }).join('')
-    : `<div style="padding:6px 8px;font-size:.74rem;color:var(--text-muted)">Nessun corridore trovato — verrà creato nuovo</div>`;
+    : `<div style="padding:6px 8px;font-size:.74rem;color:var(--text-muted)">Nessun corridore trovato</div>`;
   dd.style.display = 'block';
 };
-window._mrBulkPick = (idx, cognome, nome, team) => {
+window._mrBulkPick = (idx, cognome, nome, team, id) => {
   window._mrBulkRows[idx].cognome = cognome;
   window._mrBulkRows[idx].nome = nome;
-  window._mrBulkRows[idx].team = team;
+  // la squadra letta dal foglio resta (puo essere cambiata), altrimenti quella del profilo
+  window._mrBulkRows[idx].team = window._mrBulkRows[idx]._ocrTeam || window._mrBulkRows[idx].team || team;
+  if (id) window._mrBulkRows[idx].atletaId = id;   // il profilo scelto, non un omonimo ricavato dal nome
   window._mrBulkRows[idx]._autoMatched = false; // scelta manuale, non più "riconosciuto automaticamente"
   window._mrBulkRender();
 };
@@ -24689,7 +24721,7 @@ window._mrBulkTeamPick = (idx, nome) => {
 // endpoint di "➕ Aggiungi corridore" sulla pagina team.
 window.openMrBulkCreateAthlete = (idx) => {
   const row = window._mrBulkRows[idx];
-  const meta = window._mrMeta || {};
+  if (row.atletaId || _mrBulkAthleteSuggestions(row._raw || `${row.cognome} ${row.nome}`).length) return;
   const norm = s => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   // Per una riga digitata a mano (non da foto) non c'è _ocrCognome/_ocrNome
   // già separati: prova a spezzare _raw allo stesso modo di submitManualResultBulk
