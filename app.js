@@ -456,18 +456,26 @@ window.handlePhotoUpload = function(evt, entityType, entityId) {
 // Editor di ritaglio: zoom (slider/rotella) + trascinamento, anteprima live su canvas.
 function _openPhotoCropper(dataUrl, entityType, entityId, filename, _entityIdForPicker) {
   const _pickerId = _entityIdForPicker || entityId;
-  const isPortrait = entityType === 'atleta' || entityType === 'team';
-  const isCircle = entityType !== 'team' && !isPortrait;
-  const VW = isPortrait ? 240 : 300, VH = isPortrait ? 320 : 300;            // viewport anteprima
-  const OUT_W = isPortrait ? 480 : 512, OUT_H = isPortrait ? 640 : 512;     // dimensione esportata
+  // Logo di una squadra: il riquadro prende la forma del logo e all'inizio lo mostra tutto intero su fondo bianco
+  // (prima era il ritaglio verticale 3:4 delle foto degli atleti, che tagliava ai lati i loghi larghi)
+  const isLogo = entityType === 'team';
+  const isPortrait = entityType === 'atleta';
+  const isCircle = !isLogo && !isPortrait;
+  let VW = isPortrait ? 240 : 300, VH = isPortrait ? 320 : 300;            // viewport anteprima
+  let OUT_W = isPortrait ? 480 : 512, OUT_H = isPortrait ? 640 : 512;     // dimensione esportata
   const img = new Image();
   img.onload = () => {
+    if (isLogo) {
+      const ar = Math.min(2.5, Math.max(0.6, img.width / (img.height || 1)));
+      VW = ar >= 1 ? 300 : Math.round(300 * ar); VH = ar >= 1 ? Math.round(300 / ar) : 300;
+      OUT_W = Math.round(VW * 640 / 300); OUT_H = Math.round(VH * 640 / 300);
+    }
     const overlay = document.createElement('div');
     overlay.id = 'crop-overlay';
     overlay.className = 'crop-overlay';
     overlay.innerHTML = `
       <div class="crop-modal">
-        <div class="crop-title">Ritaglia la foto</div>
+        <div class="crop-title">${isLogo ? 'Sistema il logo' : 'Ritaglia la foto'}</div>
         <div class="crop-stage" style="width:${VW}px;height:${VH}px">
           <canvas id="crop-canvas" width="${VW}" height="${VH}"></canvas>
           <div class="crop-frame ${isCircle ? 'crop-frame--circle' : ''}"></div>
@@ -491,16 +499,17 @@ function _openPhotoCropper(dataUrl, entityType, entityId, filename, _entityIdFor
 
     const canvas = overlay.querySelector('#crop-canvas');
     const ctx = canvas.getContext('2d');
-    const baseScale = Math.max(VW / img.width, VH / img.height); // "cover"
+    const baseScale = isLogo ? Math.min(VW / img.width, VH / img.height) : Math.max(VW / img.width, VH / img.height); // logo intero / "cover"
     let zoom = 1, scale = baseScale, ox = (VW - img.width * scale) / 2, oy = (isPortrait ? 0 : (VH - img.height * scale) / 2);
 
     function clamp() {
       const w = img.width * scale, h = img.height * scale;
-      ox = Math.min(0, Math.max(VW - w, ox));
-      oy = Math.min(0, Math.max(VH - h, oy));
+      // il logo piu piccolo del riquadro resta centrato; piu grande si sposta senza lasciare vuoti
+      ox = w <= VW ? (VW - w) / 2 : Math.min(0, Math.max(VW - w, ox));
+      oy = h <= VH ? (VH - h) / 2 : Math.min(0, Math.max(VH - h, oy));
     }
     function draw() {
-      ctx.fillStyle = '#0c0c0c';
+      ctx.fillStyle = isLogo ? '#ffffff' : '#0c0c0c';
       ctx.fillRect(0, 0, VW, VH);
       ctx.drawImage(img, ox, oy, img.width * scale, img.height * scale);
     }
