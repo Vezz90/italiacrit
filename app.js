@@ -24191,6 +24191,7 @@ function _mrEffectiveGaraId(baseId) {
 
 // Inserisce/aggiorna la riga in globalData.resultsRaw senza dover ricaricare tutto
 function _mrPatchLocal(row) {
+  if (row?.disciplina === 'ciclocross') window.CX?.aggiornaManuale?.(row);
   // la riga salvata va solo nei dati della sua disciplina: se nel frattempo si guarda l'altra, comparira al prossimo caricamento
   if (row && row.disciplina && (row.disciplina === 'ciclocross') !== (globalData?.meta?.disciplina === 'ciclocross')) return;
   if (!globalData) return;

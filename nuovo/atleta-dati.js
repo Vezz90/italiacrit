@@ -477,6 +477,7 @@
       // la squadra in testata e quella della scheda del sito: un risultato in nazionale inserito a mano non la cambia
       const club = ov.team || a.team_attuale;
       if (club) { s.team = club; s.team_id = ov.team_id || a.team_id || slug(club); }
+      s.codice = codiceCat;
       s.extra = await altreGare(S, i, anno, s.ris);
       anniStrada = new Map([[anno, s], ...await anniPassati(i, anno)]);
     } else {   // fuori classifica quest'anno: tutte le stagioni che ha, compresi i risultati di quest'anno
@@ -504,22 +505,44 @@
       if (!mia) continue;
       const b = blocco(i, classificaCross(S, st, mia.cat), x => st.per.get(mia.cat + '|' + x)?.righe || []);
       b.extra = [];
+      b.codice = mia.cat;
+      b.categoria = CATEGORIE[mia.cat.split('_')[0]] || '';
       (out.discipline.ciclocross || (out.discipline.ciclocross = {}))[chiave.replace('-', '/')] = b;
+    }
+    for (const [disciplina, stagioni] of Object.entries(out.discipline)) {
+      for (const [etichetta, b] of Object.entries(stagioni)) {
+        const anno = Number(etichetta.slice(0, 4));
+        const strada = out.discipline.strada?.[anno];
+        const cross = out.discipline.ciclocross?.[`${anno}/${String(anno + 1).slice(-2)}`];
+        const categoria = b.categoria || (disciplina === 'strada' ? out.categoria : '');
+        const indice = _athProfileCategoryYear(strada?.codice, cross?.codice, anno, anno + 1, Number(out.classe), disciplina === 'ciclocross');
+        const nome = categoria === 'Allievi' && out.genere === 'F' ? 'Allieve' : categoria;
+        b.etichettaCategoria = nome + (indice ? ` ${indice}° anno` : '');
+      }
     }
     out.storia = Object.keys(out.discipline.strada || {}).sort().reverse().map(e => { const b = out.discipline.strada[e]; return [e, b.categoria || out.categoria, b.pos, b.punti]; });
 
     out.titoli = [];
     out.testa = [];
-    const passate = [];
+    const passate = [], attuali = [];
     for (const [disciplina, stagioni] of Object.entries(out.discipline)) for (const [etichetta, b] of Object.entries(stagioni)) {
       Object.assign(b, { andamento: [], rivali: [], video: [], galleria: [] });
-      if (disciplina === 'strada' && b.storico) passate.push([disciplina, etichetta, b]); else await andamento(S, i, codiceCat, disciplina, etichetta, b);
+      (disciplina === 'strada' && b.storico ? passate : attuali).push([disciplina, etichetta, b]);
+      if (b.pos) b.inArrivo = true;
     }
     passate.sort((a_, b_) => eur(b_[1], a_[1]));
-    for (const [, , b] of passate) if (b.pos) b.inArrivo = true;
     const completa = async avvisa => {
-      // subito foto e titoli, poi i grafici degli anni passati
+      // Mostra la scheda prima di calcolare i grafici e confrontare i rivali.
+      const grafici = async () => {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        for (const [disciplina, etichetta, b] of attuali) {
+          try { await andamento(S, i, codiceCat, disciplina, etichetta, b); } catch (e) { console.warn('[atleta] stagione', etichetta, e); }
+          delete b.inArrivo;
+          avvisa();
+        }
+      };
       await Promise.all([
+        grafici(),
         galleria(out).then(() => avvisa()).catch(e => console.warn('[atleta] foto', e)),
         titoli(S, i).then(t => { out.titoli = t; avvisa(); }).catch(e => console.warn('[atleta] titoli', e)),
         video(S, out).catch(e => console.warn('[atleta] video', e))

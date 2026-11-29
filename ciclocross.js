@@ -55,23 +55,44 @@
   const cxAttese = {};   // stagioni in arrivo: chi le chiede nel frattempo aspetta la stessa richiesta
   async function caricaStagione(key) {
     const [cal, res, [aliases, manuali]] = await Promise.all([getJson(`/data/ciclocross/${key}/calendar.json`), getJson(`/data/ciclocross/${key}/results.json`), extra()]);
-    // ordini d'arrivo inseriti a mano (da foto, PDF o a mano) per le gare di questa stagione; se la FCI ha gia
-    // pubblicato quella gara e categoria vale la FCI. gara_id della riga = <nome gara>_<data>_<categoria>
-    if (Array.isArray(manuali) && manuali.length) {
-      const perCalId = new Map(cal.map(g => [`${slug(g.nome)}_${g.data}`, g]));
-      const esistenti = new Set(res.map(r => `${r.gara}|${r.cat}`));
-      for (const m of manuali) {
-        const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
-        const g = mm && perCalId.get(mm[1]);
-        if (!g || esistenti.has(`${g.fci_id}|${mm[2]}`)) continue;
-        res.push({ gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id, nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2], manuale: true, _manualId: m.id });
-      }
+    const dati = { key, cal, res, aliases };
+    if (Array.isArray(manuali)) unisciManuali(dati, manuali);
+    return (cxStore[key] = dati);
+  }
+
+  // In caso di arrivo FCI, la classifica ufficiale sostituisce quella manuale.
+  function unisciManuali({ cal, res }, manuali) {
+    const perCalId = new Map(cal.map(g => [`${slug(g.nome)}_${g.data}`, g]));
+    const ufficiali = new Set(res.filter(r => !r.manuale).map(r => `${r.gara}|${r.cat}`));
+    const posizioni = new Map(res.flatMap((r, i) => r.manuale ? [[`${r.gara}|${r.cat}|${r.pos}`, i]] : []));
+    for (const m of manuali) {
+      const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
+      const g = mm && perCalId.get(mm[1]);
+      if (!g || ufficiali.has(`${g.fci_id}|${mm[2]}`)) continue;
+      const id = `${g.fci_id}|${mm[2]}|${m.posizione}`;
+      const i = posizioni.get(id) ?? res.length;
+      res[i] = { gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id,
+        nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2],
+        tempo: m.tempo || '', manuale: true, _manualId: m.id };
+      posizioni.set(id, i);
     }
-    return (cxStore[key] = { key, cal, res, aliases });
+  }
+
+  function aggiornaManuale(row) {
+    const dati = cxStore[seasonOfGara(row.gara_id)];
+    if (!dati) { _extra = null; return; }
+    unisciManuali(dati, [row]);
+    _storia = null;
+  }
+  let cxIndexRequest = null;
+  function loadIndex() {
+    if (cxIdx) return Promise.resolve(cxIdx);
+    return cxIndexRequest || (cxIndexRequest = getJson('/data/ciclocross/index.json')
+      .then(index => (cxIdx = index)).finally(() => { cxIndexRequest = null; }));
   }
   async function loadRaw() {
     if (cxData) return cxData;
-    cxIdx = await getJson('/data/ciclocross/index.json');
+    await loadIndex();
     const d = await loadSeason(cxIdx.current);
     return (cxData = cxData || d);
   }
@@ -125,10 +146,12 @@
   let _cxPersone = null;
   function people() {
     return _cxPersone || (_cxPersone = (async () => {
-      if (!cxIdx) cxIdx = await getJson('/data/ciclocross/index.json');
+      await loadIndex();
+      const keys = seasons();
+      const athletes = await Promise.all(keys.map(s => getJson(`/data/ciclocross/${s}/athletes.json`).catch(() => ({}))));
       const out = {};
-      for (const s of seasons()) {
-        const a = await getJson(`/data/ciclocross/${s}/athletes.json`).catch(() => ({}));
+      for (const [index, s] of keys.entries()) {
+        const a = athletes[index];
         for (const v of Object.values(a)) if (v.atleta_id && !out[v.atleta_id]) out[v.atleta_id] = { id: v.atleta_id, nome: v.nome, club: v.club || '', stagione: label(s) };
       }
       return Object.values(out);
@@ -158,16 +181,22 @@
     if (_staffette.has(k)) return _staffette.get(k);
     const d = await loadSeason(k).catch(() => null);
     if (!d) return {};
+    const perGara = new Map();
+    for (const r of d.res) {
+      if (!r.staffetta) continue;
+      if (!perGara.has(r.gara)) perGara.set(r.gara, []);
+      perGara.get(r.gara).push(r);
+    }
     const out = {};
     for (const g of d.cal) {
-      const mie = d.res.filter(r => r.staffetta && r.gara === g.fci_id);
-      if (mie.length) out['REL_' + g.fci_id] = { g, righe: mie, calId: `${slug(g.nome)}_${g.data}` };
+      const righe = perGara.get(g.fci_id);
+      if (righe) out['REL_' + g.fci_id] = { g, righe, calId: `${slug(g.nome)}_${g.data}` };
     }
     _staffette.set(k, out);
     return out;
   }
   async function stagioni() {
-    if (!cxIdx) cxIdx = await getJson('/data/ciclocross/index.json');
+    await loadIndex();
     return seasons();
   }
   // id della staffetta per un indirizzo gara (quello di calendario, anche con la categoria in coda), oppure ''
@@ -289,7 +318,8 @@
       const row = { gara_id: `${calId}_${code}`, nome_gara: g.nome, data: g.data, categoria: CAT_LABEL[base] || base, genere: gen, tipo,
         moltiplicatore: mult, campionato_regionale: isCR, campionato_italiano: isCI,
         regione: String(g.regione || '').toUpperCase(), posizione: pos, cognome, nome, atleta_id: r.atleta_id,
-        team: tm.nome, team_id: tm.id, tempo: '', km: '', media: '', punti_base: pb, punti_effettivi: pb * mult, _scrape_seq: ++seq };
+        team: tm.nome, team_id: tm.id, tempo: r.tempo || '', km: '', media: '', punti_base: pb, punti_effettivi: pb * mult, _scrape_seq: ++seq };
+      if (r.manuale) { row._manual = true; row._manualId = r._manualId; }
       if (r.staffetta) { row.staffetta = true; row.relay = 'REL_' + r.gara; row.gruppo = r.gruppo || ''; }
       resultsRaw.push(row);
 
@@ -341,10 +371,12 @@
       if (pag && pag === autoPag) sceltaStrada[m === 'strada' ? 'add' : 'delete'](pag);
     }
     if (m === 'ciclocross') {
+      const from = curPath();
       try { await loadRaw(); } catch (e) { console.warn('[ciclocross] dati non disponibili', e); return; }
+      if (opts.auto && from !== curPath()) { autoCx = false; return; }
       if (mode !== 'ciclocross') live = globalData;
       // la stagione in corso si vede subito; le stagioni passate (albo, confronti, anni) si preparano dopo, senza bloccare
-      if (!_storia) (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => storia().then(() => { if (mode === 'ciclocross' && !document.querySelector('input:focus, select:focus, textarea:focus')) { syncGlobals(); route(); } }).catch(e => console.warn('[ciclocross] storico non disponibile', e)), { timeout: 1500 });
+      if (!_storia) (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => storia().then(() => { if (mode === 'ciclocross' && !['gara', 'atleta', 'team'].some(kind => curId(kind)) && !document.querySelector('input:focus, select:focus, textarea:focus')) { syncGlobals(); route(); } }).catch(e => console.warn('[ciclocross] storico non disponibile', e)), { timeout: 1500 });
       globalData = build(live);
     } else {
       if (live) globalData = live;
@@ -434,7 +466,7 @@
   // true se la pagina aperta appartiene al ciclocross appena aperto (gara, atleta o team senza nulla su strada)
   function keepCx() {
     const road = live || {}, g = curId('gara'), a = curId('atleta'), t = curId('team');
-    if (g) return (globalData.resultsRaw || []).some(r => r.gara_id === g || String(r.gara_id).startsWith(g + '_'));
+    if (g) return hasRace(globalData, g);
     if (a) return !!(cxAth && cxAth.has(a)) && (autoPag === '/atleta/' + a || roadNone.has(a) || !(road.athletes && road.athletes[a]));
     if (t) return !!(cxTeams && cxTeams.has(t)) && !((road.teams && road.teams[t] && road.teams[t].risultati) || []).length;
     return false;
@@ -494,7 +526,12 @@
   function setAlboProve() {
     try { if (typeof ALBO_PROVE === 'undefined') return; ALBO_PROVE.length = 0; (mode === 'ciclocross' ? ['CICLOCROSS'] : PROVE_STRADA).forEach(x => ALBO_PROVE.push(x)); } catch (e) {}
   }
-  const hasRace = (gd, id) => !!(gd && ((gd.garaToCalId && gd.garaToCalId[id] != null) || (gd.resultsRaw || []).some(r => r.gara_id === id) || (gd.calendar || []).some(g => g.id === id)));
+  const hasRace = (gd, id) => {
+    const baseId = id.replace(/_[A-Z0-9]+_[MF]$/, '');
+    return !!gd && (gd.garaToCalId?.[id] != null
+      || (gd.calendar || []).some(g => g.id === id || g.id === baseId)
+      || (gd.resultsRaw || []).some(r => r.gara_id === id || r.gara_id?.startsWith(id + '_')));
+  };
   // Un link a una gara dell'altra specialità (titoli, ecc.): prima si passa a quella specialità, poi si apre la gara
   function onLinkClick(e) {
     if (!isAdmin()) return;
@@ -659,7 +696,7 @@
     };
     // i selettori "Stagione" di Classifica e Risultati nel ciclocross elencano le stagioni del ciclocross
     sw('seasonSelectHtml', (o) => function (id) { return isCxGd() && cxData ? seasonSelect(id) : o.apply(this, arguments); });
-    window.CX = { rebuild, people, storia, stagioni: () => _storia || [], anno: () => (cxData ? annoDi(cxData.key) : ''), setSeason: setCxSeason, label: () => (isCxGd() && cxData ? label(cxData.key) : ''), seasonSelect: (id) => (isCxGd() && cxData ? seasonSelect(id) : ''), season: () => (cxData && String(cxData.key).replace('-', '/')) || '', otherGd: () => (mode === 'strada' ? cxGd : live), hasCx: (id) => hasIn('atleta', id, 'ciclocross'), hasRoad: (id) => hasIn('atleta', id, 'strada'), hasCxTeam: (id) => hasInT(id, 'ciclocross'), hasRoadTeam: (id) => hasInT(id, 'strada') };
+    window.CX = { rebuild, aggiornaManuale, people, storia, stagioni: () => _storia || [], anno: () => (cxData ? annoDi(cxData.key) : ''), setSeason: setCxSeason, label: () => (isCxGd() && cxData ? label(cxData.key) : ''), seasonSelect: (id) => (isCxGd() && cxData ? seasonSelect(id) : ''), season: () => (cxData && String(cxData.key).replace('-', '/')) || '', otherGd: () => (mode === 'strada' ? cxGd : live), hasCx: (id) => hasIn('atleta', id, 'ciclocross'), hasRoad: (id) => hasIn('atleta', id, 'strada'), hasCxTeam: (id) => hasInT(id, 'ciclocross'), hasRoadTeam: (id) => hasInT(id, 'strada') };
     const oRT = window.renderTeam;
     if (typeof oRT === 'function' && !oRT.__cxpre) {
       const preT = async function (id) {

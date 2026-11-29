@@ -6,6 +6,15 @@
 const CAT_LABEL = { ELI: 'Elite-Under23', JUN: 'Juniores', AL: 'Allievi', ES1: 'Esordienti 1° Anno', ES2: 'Esordienti 2° Anno' };
 const slug = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
+const raceBaseId = id => String(id || '').replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, '');
+const calendarId = g => `${slug(g.nome)}_${g.data}`;
+function seasonOfRace(id) {
+  const m = raceBaseId(id).match(/_(\d{4})-(\d{2})-\d{2}$/);
+  if (!m) return '';
+  const y = Number(m[1]) - (Number(m[2]) < 7 ? 1 : 0);
+  return `${y}-${String(y + 1).slice(-2)}`;
+}
+
 function buildCx(cal, res) {
   const gare = {};
   for (const g of cal || []) gare[g.fci_id] = g;
@@ -29,21 +38,22 @@ function buildCx(cal, res) {
     const yr = (x) => parseInt((String(x.gruppo).match(/(\d)\s*$/) || [0, 0])[1], 10) || 0;
     all.sort((a, b) => (parseInt(a.pos, 10) - parseInt(b.pos, 10)) || (yr(b) - yr(a))).forEach((x, i) => { x._pc = i + 1; });
   }
-  const rows = [], calendar = [], seen = new Set();
+  const rows = [];
+  const calendar = [...new Map((cal || []).filter(g => g.data).map(g => {
+    const id = calendarId(g);
+    return [id, { id, nome: g.nome, data: g.data, tipo: String(g.geo || 'Regionale').toLowerCase(),
+      regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '', categoria: g.categorie_ammesse || g.classe || '' }];
+  })).values()];
   for (const r of list) {
     const g = gare[r.gara]; if (!g || !g.data) continue;
     const pos = r._pc || parseInt(r.pos, 10); if (!(pos >= 1)) continue;
-    const calId = `${slug(g.nome)}_${g.data}`;
+    const calId = calendarId(g);
     const base = r.cat.replace(/_[MF]$/, ''), genere = r.cat.endsWith('_F') ? 'F' : 'M';
     const parts = String(r.nome || '').trim().split(/\s+/);
     const campReg = /campionato regionale/i.test(g.nome), campIt = /campionato italiano/i.test(g.nome) && !/societ/i.test(g.nome);
-    if (!seen.has(calId)) {
-      seen.add(calId);
-      calendar.push({ id: calId, nome: g.nome, data: g.data, tipo: String(g.geo || 'Regionale').toLowerCase(), regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '', categoria: g.categorie_ammesse || g.classe || '' });
-    }
     rows.push({ _cx: true, gara_id: `${calId}_${r.cat}`, nome_gara: g.nome, data: g.data, categoria: CAT_LABEL[base] || base, genere,
       tipo: String(g.geo || 'Regionale').toLowerCase(), campionato_regionale: campReg, campionato_italiano: campIt, regione: String(g.regione || '').toUpperCase(),
-      posizione: pos, cognome: parts.shift() || '', nome: parts.join(' '), atleta_id: r.atleta_id, team: r.club || '', team_id: slug(r.club), tempo: '', km: '', media: '' });
+      posizione: pos, cognome: parts.shift() || '', nome: parts.join(' '), atleta_id: r.atleta_id, team: r.club || '', team_id: slug(r.club), tempo: r.tempo || '', km: '', media: '' });
   }
   return { rows, calendar };
 }
@@ -67,4 +77,4 @@ function frase(nome, s) {
   return `${nome}, ${dove}: ${cosa}.`;
 }
 
-module.exports = { buildCx, riassunto, frase, slug };
+module.exports = { buildCx, riassunto, frase, slug, raceBaseId, calendarId, seasonOfRace };

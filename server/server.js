@@ -1233,9 +1233,30 @@ const cxLib = require('./cx');
 let _cxBuilt = null, _cxSrc = null, _cxNum = '';
 // ordini d'arrivo di ciclocross inseriti a mano (manual_results con disciplina 'ciclocross'), nel formato di data/ciclocross:
 // gara_id = <nome gara>_<data>_<categoria>; se la FCI ha gia pubblicato quella gara e categoria vale la FCI
+async function _cxCalendarIds(garaIds) {
+  const stagioni = [...new Set(garaIds.map(cxLib.seasonOfRace).filter(Boolean))];
+  if (!stagioni.length) return new Set();
+  const idx = await readDataJsonFromGH('ciclocross/index.json');
+  if (!idx?.seasons) throw new Error('Calendario ciclocross non disponibile');
+  const calendari = await Promise.all(stagioni.filter(k => idx.seasons.includes(k)).map(async k => {
+    const cal = await readDataJsonFromGH(`ciclocross/${k}/calendar.json`);
+    if (!Array.isArray(cal)) throw new Error('Calendario ciclocross non disponibile');
+    return cal.map(cxLib.calendarId);
+  }));
+  return new Set(calendari.flat());
+}
+function _cxSelectManualRows(legacy, cross, calIds) {
+  const righe = new Map();
+  for (const m of legacy) {
+    if (calIds.has(cxLib.raceBaseId(m.gara_id))) righe.set(`${m.gara_id}|${m.posizione}`, m);
+  }
+  for (const m of cross) righe.set(`${m.gara_id}|${m.posizione}`, m);
+  return [...righe.values()];
+}
 let _cxFirmaManuali = '';
 async function _cxRigheManuali(cal, res) {
-  const manuali = await queries.getCxManualResults().catch(() => []);
+  const [cross, legacy] = await Promise.all([queries.getCxManualResults(), queries.getAllManualResults()]);
+  const manuali = _cxSelectManualRows(legacy, cross, new Set(cal.map(cxLib.calendarId)));
   _cxFirmaManuali = (manuali || []).map(m => `${m.id}:${m.updated_at}`).join('|');
   if (!manuali || !manuali.length) return res;
   const perCalId = new Map((cal || []).map(g => [`${cxLib.slug(g.nome)}_${g.data}`, g]));
@@ -1245,7 +1266,7 @@ async function _cxRigheManuali(cal, res) {
     const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
     const g = mm && perCalId.get(mm[1]);
     if (!g || esistenti.has(`${g.fci_id}|${mm[2]}`)) continue;
-    extra.push({ gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id, nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2], manuale: true });
+    extra.push({ gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id, nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2], tempo: m.tempo || '', manuale: true });
   }
   return extra.length ? [...(res || []), ...extra] : res;
 }
@@ -6295,14 +6316,20 @@ app.get('/api/data/atleta-team-overrides', async (req, res) => {
 // unisce a resultsRaw al caricamento di globalData.
 // ordini d'arrivo di ciclocross inseriti a mano (li unisce ciclocross.js ai dati del ciclocross)
 app.get('/api/data/manual-results-cx', async (req, res) => {
-  try { res.json(await queries.getCxManualResults()); }
-  catch (e) { console.warn('[manual-results-cx]', e.message); res.status(500).json({ error: 'non disponibile' }); }
+  try {
+    const [cross, legacy] = await Promise.all([queries.getCxManualResults(), queries.getAllManualResults()]);
+    const ids = await _cxCalendarIds(legacy.map(r => r.gara_id));
+    const righe = _cxSelectManualRows(legacy, cross, ids);
+    res.json(righe.map(({ id, gara_id, posizione, cognome, nome, atleta_id, team, tempo, updated_at }) =>
+      ({ id, gara_id, posizione, cognome, nome, atleta_id, team, tempo, updated_at })));
+  } catch (e) { console.warn('[manual-results-cx]', e.message); res.status(500).json({ error: 'non disponibile' }); }
 });
 
 app.get('/api/data/manual-results', async (req, res) => {
   try {
     const rows = await queries.getAllManualResults();
-    res.json(_dropSupersededManualResults(rows));
+    const cx = await _cxCalendarIds(rows.map(r => r.gara_id));
+    res.json(_dropSupersededManualResults(rows.filter(r => !cx.has(cxLib.raceBaseId(r.gara_id)))));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -6388,8 +6415,7 @@ async function _submitManualResult(req, res) {
             campionato_regionale, campionato_italiano, regione, punti_override, atleta_id: atletaIdOverride, disciplina } = req.body || {};
     // ciclocross: la riga resta nel ciclocross (punti e classifiche del ciclocross), mai tra i risultati su strada.
     // Lo decide il server dal calendario del ciclocross, non il modulo: una gara di ciclocross resta tale anche se il body dice altro
-    const calIdGara = String(garaId).replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, '');
-    const cxCal = await _cxDati().then(cx => !!cx?.calendar?.some(g => g.id === calIdGara)).catch(() => false);
+    const cxCal = (await _cxCalendarIds([garaId])).has(cxLib.raceBaseId(garaId));
     if (disciplina === 'ciclocross' && !cxCal) return res.status(400).json({ error: 'Questa gara non è nel calendario del ciclocross' });
     const isCx = cxCal;
     const cognomeU = String(cognome || '').trim().toUpperCase();

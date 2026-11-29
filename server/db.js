@@ -966,7 +966,7 @@ const queries = {
 
   // solo i campi che servono per unire le righe ai dati del ciclocross (la rotta e pubblica)
   getCxManualResults: () =>
-    all(`SELECT id, gara_id, posizione, cognome, nome, atleta_id, team, updated_at FROM manual_results WHERE disciplina = 'ciclocross' ORDER BY gara_id, posizione`),
+    all(`SELECT id, gara_id, posizione, cognome, nome, atleta_id, team, tempo, updated_at FROM manual_results WHERE disciplina = 'ciclocross' ORDER BY gara_id, posizione`),
 
   deleteManualResult: (id) =>
     run(`DELETE FROM manual_results WHERE id = $1`, [id]),

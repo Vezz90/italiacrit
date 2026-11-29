@@ -379,7 +379,7 @@ function disegna(){
   const titolo=disciplina==='strada'?'Strada '+stagione:'Ciclocross '+stagione;
   const nomeGalleria=`Galleria ${stagione}`;
   let corpo;
-  const classifica=inClassifica?`<section class="card"><div class="testa"><h2>Classifica ${a.categoria}</h2><button class="link" data-vai-a="/classifica${p.codice?'/'+p.codice:''}">Completa →</button></div><table>
+  const classifica=inClassifica?`<section class="card"><div class="testa"><h2>Classifica ${a.categoria}</h2><button class="link" data-vai-a="/classifica${a.codice?'/'+a.codice:''}">Completa →</button></div><table>
       <tr><th>#</th><th>Corridore</th><th class="dx">Punti</th></tr>
       ${d.vicini.map(r=>`<tr class="${r.atleta_id===p.id?'io':''}" data-vai-a="/atleta/${encodeURIComponent(r.atleta_id)}"><td>${r.pos}</td><td class="gara"><b>${esc(breve(r))}</b><span class="sq">${esc(bello(r.team_nome))}</span></td><td class="dx"><b>${num(r.punti)}</b></td></tr>`).join('')}</table>${vecchia?'<p class="nota">Classifica finale dell\'archivio, con un sistema di punti diverso da quello attuale.</p>':''}</section>`
     :`<section class="card"><div class="testa"><h2>Classifica ${stagione}</h2></div><p class="vuoto">Non risulta in classifica in questa stagione.</p></section>`;
@@ -425,7 +425,7 @@ function disegna(){
     <div class="chi">${maglie(p)}<h1 translate="no">${esc(bello(a.nome))} <b>${esc(a.cognome)}</b></h1>
       <div class="squadra" ${d.team_id?`data-vai-a="/team/${encodeURIComponent(d.team_id)}"`:''}>${d.fotoTeam?`<img src="${esc(d.fotoTeam)}" alt="">`:''}<span>${esc(bello(a.team))||'—'}</span></div>
       <div class="anagrafe" translate="no">${p.nascita?`Nat${p.genere==='F'?'a':'o'} il ${nascita(p.nascita)} · ${eta(p.nascita)} anni`:p.classe?'Classe '+esc(p.classe):''}</div>
-      <div class="etichette">${a.categoria?`<span class="pill">${a.categoria}</span>`:''}<span>${titolo}</span>${a.pos===1?`<span class="pill">Leader della classifica</span>`:''}</div>
+      <div class="etichette">${a.categoria?`<span class="pill">${esc(a.etichettaCategoria || a.categoria)}</span>`:''}<span>${titolo}</span>${a.pos===1?`<span class="pill">Leader della classifica</span>`:''}</div>
       <div class="social">${Object.entries(p.social).map(([k,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${SOCIAL[k]}" title="${SOCIAL[k]}">${ic(k)}</a>`).join('')}${p.pcs?`<a class="pcs" href="https://www.procyclingstats.com/rider/${encodeURIComponent(p.pcs)}" target="_blank" rel="noopener" title="ProCyclingStats">PCS</a>`:''}${registrato&&!Object.keys(p.social).length?'<a class="aggiungi" role="button" tabindex="0" data-azione="modifica">+ Aggiungi i tuoi social</a>':''}</div></div>
     </section>
   ${duePosizioni(p)}
