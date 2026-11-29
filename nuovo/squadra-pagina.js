@@ -414,7 +414,7 @@
     <main class="wrap">
       <section class="hero senza-rank${foto.length ? ' conazione' : ''}"><div class="sfondo" aria-hidden="true">${e_(nome)}</div>
         ${foto.length ? `<figure class="azione">${foto.map((f, k) => `<img data-i="${k}" ${k === scelta ? 'src' : 'data-src'}="${e_(f.src)}" class="${k === scelta ? 'vista' : ''}" alt="${e_(bello(f.gara))}">`).join('')}</figure>` : '<figure class="azione vuota" aria-hidden="true"></figure>'}
-        <div class="ritratto stemma">${logo ? `<img src="${e_(logo)}" alt="Logo di ${e_(nome)}">` : `<span class="mono">${e_(iniziali(nome))}</span>`}</div>
+        <div class="ritratto stemma">${logo ? `<img src="${e_(logo)}" alt="Logo di ${e_(nome)}" onload="var r=this.naturalWidth/(this.naturalHeight||1);this.parentNode.classList.toggle('largo',r>1.25);this.parentNode.classList.toggle('quadro',r>=0.8&&r<=1.25)">` : `<span class="mono">${e_(iniziali(nome))}</span>`}</div>
         <div class="chi"><div class="maglie"><div class="tricolore" role="img" aria-label="Italia"></div></div><h1><b>${e_(nome)}</b></h1>
           <div class="etichette">${cat ? `<span class="pill">${e_(catLabel(cat))}</span>` : ''}<span>${NOMI[disc]} ${et}</span></div>
           <div class="social">${social}</div></div>

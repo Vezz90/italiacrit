@@ -49,7 +49,7 @@
       const img = a.querySelector('.av img'), nome = testo(a.querySelector('b'));
       const sotto = a.querySelector('small'), punti = a.querySelector('.pt'), unita = testo(punti && punti.querySelector('span'));
       const iniziali = nome.split(' ').slice(0, 2).map(w => w[0] || '').join('');
-      return `<a class="primo p${i + 1}" href="${e_(a.getAttribute('href') || '#')}"><span class="viso">${img ? `<img src="${e_(img.getAttribute('src'))}" alt="">` : e_(iniziali)}</span>
+      return `<a class="primo p${i + 1}" href="${e_(a.getAttribute('href') || '#')}"><span class="viso${/\/team\//.test(a.getAttribute('href') || '') ? ' logo' : ''}">${img ? `<img src="${e_(img.getAttribute('src'))}" alt="">` : e_(iniziali)}</span>
         <span class="chi_"><b translate="no">${e_(bello(nome))}</b><small>${e_(testo(sotto))}</small></span><span class="tanti">${e_(testo(punti).replace(unita, '').trim())}<small>${e_(unita || 'punti')} · ${i + 1}°</small></span></a>`;
     }).join('');
   }

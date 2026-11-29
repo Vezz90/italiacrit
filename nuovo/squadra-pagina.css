@@ -30,3 +30,9 @@ button.ico{color:#fff;border:0;background:none}
 @media (max-width:760px){.hero.senza-rank{grid-template-columns:104px minmax(0,1fr);grid-template-rows:176px minmax(200px,auto)}}
 /* su schermo medio la lente in piu finiva su una riga da sola: la ricerca in testata c'e gia */
 @media (min-width:761px){header .ico.primo{display:none}}
+/* logo della squadra (29/11): sempre intero e centrato; il riquadro prende la forma del logo (largo, quadrato o verticale) */
+.ritratto.stemma img{position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;padding:10px;object-fit:contain;object-position:center}
+.ritratto.stemma.quadro{width:200px;height:200px}
+.ritratto.stemma.largo{width:260px;height:160px}
+@media (min-width:761px) and (max-width:1000px){.ritratto.stemma.quadro{width:160px;height:160px}.ritratto.stemma.largo{width:210px;height:130px}}
+@media (max-width:760px){.ritratto.stemma.quadro{width:112px;height:112px}.ritratto.stemma.largo{width:150px;height:92px}.ritratto.stemma img{padding:6px}}

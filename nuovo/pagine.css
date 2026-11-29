@@ -63,3 +63,6 @@ main>.cerca-gare:first-child{margin-top:12px}
 .lotta svg{display:block;width:100%;height:auto}.lotta svg text{font:600 10px 'Source Sans 3',sans-serif;fill:#61708a}.lotta .giornata{fill:transparent;cursor:crosshair}.lotta .giornata:hover{fill:rgba(14,27,45,.07)}
 .lotta-nomi{list-style:none;margin-top:8px}.lotta-nomi li{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:14px}.lotta-nomi i{width:14px;height:4px;border-radius:2px;flex:none}.lotta-nomi span{flex:1;min-width:0;font-weight:700}.lotta-nomi b{white-space:nowrap}
 .lotta-giorno{margin-top:6px;font-size:12px;color:var(--mut)}
+/* loghi delle squadre nel podio (29/11): interi e centrati, non ritagliati come una foto */
+.viso.logo{background:#fff}
+.viso.logo img{box-sizing:border-box;padding:6px;object-fit:contain;object-position:center}

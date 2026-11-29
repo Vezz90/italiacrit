@@ -243,7 +243,7 @@
 (function () {
   var L = ['app.js?v=1144', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=33', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (tranne il pannello /admin). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
-  var N = ['nuovo/traduci.js?v=5', 'nuovo/cornice.js?v=5', 'nuovo/finestre.js?v=5', 'nuovo/squadra-pagina.js?v=5', 'nuovo/calendario-pagina.js?v=5', 'nuovo/gara-pagina.js?v=5', 'nuovo/risultati-pagina.js?v=5', 'nuovo/classifica-vista.js?v=5', 'nuovo/pagine.js?v=5', 'nuovo/altre.js?v=5', 'nuovo/atleta-dati.js?v=5', 'nuovo/atleta-vista.js?v=5', 'nuovo/atleta-pagina.js?v=5', 'nuovo/home-dati.js?v=5', 'nuovo/home-pagina.js?v=5'];
+  var N = ['nuovo/traduci.js?v=6', 'nuovo/cornice.js?v=6', 'nuovo/finestre.js?v=6', 'nuovo/squadra-pagina.js?v=6', 'nuovo/calendario-pagina.js?v=6', 'nuovo/gara-pagina.js?v=6', 'nuovo/risultati-pagina.js?v=6', 'nuovo/classifica-vista.js?v=6', 'nuovo/pagine.js?v=6', 'nuovo/altre.js?v=6', 'nuovo/atleta-dati.js?v=6', 'nuovo/atleta-vista.js?v=6', 'nuovo/atleta-pagina.js?v=6', 'nuovo/home-dati.js?v=6', 'nuovo/home-pagina.js?v=6'];
   var vecchia = false;
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
@@ -254,7 +254,7 @@
   // dal pannello admin (grafica di sempre) si torna al sito con la grafica nuova: uscendo da /admin la pagina si ricarica
   if (!vecchia && inAdmin()) { var esci = setInterval(function () { if (!inAdmin()) { clearInterval(esci); location.reload(); } }, 200); }
   try {
-    if (!vecchia && !inAdmin()) { window.ICS_NUOVO_V = 5; L = L.concat(N);
+    if (!vecchia && !inAdmin()) { window.ICS_NUOVO_V = 6; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       var h = document.documentElement, st = document.createElement('style'); st.textContent = 'html.n-cambio #app main,html.n-cambio #navbar{visibility:hidden!important}';
       document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }
