@@ -12,7 +12,7 @@
       <button class="cerca" data-sito="cerca">Cerca atleta, squadra, gara… ${LENTE}</button>
       <button class="ico primo" data-sito="cerca" aria-label="Cerca">${LENTE}</button>
       <select class="lingua" aria-label="Lingua" translate="no">${['it', 'en', 'es', 'fr', 'de', 'pt', 'nl'].map(l => `<option value="${l}" ${l === (window.ICSLingua?.() || 'it') ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select>
-      <div id="conto">${u ? `<button class="entra con-numero" data-sito="notifiche" aria-label="Notifiche">🔔<span class="nome-tasto">Notifiche</span><span class="non-letti" data-da="notif-badge" hidden></span></button><a class="entra con-numero" href="#/messaggi" aria-label="Messaggi">✉️<span class="nome-tasto">Messaggi</span><span class="non-letti" data-da="msg-badge" hidden></span></a><a class="entra" href="#/profilo">${e_(u.display_name?.split(' ')[0] || u.nome || u.name || 'Il mio profilo')}</a>` : '<a class="entra" href="#/login">Accedi</a><a class="iscrivi" href="#/register">Registrati</a>'}</div>
+      <div id="conto">${u ? `<button class="entra con-numero" data-sito="notifiche" aria-label="Notifiche">🔔<span class="nome-tasto">Notifiche</span><span class="non-letti" data-da="notif-badge" hidden></span></button><a class="entra con-numero" href="#/messaggi" aria-label="Messaggi">✉️<span class="nome-tasto">Messaggi</span><span class="non-letti" data-da="msg-badge" hidden></span></a>${u.role === 'admin' ? `<a class="entra" href="#/admin">Admin</a>` : ''}<a class="entra" href="#/profilo">${e_(u.display_name?.split(' ')[0] || u.nome || u.name || 'Il mio profilo')}</a>` : '<a class="entra" href="#/login">Accedi</a><a class="iscrivi" href="#/register">Registrati</a>'}</div>
       <button class="ico apri-menu" aria-label="Menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
       <nav>${VOCI.map(([n, p]) => `<a href="#/${p}" class="${p === attiva ? 'on' : ''}">${n}</a>`).join('')}</nav>
     </div></header>`;
@@ -341,9 +341,36 @@
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   copri();
 
-  if (window.ICS_NUOVO_V) {
-    const admin = setInterval(() => { if (/^\/admin(\/|$)/.test(location.pathname) || /^#\/admin(\/|$)/.test(location.hash)) { clearInterval(admin); location.reload(); } }, 200);
+  // pannello admin (29/11): il contenuto resta quello di sempre, ma con la testata nuova al posto della barra vecchia;
+  // si entra e si esce senza ricaricare la pagina
+  let testataAdmin = null;
+  const stileAdmin = document.createElement('style');
+  stileAdmin.textContent = 'html.n-admin-testata body>#navbar{display:none!important}html.n-admin-testata body,html.n-admin-testata #app{padding-top:0!important}#n-admin-testata{position:sticky;top:0;z-index:1000}#n-admin-testata[hidden]{display:none}';
+  document.head.appendChild(stileAdmin);
+  function admin() {
+    const si = /^\/admin(\/|$)/.test(dove());
+    document.documentElement.classList.toggle('n-admin-testata', si);
+    if (si) {
+      if (!testataAdmin) {
+        const { ospite, radice } = crea('n-admin-testata', [], '');
+        testataAdmin = ospite;
+        radice.addEventListener('click', ev => clic(ev, radice));
+        // solo la testata: niente altezza minima e sfondo delle pagine nuove
+        const solo = document.createElement('style');
+        solo.textContent = ':host{display:block}.radice,#corpo{min-height:0!important;height:auto!important;background:none!important;padding:0!important;margin:0!important}';
+        radice.appendChild(solo);
+      }
+      const r = testataAdmin.shadowRoot;
+      r.getElementById('corpo').innerHTML = testata('admin');
+      r.querySelector('.radice').style.visibility = 'visible';
+      nonLetti();
+    }
+    if (testataAdmin) testataAdmin.hidden = !si;
   }
+  addEventListener('popstate', admin); addEventListener('hashchange', admin);
+  const veraAdmin = history.pushState;
+  history.pushState = function (...a) { const r = veraAdmin.apply(this, a); admin(); return r; };
+  admin();
 
   // il titolo a cui si riferisce il tasto «rimuovi» del sito
   const nomeTitolo = x => { const c = x.closest('.ttl-chip') || x.previousElementSibling; return String(c?.title || c?.textContent || 'titolo').replace('✕', '').replace(/\s+/g, ' ').trim(); };
