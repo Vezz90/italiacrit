@@ -350,5 +350,7 @@
 
   const idTitolo = x => (String(x.getAttribute('onclick') || '').match(/adminDeleteRegionalTitle\((\d+)\)/) || [])[1] || '';
 
-  window.ICSN = { nomeTitolo, idTitolo, e_, testata, clic, crea, segue, segui, caricaSeguiti };
+  // ciclocross: la stagione va da settembre a febbraio e si scrive 2026/27 (come nella testata della squadra)
+  const annoCx = y => /^\d{4}$/.test(String(y)) ? `${y}/${String(+y + 1).slice(2)}` : String(y || '');
+  window.ICSN = { annoCx, nomeTitolo, idTitolo, e_, testata, clic, crea, segue, segui, caricaSeguiti };
 })();

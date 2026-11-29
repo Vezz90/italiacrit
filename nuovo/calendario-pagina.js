@@ -84,7 +84,9 @@
 
   const CATEGORIE = [['', 'Tutte'], ['esordient', 'Esordienti'], ['alliev', 'Allievi'], ['junior', 'Juniores'], ['elite', 'Elite-U23']];
   const SETTORI = [['', 'Tutti'], ['M', 'Uomini'], ['F', 'Donne']];
-  const stagione = () => testo($('.hx-pill')).replace(/^Stagione\s*/i, '') || '';
+  // ciclocross: la sua stagione (2026/27); strada: l'anno caricato (non la vecchia scritta fissa «2025-2026»)
+  const stagione = () => (document.body.classList.contains('disc-cx') && window.CX && window.CX.label() ? String(window.CX.label()).replace('-', '/')
+    : typeof _loadedSeasonYear === 'function' ? String(_loadedSeasonYear()) : testo($('.hx-pill')).replace(/^Stagione\s*/i, '')) || '';
   function barra() {
     const disc = [...document.querySelectorAll('main .cx-seg button[data-m]')];
     const bott = (l, ora, attr) => l.map(([k, n]) => `<button class="${k === ora ? 'on' : ''}" ${attr}="${k}">${n}</button>`).join('');

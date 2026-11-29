@@ -92,6 +92,8 @@
   const genereOra = () => { const b = document.querySelector('main #ris-seg-genere button[aria-pressed="true"]'); return b ? b.dataset.g : ''; };
   const categorie = () => sel('ris-sel-cat') ? [...sel('ris-sel-cat').options].map(o => o.value) : [];
   const anno = () => sel('ris-year-sel') ? sel('ris-year-sel').value : '';
+  const inCx = () => document.body.classList.contains('disc-cx');
+  const annoVisto = v => inCx() ? window.ICSN.annoCx(v) : v;
   function barra() {
     const disc = [...document.querySelectorAll('main .cx-seg button[data-m]')], genere = genereOra(), cat = sel('ris-sel-cat') ? sel('ris-sel-cat').value : '';
     const fasciaDi = v => !v ? '' : /ESORD|^ES\d?_/.test(v) ? 'ES' : /ALLIEV|^AL_/.test(v) ? 'AL' : /JUNIOR|^JUN_/.test(v) ? 'JUN' : /ELITE|^ELI_/.test(v) ? 'ELI' : '';
@@ -101,11 +103,11 @@
     const nomeDisc = disc.filter(b => b.getAttribute('aria-pressed') === 'true').map(testo)[0] || 'Strada';
     const generi = [['', 'Tutti'], ['M', 'Uomini'], ['F', 'Donne']];
     return `<div class="wrap">
-      <button class="riassunto" aria-expanded="false"><span>${[nomeDisc, generi.find(x => x[0] === genere)?.[1], FASCE.find(x => x[0] === fascia)?.[1], anno()].filter(Boolean).join(' · ')}</span> <span>▾</span></button>
+      <button class="riassunto" aria-expanded="false"><span>${[nomeDisc, generi.find(x => x[0] === genere)?.[1], FASCE.find(x => x[0] === fascia)?.[1], annoVisto(anno())].filter(Boolean).join(' · ')}</span> <span>▾</span></button>
       <div class="gruppo"><b>Disciplina</b><div class="seg">${(disc.length ? disc.map(b => [b.dataset.m, testo(b), b.getAttribute('aria-pressed') === 'true']) : [['strada', 'Strada', true]]).map(([k, n, on]) => `<button class="${on ? 'on' : ''}" data-disc="${e_(k)}">${e_(n)}</button>`).join('')}</div></div>
       <div class="gruppo"><b>Settore</b><div class="seg">${generi.map(([k, n]) => `<button class="${k === genere ? 'on' : ''}" data-genere="${k}">${n}</button>`).join('')}</div></div>
       <div class="gruppo"><b>Categoria</b><div class="seg">${FASCE.map(([k, n]) => `<button class="${k === fascia ? 'on' : ''}" ${k && !di(k) ? 'disabled' : `data-categoria="${e_(k ? di(k) : '')}"`}>${n}</button>`).join('')}</div></div>
-      <div class="gruppo stagione"><b>Stagione</b><select data-scelta="ris-year-sel" aria-label="Stagione">${sel('ris-year-sel') ? [...sel('ris-year-sel').options].map(o => `<option value="${e_(o.value)}" ${o.value === anno() ? 'selected' : ''}>${e_(o.value)}</option>`).join('') : ''}</select></div></div>`;
+      <div class="gruppo stagione"><b>Stagione</b><select data-scelta="ris-year-sel" aria-label="Stagione">${sel('ris-year-sel') ? [...sel('ris-year-sel').options].map(o => `<option value="${e_(o.value)}" ${o.value === anno() ? 'selected' : ''}>${e_(annoVisto(o.value))}</option>`).join('') : ''}</select></div></div>`;
   }
   const SCELTE = [['ris-sel-month', 'risSetMonth'], ['ris-sel-cat', 'risSetCat'], ['ris-sel-region', 'risSetRegion'], ['ris-sel-tipo', 'risSetTipo']];
 

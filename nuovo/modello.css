@@ -426,3 +426,15 @@ header nav :is(span,a):nth-child(n){display:flex}
 @media (max-width:760px){.azioni{flex-wrap:wrap}.azioni button{flex:1 1 40%}.azioni button:last-child{flex:0 1 auto}}
 
 @media(min-width:761px){.barra{flex-wrap:wrap}.barra>.tabs{flex:1 0 auto;max-width:100%}.barra>.azioni{margin-left:auto;max-width:100%;flex-wrap:wrap}}@media(min-width:761px) and (max-width:1150px){header .wrap{grid-template-rows:58px 44px}header .wrap .riga1>a{grid-column:1;grid-row:1/2;display:flex;align-items:center;justify-self:start;height:58px}header img{height:48px;margin:0}header nav{grid-column:1/-1;justify-content:space-between;gap:6px;font-size:14.5px}header nav :is(span,a):first-child{margin-left:0}}@media(max-width:760px){header .ico.primo,header .apri-menu{padding:0}header.aperto #conto .nome-tasto{margin-left:6px}}.nome-tasto{display:none}@media(max-width:760px){header.aperto #conto .nome-tasto{display:inline}}
+/* barra filtri (29/11, richiesta): sempre visibile anche sul telefono e senza le scritte Disciplina, Settore, Categoria, Stagione */
+.filtri .gruppo>b{display:none}
+@media (max-width:760px){
+  .filtri .riassunto{display:none}
+  .filtri .wrap{gap:6px}
+  .filtri .gruppo,.filtri.aperti .gruppo{display:flex;width:100%;margin:0;align-items:center;overflow-x:auto;scrollbar-width:none}
+  .filtri .gruppo::-webkit-scrollbar{display:none}
+  .filtri .seg,.filtri.aperti .seg{display:flex;flex:1;gap:4px;min-width:0}
+  .filtri .seg button{flex:1 0 auto;padding:6px 10px;font-size:14px}
+  .filtri .gruppo.stagione{margin-left:0}
+  .filtri .gruppo.stagione select{width:100%}
+}

@@ -262,7 +262,10 @@
     const fascia = m ? m[1].replace(/\d/, '') : /esord/i.test(scritta) ? 'ES' : /alliev/i.test(scritta) ? 'AL' : /junior/i.test(scritta) ? 'JUN' : /elite|under/i.test(scritta) ? 'ELI' : '';
     const genere = m ? m[2] : fascia ? (/donn|femm/i.test(scritta) ? 'F' : 'M') : '';
     const cx = /^\d{4,}_/.test(id) || document.body.classList.contains('disc-cx');
-    const anno = (id.match(/(\d{4})-\d{2}-\d{2}/) || [])[1] || ((D.meta.join(' ').match(/\b(19|20)\d{2}\b/) || [])[0]) || '';
+    const annoGara = (id.match(/(\d{4})-\d{2}-\d{2}/) || [])[1] || ((D.meta.join(' ').match(/\b(19|20)\d{2}\b/) || [])[0]) || '';
+    // ciclocross: la stagione parte a settembre e si scrive 2026/27
+    const meseGara = +((id.match(/\d{4}-(\d{2})-\d{2}/) || [])[1] || 9);
+    const anno = cx && annoGara ? window.ICSN.annoCx(meseGara >= 9 ? annoGara : String(+annoGara - 1)) : annoGara;
     const bott = (t, on) => `<button class="${on ? 'on' : ''}" disabled>${t}</button>`;
     const categorie = D.categorie.length ? D.categorie.map((b, k) => `<button class="${b.classList.contains('active-cat') ? 'on' : ''}" data-categoria="${k}">${e_(testo(b))}</button>`).join('') : FASCE.map(([k, n]) => bott(n, k === fascia)).join('');
     return `<div class="filtri" id="filtri"><div class="wrap">
