@@ -241,13 +241,13 @@
 /* Caricatore degli script dell'app. Dal dominio (Cloudflare, nodo di Zurigo) i file pesanti arrivano a ~150 KB/s, da Render a ~600 KB/s.
    Se Render risponde e serve le stesse versioni di questa pagina, gli script si prendono da li; altrimenti (o al primo errore) dal dominio. */
 (function () {
-  var L = ['app.js?v=1143', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=33', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1144', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=33', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, spenta per tutti: si accende solo in questo browser aprendo il sito con ?nuovo=1, si spegne con ?nuovo=0.
-  var N = ['nuovo/traduci.js?v=2', 'nuovo/cornice.js?v=2', 'nuovo/finestre.js?v=2', 'nuovo/squadra-pagina.js?v=2', 'nuovo/calendario-pagina.js?v=2', 'nuovo/gara-pagina.js?v=2', 'nuovo/risultati-pagina.js?v=2', 'nuovo/classifica-vista.js?v=2', 'nuovo/pagine.js?v=2', 'nuovo/altre.js?v=2', 'nuovo/atleta-dati.js?v=2', 'nuovo/atleta-vista.js?v=2', 'nuovo/atleta-pagina.js?v=2', 'nuovo/home-dati.js?v=2', 'nuovo/home-pagina.js?v=2'];
+  var N = ['nuovo/traduci.js?v=3', 'nuovo/cornice.js?v=3', 'nuovo/finestre.js?v=3', 'nuovo/squadra-pagina.js?v=3', 'nuovo/calendario-pagina.js?v=3', 'nuovo/gara-pagina.js?v=3', 'nuovo/risultati-pagina.js?v=3', 'nuovo/classifica-vista.js?v=3', 'nuovo/pagine.js?v=3', 'nuovo/altre.js?v=3', 'nuovo/atleta-dati.js?v=3', 'nuovo/atleta-vista.js?v=3', 'nuovo/atleta-pagina.js?v=3', 'nuovo/home-dati.js?v=3', 'nuovo/home-pagina.js?v=3'];
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
     if (q) { if (q[1] === '1') localStorage.setItem('ics-nuovo', '1'); else localStorage.removeItem('ics-nuovo'); }
-    if (localStorage.getItem('ics-nuovo') === '1' && !/^\/admin(\/|$)/.test(location.pathname)) { window.ICS_NUOVO_V = 2; L = L.concat(N);
+    if (localStorage.getItem('ics-nuovo') === '1' && !/^\/admin(\/|$)/.test(location.pathname)) { window.ICS_NUOVO_V = 3; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       var h = document.documentElement, st = document.createElement('style'); st.textContent = 'html.n-cambio #app main,html.n-cambio #navbar{visibility:hidden!important}';
       document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }

@@ -71,7 +71,8 @@ function righeCorsa(c,squadra){
   return `<tr class="corsa"><td colspan="8"><div><span class="quando">${quando}</span><span class="chi_">${italia?'<i class="it" role="img" aria-label="Italia"></i>':''}<b>${esc(c.base)}</b>${c.classe?` <em>(${esc(c.classe)})</em>`:''}<small>${esc(bello(squadra||''))}</small></span>${punti?`<strong>+${punti} pt</strong>`:''}</div></td></tr>`+
     ordine.map(({r,t})=>`<tr class="tappa${t.gen?' gen':''}${r[3]===0?' fuori':''}" ${garaDi(r)}><td class="data">${t.gen?'':data(r[0])}</td><td>${posto(r)}</td><td class="nome">${t.gen?'<i class="maglia" aria-hidden="true"></i>':''}<b>${t.etichetta}</b>${t.percorso?' · '+esc(t.percorso):''}</td>${celle(r)}</tr>`).join('');
 }
-const tabella=(l,squadra)=>`<table class="tutti"><thead><tr><th>Data</th><th>Pos</th><th>Gara</th><th>Molt.</th><th class="dx">Km</th><th class="dx">Media</th><th class="dx">Punti</th></tr></thead><tbody>${blocchi(l).map(b=>b.righe?righeCorsa(b,squadra):rigaGara(b.r)).join('')}</tbody></table>`;
+// raggruppa=false: una riga per gara nell'ordine dato (le tappe non si raccolgono sotto la loro corsa)
+const tabella=(l,squadra,raggruppa=true)=>`<table class="tutti"><thead><tr><th>Data</th><th>Pos</th><th>Gara</th><th>Molt.</th><th class="dx">Km</th><th class="dx">Media</th><th class="dx">Punti</th></tr></thead><tbody>${raggruppa?blocchi(l).map(b=>b.righe?righeCorsa(b,squadra):rigaGara(b.r)).join(''):l.map(rigaGara).join('')}</tbody></table>`;
 const memoria=(()=>{const m={};return{leggi:k=>{try{return localStorage.getItem(k)}catch(e){return m[k]||null}},scrivi:(k,v)=>{m[k]=v;try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}}})();
 let id=primo, disciplina='strada', anno=null, stagione=null, scheda='Panoramica', scelta=0, registrato=io.registrato;
 // un solo anno per tutta la pagina: su strada e' l'anno solare, nel ciclocross la stagione che comincia in quell'anno
@@ -407,7 +408,7 @@ function disegna(){
     ${schedaVideo(p,d,'pochi')}
     ${schedaArticoli()}`;
   else if(scheda==='Risultati'){const perPos=memoria.leggi('ics-prova-ordine')==='pos',elenco=perPos?[...tutte].sort((x,y)=>(x[2]||999)-(y[2]||999)||y[0].localeCompare(x[0])):tutte;
-    corpo=`<section class="card tutta"><div class="testa"><h2>Risultati ${titolo}</h2><span class="nota">${tutte.length} gare${vecchia?'':' · in grigio quelle senza punti'}</span></div><div class="scelte">${[['data','Per data'],['pos','Per piazzamento']].map(([k,n])=>`<button data-ordine="${k}" aria-pressed="${(k==='pos')===perPos}">${n}</button>`).join('')}</div>${tabella(elenco,d.team)}</section>`}
+    corpo=`<section class="card tutta"><div class="testa"><h2>Risultati ${titolo}</h2><span class="nota">${tutte.length} gare${vecchia?'':' · in grigio quelle senza punti'}</span></div><div class="scelte">${[['data','Per data'],['pos','Per piazzamento']].map(([k,n])=>`<button data-ordine="${k}" aria-pressed="${(k==='pos')===perPos}">${n}</button>`).join('')}</div>${tabella(elenco,d.team,!perPos)}</section>`}
   else if(scheda==='Albo d’oro')corpo=paginaAlbo(p);
   else if(scheda==='Statistiche')corpo=paginaStatistiche(p,d);
   else if(scheda==='Carriera')corpo=paginaCarriera(p);
