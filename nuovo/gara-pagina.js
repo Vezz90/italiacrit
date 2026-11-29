@@ -167,8 +167,9 @@
     // in testata c'e sempre e solo la foto principale scelta per la gara (la stessa grande nel riquadro "Foto e video")
     const principale = ospite.querySelector('#gara-hero-img') || w.querySelector('#gara-hero-img');
     const foto = principale ? [principale.getAttribute('src')] : [...ospite.querySelectorAll('[slot="gallerie"] .race-gallery-item img')].slice(0, 1).map(x => x.getAttribute('src'));
-    const condividi = w.querySelector('.gr-actions button.btn-share');
-    const gestione = [...w.querySelectorAll('.gr-actions button, :scope > .card .admin-edit-btn')].filter(b => b !== condividi);
+    const condividi = w.querySelector('.gr-actions button.btn-share, :scope > div > button.btn-share');
+    // tutti i tasti di gestione del sito, ovunque stiano (tranne quelli delle righe, mostrati accanto al nome)
+    const gestione = [...w.querySelectorAll('.gr-actions button, button.admin-edit-btn')].filter(b => b !== condividi && !b.closest('table') && b.style.display !== 'none');
     const extra = [...w.querySelectorAll('.tab-group button[id^="sl-tab-"]')];
     const gruppoSchede = w.querySelector('#tab-albo');
     const senzaAlbo = !gruppoSchede || gruppoSchede.closest('.tab-group').style.display === 'none';
@@ -322,7 +323,7 @@
   function aggiorna(forza) {
     sposta();
     const nuovo = dati();
-    const ora = JSON.stringify([nuovo.edizioni.length, nuovo.senzaAlbo, nuovo.nome, nuovo.meta, nuovo.righe.map(r => [r.nome, r.punti, r.foto]), nuovo.perCategoria.length, nuovo.foto, nuovo.extra.length, nuovo.gestione.length, nuovo.tappe.length, nuovo.categorie.length, !!nuovo.schedaInfo, BLOCCHI.map(([n]) => c_e(n))]);
+    const ora = JSON.stringify([nuovo.edizioni.length, nuovo.senzaAlbo, nuovo.nome, nuovo.meta, nuovo.righe.map(r => [r.nome, r.punti, r.foto]), nuovo.perCategoria.length, nuovo.foto, nuovo.extra.length, nuovo.gestione.map(testo), nuovo.tappe.length, nuovo.categorie.length, !!nuovo.schedaInfo, BLOCCHI.map(([n]) => c_e(n))]);
     D = nuovo;
     if (!forza && ora === firma) return;
     firma = ora;

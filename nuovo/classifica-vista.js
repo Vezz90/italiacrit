@@ -27,9 +27,10 @@
     const squadre = !!tabella.querySelector('.rk-athlete-name-row .rk-tl-wrap');
     const righe = [...tabella.querySelectorAll('tbody tr')].map(tr => {
       if (!tr.querySelector('.rank-num, .rank-pts')) return { nota: testo(tr) };
-      const cella = tr.querySelector('.rk-athlete-cell') || tr.cells[2];
-      const nome = cella.querySelector('.rank-name a') || cella.querySelector('.rk-athlete-name-row a, a');
-      const squadra = squadre ? null : tr.querySelector('.rk-team-cell a, .td-team-mobile a');
+      const cella = tr.querySelector('.rk-athlete-cell') || tr.querySelector('.rank-name')?.closest('td') || tr.cells[2];
+      const nome = cella.querySelector('.rank-name a') || cella.querySelector('.rk-athlete-name-row a, a') || cella.querySelector('.rank-name');
+      // negli anni passati la squadra e solo scritta, senza collegamento
+      const squadra = squadre ? null : tr.querySelector('.rk-team-cell a, .td-team-mobile a') || tr.querySelector('.rk-team-cell');
       const fila = cella.querySelector('.rk-athlete-name-row');
       const segni = fila ? [...fila.children].filter(x => !x.matches('.rk-av-wrap, .rk-tl-wrap, .rank-name, a')).map(x => x.outerHTML).join('') : '';
       const p = k => parseInt(testo(tr.querySelector('.td-p.' + k)), 10) || 0;
@@ -54,11 +55,12 @@
   }
   function tabella(D) {
     if (!D.righe.length) return '<p class="vuoto">Nessun risultato con questi filtri.</p>';
-    return `<table class="classifica"><thead><tr><th>Pos.</th><th>${D.squadre ? 'Squadra' : 'Atleta'}</th>${D.squadre ? '<th class="n">Atleti</th>' : ''}<th class="n">1°</th><th class="n">2°</th><th class="n">3°</th><th class="n">4°–10°</th><th class="dx">${/\/vittorie/.test(indirizzo()) ? 'Vittorie' : 'Punti'}</th></tr></thead><tbody>${D.righe.map(r => {
-      if (r.nota !== undefined) return `<tr class="stacco"><td colspan="${D.squadre ? 8 : 7}">${e_(r.nota)}</td></tr>`;
+    const colonne = D.archivio ? '' : `${D.squadre ? '<th class="n">Atleti</th>' : ''}<th class="n">1°</th><th class="n">2°</th><th class="n">3°</th><th class="n">4°–10°</th>`;
+    return `<table class="classifica${D.archivio ? ' archivio' : ''}"><thead><tr><th>Pos.</th><th>${D.squadre ? 'Squadra' : 'Atleta'}</th>${colonne}<th class="dx">${/\/vittorie/.test(indirizzo()) ? 'Vittorie' : 'Punti'}</th></tr></thead><tbody>${D.righe.map(r => {
+      if (r.nota !== undefined) return `<tr class="stacco"><td colspan="${D.archivio ? 3 : D.squadre ? 8 : 7}">${e_(r.nota)}</td></tr>`;
       const andamento = r.andamento && (r.andamento.su || r.andamento.giu) ? `<i class="${r.andamento.su ? 'su' : 'giu'}">${e_(r.andamento.t)}</i>` : '';
       // un numero per colonna; sul telefono l'intestazione sta sopra ogni numero
-      const dati = [...(D.squadre ? [['Atleti', r.atleti, 'atl']] : []), ['1°', r.v, 'c1'], ['2°', r.s, 'c2'], ['3°', r.t, 'c3'], ['4°–10°', r.altri, 'c4']]
+      const dati = (D.archivio ? [] : [...(D.squadre ? [['Atleti', r.atleti, 'atl']] : []), ['1°', r.v, 'c1'], ['2°', r.s, 'c2'], ['3°', r.t, 'c3'], ['4°–10°', r.altri, 'c4']])
         .map(([et, n, c]) => `<td class="n ${c}${n ? '' : ' zero'}" data-et="${et}">${n}</td>`).join('');
       return `<tr data-vai="${e_(r.href)}"><td class="pos"><span class="p p${r.pos}">${r.pos}°</span></td><td class="nome"><div class="n-riga"><span class="mossa">${andamento}</span><div class="n-chi">${collega(r.href, `<b>${e_(bello(r.nome))}</b>`)}<span class="segni">${r.segni}</span>${r.squadra ? `<span class="sq">${collega(r.hrefSquadra, e_(r.squadra))}</span>` : ''}</div></div></td>${dati}<td class="dx punti_"><b>${num(r.punti)}</b>${r.nota_ ? `<small>${e_(r.nota_)}</small>` : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
@@ -67,6 +69,10 @@
     const l = D.righe.filter(r => r.nota === undefined);
     if (!l.length) return '';
     const voci = [[l.length, D.squadre ? 'squadre' : 'atleti'], D.squadre ? [l.reduce((s, r) => s + r.atleti, 0), 'atleti'] : [new Set(l.map(r => r.hrefSquadra).filter(Boolean)).size, 'squadre'], [l.filter(r => r.v > 0).length, D.squadre ? 'vincenti' : 'vincitori'], [Math.max(0, ...l.map(r => r.v)), 'più vittorie']];
+    if (D.archivio) {   // negli anni passati non ci sono i piazzamenti
+      voci.splice(1);
+      if (!D.squadre) voci.push([new Set(l.map(r => r.squadra).filter(Boolean)).size, 'squadre']);
+    }
     return `<section class="card"><div class="testa"><h2>In numeri</h2></div><div class="quattro">${voci.map(([n, t]) => `<div><b>${num(n)}</b><span>${t}</span></div>`).join('')}</div></section>`;
   }
   const pannelli = contenuto => [...contenuto.querySelectorAll('aside .hx-panel')].map(p => {
@@ -100,6 +106,7 @@
   const COLORI = ['#e0135c', '#1f5fbf', '#d18b00'];
   const giorno = d => new Date(d + 'T00:00:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   function andamento(D, radice, anno) {
+    if (D.archivio) return '';   // negli anni passati i punti sono di un altro sistema: niente grafico
     // regione e mese sono quelli scelti nella classifica: il grafico usa le stesse gare
     let mese = '', regione = '';
     for (const x of radice.querySelectorAll('.cerca-gare select')) {
@@ -188,7 +195,9 @@
     const testa = radice.getElementById('apertura'), vista = radice.getElementById('vista'), blocco = radice.querySelector('.contenuto');
     if (!testa || !vista) return;
     const tab = contenuto.querySelector('#rank-table-container table, table.ranking-table');
-    const sito = !tab || !contenuto.querySelector('#rank-table-container');   // Storia e Albo d'oro restano i blocchi del sito
+    // le classifiche delle stagioni passate hanno solo posizione, nome, squadra e punti: stesso disegno, meno colonne
+    const archivio = !contenuto.querySelector('#rank-table-container') && !!contenuto.querySelector('#class-storico-body, :scope > .ranking-table-wrap > table.rk-table-narrative');
+    const sito = !tab || (!contenuto.querySelector('#rank-table-container') && !archivio);   // Storia e Albo d'oro restano i blocchi del sito
     const c = categoria(radice), anno = stagione(radice);
     const quanti = (testo(radice.getElementById('conta')).match(/^[\d.]+/) || [])[0] || '';
     const foto = sito ? '' : fotoVideo(c.codice, () => { impronta = ''; disegna(radice, contenuto); });
@@ -203,6 +212,8 @@
     if (sito) vista.innerHTML = '';
     else {
       const D = leggi(tab);
+      D.archivio = archivio;
+      if (archivio) D.squadre = !/atleta|corridore/i.test(testo(tab.querySelector('thead')));
       const accanto = pannelli(contenuto);
       let lotta = ''; try { lotta = andamento(D, radice, anno); } catch (e) { console.warn('[classifica] andamento', e); }
       accanto.splice(1, 0, lotta);   // tra «Situazione in classifica» e «Ultime 4 settimane»

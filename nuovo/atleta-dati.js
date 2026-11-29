@@ -173,8 +173,9 @@
 
   const carriere = () => prova(file('data/carriere.json'), null).then(v => v || { a: {}, teams: [], cats: [] });
   const ciclismo = i => prova(api('ciclismo-results/atleta/' + encodeURIComponent(i)), {}).then(v => v || {});
+  const idArchivio = r => { const m = String(r.gara_ciclismo_url || '').match(/_(\d+)_\d{4}_\d{2}_\d{2}_/); return m ? 'CIC_' + m[1] : ''; };
   const righeCiclismo = async (i, anno) => ((await ciclismo(i)).risultati || []).filter(r => String(r.stagione) === anno && r.data)
-    .map(r => [r.data, r.nome_gara || '', num(r.posizione), null, 0, '', String(r.km || ''), '', `${r.data}|${slug(r.nome_gara)}`, r.regione || '']).sort(inverso(x => x[0]));
+    .map(r => [r.data, r.nome_gara || '', num(r.posizione), null, 0, '', String(r.km || ''), '', idArchivio(r) || `${r.data}|${slug(r.nome_gara)}`, r.regione || '']).sort(inverso(x => x[0]));
   async function nellaClassifica(i, anno) {
     const v = ((await carriere()).a[i]?.s || []).filter(x => String(x[0]) === anno && x[2]);
     return v.length ? v.reduce((m, x) => (x[3] > m[3] ? x : m)) : null;
@@ -531,6 +532,6 @@
     return { dati: out, completa };
   }
 
-  const dimentica = () => { for (const k of [...memo.keys()]) if (/^api:(athlete-photos|admin\/override|ciclismo-media)/.test(k)) memo.delete(k); };
+  const dimentica = tutto => { for (const k of [...memo.keys()]) if (tutto || /^api:(athlete-photos|admin\/override|ciclismo-media)/.test(k)) memo.delete(k); };
   window.ICSAtletaDati = { scheda, dimentica };
 })();

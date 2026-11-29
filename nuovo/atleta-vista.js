@@ -250,7 +250,7 @@ function ilMomento(d,tutte){
 }
 function migliori(d,tutte){
   const l=(d.storico?tutte:d.ris).filter(r=>r[2]>0).slice().sort((x,y)=>((y[3]||0)-(x[3]||0))||x[2]-y[2]||y[0].localeCompare(x[0])).slice(0,5);if(!l.length)return '';
-  return `<section class="card"><div class="testa"><h2>I migliori della stagione</h2></div><ol class="migliori">${l.map(r=>`<li><span class="p p${r[2]}">${r[2]}°</span><div><b title="${esc(bello2(r[1]))}">${esc(bello2(r[1]))}</b><small>${data(r[0])}</small></div><em>${r[3]==null?'':'+'+r[3]+' pt'}</em></li>`).join('')}</ol></section>`;
+  return `<section class="card"><div class="testa"><h2>I migliori della stagione</h2></div><ol class="migliori">${l.map(r=>`<li ${garaDi(r)}><span class="p p${r[2]}">${r[2]}°</span><div><b title="${esc(bello2(r[1]))}">${esc(bello2(r[1]))}</b><small>${data(r[0])}</small></div><em>${r[3]==null?'':'+'+r[3]+' pt'}</em></li>`).join('')}</ol></section>`;
 }
 // ---------- funzioni del sito: confronto con l'anno prima, articoli, scheda Forma, azioni che richiedono l'accesso
 function confrontoAnno(p,d){
@@ -355,6 +355,11 @@ function filtri(p,categoria,anni){
   document.querySelectorAll('[data-a]').forEach(x=>{if(x.closest('.prova'))x.setAttribute('aria-pressed',String(x.dataset.a===id))});
 }
 let morto=false;
+// comandi dell'amministratore che nella scheda del sito stanno accanto ai titoli
+function gestione(){
+  const l=io.admin&&['Panoramica','Albo d’oro'].includes(scheda)?io.gestione?.()||[]:[];
+  return l.length?`<section class="card tutta"><div class="testa"><h2>Gestione titoli</h2><span class="nota">solo amministratore</span></div><div class="comandi-admin">${l.map(t=>`<button data-azione="gestione:${esc(t.chiave)}">${esc(t.testo)}</button>`).join('')}</div></section>`:'';
+}
 function disegna(){
   if(morto)return;
 
@@ -426,7 +431,7 @@ function disegna(){
   <div class="barra"><div class="tabs" role="tablist">${['Panoramica','Risultati','Media','Statistiche',...(disciplina==='strada'&&formaPronta()?['Forma']:[]),'Carriera','Albo d’oro'].map(t=>`<button role="tab" aria-selected="${t===scheda}" data-s="${t}">${t}</button>`).join('')}</div>
     <div class="azioni">${[...(io.proprio?[]:[['segui','stella',seguiti().includes(id)?'Seguito':'Segui'],['messaggio','busta','Messaggio']]),...(io.proprio||io.admin?[['modifica','modifica','Modifica'],['foto','foto','Carica foto']]:[])].map(([k,i,n])=>`<button data-azione="${k}" ${k==='segui'?`class="${seguiti().includes(id)?'segue':''}" aria-pressed="${seguiti().includes(id)}"`:''}>${icona(i)}<span>${n}</span></button>`).join('')}<button data-azione="confronta">${ic('due')}<span>Confronta</span></button><button data-azione="condividi" aria-label="Condividi">${ic('cond')}</button></div></div>
   <div class="anni" ${['Carriera','Albo d’oro','Forma'].includes(scheda)?'hidden':''}><b>Stagione</b>${anni.map(y=>`<button data-y="${y}" aria-pressed="${y===anno}">${chiaveDi(disciplina,y)}</button>`).join('')}<select id="s-anno" aria-label="Stagione">${anni.map(y=>`<option value="${y}" ${y===anno?'selected':''}>${chiaveDi(disciplina,y)}</option>`).join('')}</select></div>
-  <div class="griglia">${corpo}</div>`;
+  <div class="griglia">${gestione()}${corpo}</div>`;
   filtri(p,a.categoria,anni);
   if(scheda==='Forma')document.getElementById('posto-forma').innerHTML='<slot name="forma"></slot>';
   mostra(scelta);graficoClassifica();if(!vecchia&&!vuoto)grafico(a,b);

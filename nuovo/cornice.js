@@ -135,7 +135,7 @@
   function crea(idOspite, fogli, attesa) {
     const ospite = document.createElement('div'); ospite.id = idOspite;
     const radice = ospite.attachShadow({ mode: 'open' });
-    radice.innerHTML = '<style>.radice{visibility:hidden}.con-numero{position:relative}.non-letti{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e0135c;color:#fff;font:700 11px/18px "Source Sans 3",sans-serif;text-align:center}.non-letti[hidden]{display:none}header select.lingua{cursor:pointer}</style>' + ['/nuovo/modello.css', '/nuovo/squadra-pagina.css', ...fogli].map(f => `<link rel="stylesheet" href="${f}${window.ICS_NUOVO_V ? '?v=' + window.ICS_NUOVO_V : ''}">`).join('') + `<div class="radice"><div id="corpo"><p class="attesa">${e_(attesa)}</p></div></div>`;
+    radice.innerHTML = '<style>[data-vai-a]{cursor:pointer}tr[data-vai-a]:hover>td,li[data-vai-a]:hover{background:#fde8f0}[data-vai-a]:hover td.nome,li[data-vai-a]:hover b,table td a[href*="/gara/"]:hover{color:#e0135c}.comandi-admin{display:flex;gap:8px;flex-wrap:wrap}.comandi-admin button{border:1px solid #e3e8ef;border-radius:8px;padding:6px 12px;background:#fff;font-weight:700;cursor:pointer}.comandi-admin button:hover{border-color:#e0135c;color:#e0135c}table.tutti tbody tr:has(a[href*="/gara/"]){cursor:pointer}table.tutti tbody tr:has(a[href*="/gara/"]):hover>td{background:#fde8f0}.radice{visibility:hidden}.con-numero{position:relative}.non-letti{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e0135c;color:#fff;font:700 11px/18px "Source Sans 3",sans-serif;text-align:center}.non-letti[hidden]{display:none}header select.lingua{cursor:pointer}</style>' + ['/nuovo/modello.css', '/nuovo/squadra-pagina.css', ...fogli].map(f => `<link rel="stylesheet" href="${f}${window.ICS_NUOVO_V ? '?v=' + window.ICS_NUOVO_V : ''}">`).join('') + `<div class="radice"><div id="corpo"><p class="attesa">${e_(attesa)}</p></div></div>`;
     document.body.insertBefore(ospite, document.body.firstChild);
     radice.addEventListener('change', ev => { if (ev.target.matches?.('select.lingua')) window.setLang(ev.target.value); });
     radici.add(radice);
@@ -271,5 +271,10 @@
     const admin = setInterval(() => { if (/^\/admin(\/|$)/.test(location.pathname) || /^#\/admin(\/|$)/.test(location.hash)) { clearInterval(admin); location.reload(); } }, 200);
   }
 
-  window.ICSN = { e_, testata, clic, crea, segue, segui, caricaSeguiti };
+  // il titolo a cui si riferisce il tasto «rimuovi» del sito
+  const nomeTitolo = x => { const c = x.closest('.ttl-chip') || x.previousElementSibling; return String(c?.title || c?.textContent || 'titolo').replace('✕', '').replace(/\s+/g, ' ').trim(); };
+
+  const idTitolo = x => (String(x.getAttribute('onclick') || '').match(/adminDeleteRegionalTitle\((\d+)\)/) || [])[1] || '';
+
+  window.ICSN = { nomeTitolo, idTitolo, e_, testata, clic, crea, segue, segui, caricaSeguiti };
 })();

@@ -31,6 +31,13 @@
   const nelSito = (i, s) => (document.querySelector(`main [id="watch-btn-${CSS.escape(i)}"]`) ? document.querySelector('main ' + s) : null);
   const entra = testo => { if (typeof showToast === 'function') showToast(testo, 'info'); };
 
+  // aggiungi o rimuovi i titoli regionali: si usano i comandi del sito
+  function comandiTitoli(i) {
+    const nuovo = nelSito(i, '[onclick*="adminAddRegionalTitle"]');
+    const l = [{ chiave: 'nuovo', testo: '+ Titolo regionale', fai: () => (nuovo?.isConnected ? nuovo.click() : window.adminAddRegionalTitle(i, '')) }];
+    if (nelSito(i, '.ttl-x')) for (const x of document.querySelectorAll('main .ttl-x')) if (window.ICSN.idTitolo(x)) l.push({ chiave: window.ICSN.idTitolo(x), testo: 'Rimuovi: ' + window.ICSN.nomeTitolo(x) });
+    return l;
+  }
   function comandi(i) {
     const u = typeof authUser === 'function' ? authUser() : null;
     return {
@@ -48,7 +55,10 @@
         }
         if (nome === 'modifica') return u?.role === 'admin' ? window.openAdminEdit('atleta', a.id) : window.navTo('/profilo');
         if (nome === 'foto') { const b = nelSito(a.id, '.photo-cam-btn'); return b ? b.click() : entra('Il caricamento della foto non è disponibile per questa scheda'); }
-      }
+        if (nome === 'gestione:nuovo') return comandiTitoli(a.id)[0].fai();
+        if (nome.startsWith('gestione:')) return window.adminDeleteRegionalTitle(+nome.split(':')[1]);
+      },
+      gestione: () => comandiTitoli(i).map(({ chiave, testo }) => ({ chiave, testo }))
     };
   }
 
@@ -72,6 +82,8 @@
       radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('atleti')}${GUSCIO}<main class="wrap" id="pagina"></main>`;
       window.ICSN.caricaSeguiti().then(() => { if (attuale === mia) mia.vista?.ridisegna(); }).catch(() => {});
       mia.vista = window.ICSAtletaVista({ [r.dati.id]: r.dati }, r.dati.id, io);
+      // i titoli del sito arrivano dopo: l'amministratore li vede appena ci sono
+      if (io.admin) setTimeout(() => { if (attuale === mia && !radice.activeElement) mia.vista.ridisegna(); }, 4000);
       r.completa?.(() => { if (attuale === mia) mia.vista.ridisegna(); }).catch(e => console.warn('[atleta] stagioni passate', e));
     } catch (e) {
       console.warn('[atleta] scheda nuova non costruita:', e);
@@ -90,6 +102,18 @@
     if (!attuale || (attuale.id !== i && attuale.id !== vero)) apri(vero);
   }
   addEventListener('popstate', controlla); addEventListener('hashchange', controlla);
+  // modifica salvata dall'amministratore: la scheda si rilegge e resta sulla stessa sezione
+  let rilettura = 0;
+  addEventListener('ics:modificato', () => {
+    clearTimeout(rilettura);
+    rilettura = setTimeout(() => {
+      if (!attuale) return;
+      const sezione = attuale.ospite.shadowRoot?.querySelector('.tabs [aria-selected="true"]')?.dataset.s;
+      window.ICSAtletaDati.dimentica(true); chiudi(); controlla();
+      let n = 0;
+      const torna = setInterval(() => { const b = sezione && attuale?.ospite.shadowRoot?.querySelector(`.tabs [data-s="${sezione}"]`); if (b || ++n > 60) { clearInterval(torna); b?.click(); } }, 200);
+    }, 2500);
+  });
   // foto appena caricata: la scheda aperta si rifa
   addEventListener('ics:foto', e => { if (attuale && e.detail?.tipo === 'atleta' && e.detail.id === attuale.id) { chiudi(); controlla(); } });
   setInterval(controlla, 500);

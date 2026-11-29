@@ -641,6 +641,8 @@ async function apiCall(path, opts = {}) {
     }
     throw new Error(data.error || `HTTP ${res.status}`);
   }
+  // un salvataggio dell'amministrazione: le pagine aperte possono rileggere i dati
+  if (opts.method && opts.method !== 'GET' && path.startsWith('/admin/')) window.dispatchEvent(new CustomEvent('ics:modificato', { detail: { path } }));
   return data;
 }
 

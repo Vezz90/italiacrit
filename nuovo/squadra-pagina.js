@@ -406,7 +406,8 @@
     const social = Object.keys(SOCIAL).filter(k => V.ov[k] || V.ov[k + '_url']).map(k => { const url = V.ov[k] || V.ov[k + '_url']; return /^https?:\/\//i.test(url) ? `<a href="${e_(url)}" target="_blank" rel="noopener" aria-label="${SOCIAL[k]}" title="${SOCIAL[k]}">${ic(k)}</a>` : ''; }).join('');
     const logo = V.ov.photo_url ? mediaUrl(V.ov.photo_url) : '';
     const filtri = barraFiltri({ disc, categoria: cat, codici: V.codici, anni: V.anni, anno });
-    const azioni = [['segui', 'stella', seguita ? 'Seguita' : 'Segui'], ['messaggio', 'busta', 'Messaggio'], ['confronta', 'due', 'Confronta'], ...(admin ? [['modifica', 'modifica', 'Modifica'], ['aggiungi', 'piu', 'Aggiungi corridore']] : [])];
+    const azioni = [['segui', 'stella', seguita ? 'Seguita' : 'Segui'], ['messaggio', 'busta', 'Messaggio'], ['confronta', 'due', 'Confronta'], ...(admin ? [['modifica', 'modifica', 'Modifica'], ['aggiungi', 'piu', 'Aggiungi corridore'], ['foto', 'modifica', 'Foto squadra']] : [])];
+    const titoli = admin && ['Panoramica', 'Albo d’oro'].includes(scheda) ? [...document.querySelectorAll('main .ttl-x')].filter(x => window.ICSN.idTitolo(x)) : [];
     radice.getElementById('corpo').innerHTML = `
     ${window.ICSN.testata('team')}
     ${filtri}
@@ -422,7 +423,7 @@
       <div class="barra"><div class="tabs" role="tablist">${['Panoramica', 'Atleti', 'Risultati', 'Media', 'Carriera', 'Albo d’oro'].map(t => `<button role="tab" aria-selected="${t === scheda}" data-s="${t}">${t}</button>`).join('')}</div>
         <div class="azioni">${azioni.map(([k, i2, n]) => `<button data-azione="${k}" ${k === 'segui' ? `class="${seguita ? 'segue' : ''}" aria-pressed="${seguita}"` : ''}>${ic(i2)}<span>${n}</span></button>`).join('')}<button data-azione="condividi" aria-label="Condividi">${ic('cond')}</button></div></div>
       <div class="anni" ${['Carriera', 'Albo d’oro'].includes(scheda) ? 'hidden' : ''}><b>Stagione</b>${V.anni.map(y => `<button data-y="${y}" aria-pressed="${y === anno}">${chiaveDi(disc, y)}</button>`).join('')}<select id="s-anno" aria-label="Stagione">${V.anni.map(y => `<option value="${y}" ${y === anno ? 'selected' : ''}>${chiaveDi(disc, y)}</option>`).join('')}</select></div>
-      <div class="griglia">${corpoScheda(V)}</div>
+      <div class="griglia">${titoli.length ? `<section class="card tutta"><div class="testa"><h2>Gestione titoli</h2><span class="nota">solo amministratore</span></div><div class="comandi-admin">${titoli.map(x => `<button data-togli="${window.ICSN.idTitolo(x)}">Rimuovi: ${e_(window.ICSN.nomeTitolo(x))}</button>`).join('')}</div></section>` : ''}${corpoScheda(V)}</div>
     </main>`;
     mostra(scelta); grafico(); facce();
   }
@@ -540,12 +541,18 @@
     else if (k === 'messaggio') delSito('main #team-msg-btn button, main #team-msg-btn a', () => { if (!authUser()) location.hash = '#/login'; else showToast('Messaggio non disponibile per questa squadra', 'info'); });
     else if (k === 'modifica') openAdminEdit('team', id);
     else if (k === 'aggiungi') window.openAdminAddAthlete(id, vista.nome);
+    else if (k === 'foto') delSito('main .photo-cam-btn', () => showToast('Il caricamento della foto non è ancora pronto, riprova', 'info'));
   }
 
   function clic(ev) {
     const q = s => ev.target.closest ? ev.target.closest(s) : null;
     const az = q('[data-azione]'); if (az) return azione(az.dataset.azione);
+    const togli = q('[data-togli]'); if (togli) return window.adminDeleteRegionalTitle(+togli.dataset.togli);
     if (window.ICSN.clic(ev, radice)) return;
+    // tutta la riga di una gara si apre, non solo il suo nome
+    const riga = !q('a,button,select,input') && q('table.tutti tbody tr, ul li');
+    const gara = riga && riga.querySelector('a[href*="/gara/"]');
+    if (gara) return window.navTo(gara.getAttribute('href').replace(/^#/, ''));
     const s = q('[data-s]'); if (s) { scheda = s.dataset.s; disegna(); return completa(giro); }
     const d = q('[data-d]'); if (d) { if (d.dataset.d !== disc) { disc = d.dataset.d; cat = ''; scelta = 0; carica(); } return; }
     const c = q('[data-cat]'); if (c) { if (c.dataset.cat !== cat) { cat = c.dataset.cat; carica(); } return; }
@@ -591,6 +598,11 @@
     delete cache['ovt|' + chi];
     const V = vista;
     Promise.resolve(getEntityOverrides('team', chi)).then(o => { if (V === vista) { V.ov = o || {}; disegna(); } }).catch(() => {});
+  });
+  let rilettura = 0;
+  addEventListener('ics:modificato', () => {
+    clearTimeout(rilettura);
+    rilettura = setTimeout(() => { if (!ospite || !vista) return; for (const k in cache) delete cache[k]; carica(); }, 2500);
   });
   function controlla() {
     const aperta = squadraAperta();
