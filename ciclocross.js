@@ -40,14 +40,23 @@
   let cxRank = { ath: {}, team: {} };   // classifiche ciclocross per categoria           // team_id con risultati ciclocross
 
   async function getJson(url) { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
+  // dal server, una volta sola per tutte le stagioni e in parallelo ai file: nomi alternativi delle squadre (decisi dall'admin)
+  // e ordini d'arrivo inseriti a mano. Se il server tarda (Render appena ripartito) si prosegue senza, al massimo dopo 2,5 s
+  let _extra = null;
+  function extra() {
+    const api = typeof API_BASE !== 'undefined' ? API_BASE : '/api', entro = (p, vuoto) => Promise.race([p, new Promise(r => setTimeout(() => r(vuoto), 2500))]).catch(() => vuoto);
+    return _extra || (_extra = Promise.all([entro(getJson(`${api}/data/team-aliases`), {}), entro(getJson(`${api}/data/manual-results-cx`), [])]));
+  }
   async function loadSeason(key) {
     if (cxStore[key]) return cxStore[key];
-    const [cal, res] = await Promise.all([getJson(`/data/ciclocross/${key}/calendar.json`), getJson(`/data/ciclocross/${key}/results.json`)]);
-    // nomi alternativi delle squadre decisi dall'admin (se il server non risponde si prosegue senza)
-    const aliases = await Promise.race([getJson(`${typeof API_BASE !== 'undefined' ? API_BASE : '/api'}/data/team-aliases`), new Promise(r => setTimeout(() => r({}), 4000))]).catch(() => ({}));
+    if (cxAttese[key]) return cxAttese[key];
+    return (cxAttese[key] = caricaStagione(key).finally(() => { delete cxAttese[key]; }));
+  }
+  const cxAttese = {};   // stagioni in arrivo: chi le chiede nel frattempo aspetta la stessa richiesta
+  async function caricaStagione(key) {
+    const [cal, res, [aliases, manuali]] = await Promise.all([getJson(`/data/ciclocross/${key}/calendar.json`), getJson(`/data/ciclocross/${key}/results.json`), extra()]);
     // ordini d'arrivo inseriti a mano (da foto, PDF o a mano) per le gare di questa stagione; se la FCI ha gia
     // pubblicato quella gara e categoria vale la FCI. gara_id della riga = <nome gara>_<data>_<categoria>
-    const manuali = await Promise.race([getJson(`${typeof API_BASE !== 'undefined' ? API_BASE : '/api'}/data/manual-results-cx`), new Promise(r => setTimeout(() => r([]), 4000))]).catch(() => []);
     if (Array.isArray(manuali) && manuali.length) {
       const perCalId = new Map(cal.map(g => [`${slug(g.nome)}_${g.data}`, g]));
       const esistenti = new Set(res.map(r => `${r.gara}|${r.cat}`));
@@ -334,7 +343,8 @@
     if (m === 'ciclocross') {
       try { await loadRaw(); } catch (e) { console.warn('[ciclocross] dati non disponibili', e); return; }
       if (mode !== 'ciclocross') live = globalData;
-      try { await Promise.race([storia(), new Promise(r => setTimeout(r, 8000))]); } catch (e) { console.warn('[ciclocross] storico non disponibile', e); }
+      // la stagione in corso si vede subito; le stagioni passate (albo, confronti, anni) si preparano dopo, senza bloccare
+      if (!_storia) (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => storia().then(() => { if (mode === 'ciclocross' && !document.querySelector('input:focus, select:focus, textarea:focus')) { syncGlobals(); route(); } }).catch(e => console.warn('[ciclocross] storico non disponibile', e)), { timeout: 1500 });
       globalData = build(live);
     } else {
       if (live) globalData = live;
@@ -512,7 +522,13 @@
   // in modalità strada serve conoscere chi ha risultati ciclocross (un solo calcolo)
   async function ensureIds() {
     if (cxAth) return true;
-    try { await loadRaw(); cxGd = build(globalData); syncGlobals(); cxEver = new Set((await people()).map(p => p.id)); document.dispatchEvent(new CustomEvent('ics-cx-ready')); return true; } catch (e) { return false; }
+    try {
+      await loadRaw(); cxGd = build(globalData); syncGlobals(); cxEver = new Set((await people()).map(p => p.id)); document.dispatchEvent(new CustomEvent('ics-cx-ready'));
+      // anche le stagioni passate, cosi il primo passaggio a Ciclocross non le aspetta (solo download, il calcolo si fa dopo)
+      const dopo = window.requestIdleCallback || (f => setTimeout(f, 300));
+      dopo(() => seasons().forEach(k => loadSeason(k).catch(() => {})));
+      return true;
+    } catch (e) { return false; }
   }
 
   // Link diretto (condiviso, cercato, dagli elenchi iscritti) a una gara, atleta o team che esiste SOLO nel ciclocross:
@@ -579,7 +595,7 @@
       return (await storia()).map(s => ({ year: s.label, isCur: !!(cxIdx && s.key === cxIdx.current), podium: ((isTeam ? s.rank.team : s.rank.ath)[code] || []).slice(0, 3).map(x => ({ ...x })) })).filter(r => r.podium.length);
     });
     // le funzioni "per stagione" dell'app (albo d'oro della gara, confronto con l'anno prima) leggono le stagioni del ciclocross
-    sw('_availableSeasonYears', (o) => function () { return isCxGd() && _storia ? _storia.map(s => s.label) : o.apply(this, arguments); });
+    sw('_availableSeasonYears', (o) => function () { return isCxGd() ? (_storia ? _storia.map(s => s.label) : (cxData ? [label(cxData.key)] : [])) : o.apply(this, arguments); });
     sw('loadSeasonResults', (o) => async function (y) { if (!isCxGd()) return o.apply(this, arguments); await storia(); const s = stagioneDi(y); return s ? s.gd.resultsRaw : []; });
     sw('loadSeasonAthletes', (o) => async function (y) { if (!isCxGd()) return o.apply(this, arguments); await storia(); const s = stagioneDi(y); return s ? s.gd.athletes : {}; });
     sw('loadSeasonTeams', (o) => async function (y) { if (!isCxGd()) return o.apply(this, arguments); await storia(); const s = stagioneDi(y); return s ? s.gd.teams : {}; });
