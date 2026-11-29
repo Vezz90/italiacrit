@@ -268,7 +268,7 @@
         moltiplicatore: mult, campionato_regionale: isCR, campionato_italiano: isCI,
         regione: String(g.regione || '').toUpperCase(), posizione: pos, cognome, nome, atleta_id: r.atleta_id,
         team: tm.nome, team_id: tm.id, tempo: '', km: '', media: '', punti_base: pb, punti_effettivi: pb * mult, _scrape_seq: ++seq };
-      if (r.staffetta) { row.staffetta = true; row.gruppo = r.gruppo || ''; }
+      if (r.staffetta) { row.staffetta = true; row.relay = 'REL_' + r.gara; row.gruppo = r.gruppo || ''; }
       resultsRaw.push(row);
 
       const a = athletes[r.atleta_id] ||= { id: r.atleta_id, nome, cognome, team_attuale: tm.nome, team_id: tm.id, categoria: code, genere: gen, punti_totali: 0, risultati: [], _last: '' };
