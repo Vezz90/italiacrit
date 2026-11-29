@@ -250,8 +250,11 @@
     if (q) { if (q[1] === '0') localStorage.setItem('ics-vecchia', '1'); else localStorage.removeItem('ics-vecchia'); }
     vecchia = localStorage.getItem('ics-vecchia') === '1';
   } catch (e) { /* senza memoria del browser resta accesa la nuova */ }
+  var inAdmin = function () { return /^\/admin(\/|$)/.test(location.pathname) || /^#\/admin(\/|$)/.test(location.hash); };
+  // dal pannello admin (grafica di sempre) si torna al sito con la grafica nuova: uscendo da /admin la pagina si ricarica
+  if (!vecchia && inAdmin()) { var esci = setInterval(function () { if (!inAdmin()) { clearInterval(esci); location.reload(); } }, 200); }
   try {
-    if (!vecchia && !/^\/admin(\/|$)/.test(location.pathname)) { window.ICS_NUOVO_V = 4; L = L.concat(N);
+    if (!vecchia && !inAdmin()) { window.ICS_NUOVO_V = 4; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       var h = document.documentElement, st = document.createElement('style'); st.textContent = 'html.n-cambio #app main,html.n-cambio #navbar{visibility:hidden!important}';
       document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }
