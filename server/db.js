@@ -397,6 +397,9 @@ async function migrate() {
     // per tutti), ma un admin può forzarli (es. prima gara mai inserita per quella corsa)
     `ALTER TABLE manual_results ADD COLUMN IF NOT EXISTS km TEXT DEFAULT ''`,
     `ALTER TABLE manual_results ADD COLUMN IF NOT EXISTS media TEXT DEFAULT ''`,
+    // 29/11/2026: ordini d'arrivo di ciclocross inseriti a mano. Restano separati dalla strada:
+    // getAllManualResults legge solo la strada, getCxManualResults solo il ciclocross
+    `ALTER TABLE manual_results ADD COLUMN IF NOT EXISTS disciplina TEXT DEFAULT 'strada'`,
     // Gare a squadre (es. cronometro a squadre): la FCI pubblica UNA sola riga
     // per team, che lo scraper interpreta come un finto "atleta" (il nome
     // squadra spezzato in cognome/nome). Prima questo vincolo permetteva un
@@ -932,32 +935,38 @@ const queries = {
   upsertManualResult: ({ gara_id, posizione, cognome, nome, atleta_id, team, team_id, tempo,
                           nome_gara, data, categoria, genere, tipo, moltiplicatore,
                           campionato_regionale, campionato_italiano, regione, km, media,
-                          punti_base, punti_effettivi, edited_by }) =>
+                          punti_base, punti_effettivi, edited_by, disciplina }) =>
     one(
       `INSERT INTO manual_results
          (gara_id, posizione, cognome, nome, atleta_id, team, team_id, tempo,
           nome_gara, data, categoria, genere, tipo, moltiplicatore,
           campionato_regionale, campionato_italiano, regione, km, media,
-          punti_base, punti_effettivi, edited_by, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,NOW())
+          punti_base, punti_effettivi, edited_by, disciplina, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,NOW())
        ON CONFLICT (gara_id, posizione, atleta_id) DO UPDATE SET
          cognome = $3, nome = $4, atleta_id = $5, team = $6, team_id = $7, tempo = $8,
          nome_gara = $9, data = $10, categoria = $11, genere = $12, tipo = $13,
          moltiplicatore = $14, campionato_regionale = $15, campionato_italiano = $16,
          regione = $17, km = $18, media = $19, punti_base = $20, punti_effettivi = $21,
-         edited_by = $22, updated_at = NOW()
+         edited_by = $22, disciplina = $23, updated_at = NOW()
        RETURNING *`,
       [gara_id, posizione, cognome, nome, atleta_id, team, team_id, tempo,
        nome_gara, data, categoria, genere, tipo, moltiplicatore,
        campionato_regionale, campionato_italiano, regione, km, media,
-       punti_base, punti_effettivi, edited_by]
+       punti_base, punti_effettivi, edited_by, disciplina === 'ciclocross' ? 'ciclocross' : 'strada']
     ),
 
   getManualResults: (gara_id) =>
     all(`SELECT * FROM manual_results WHERE gara_id = $1 ORDER BY posizione`, [gara_id]),
 
+  // solo strada; se la colonna disciplina mancasse (migrazione non riuscita) si legge come prima, tutto strada
   getAllManualResults: () =>
-    all(`SELECT * FROM manual_results ORDER BY gara_id, posizione`),
+    all(`SELECT * FROM manual_results WHERE COALESCE(disciplina, 'strada') <> 'ciclocross' ORDER BY gara_id, posizione`)
+      .catch(e => { if (/disciplina/.test(e.message || '')) return all(`SELECT * FROM manual_results ORDER BY gara_id, posizione`); throw e; }),
+
+  // solo i campi che servono per unire le righe ai dati del ciclocross (la rotta e pubblica)
+  getCxManualResults: () =>
+    all(`SELECT id, gara_id, posizione, cognome, nome, atleta_id, team, updated_at FROM manual_results WHERE disciplina = 'ciclocross' ORDER BY gara_id, posizione`),
 
   deleteManualResult: (id) =>
     run(`DELETE FROM manual_results WHERE id = $1`, [id]),

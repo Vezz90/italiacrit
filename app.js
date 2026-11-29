@@ -24011,14 +24011,21 @@ function _mrDeriveMeta(garaId, sampleRow) {
   // getRankingFileCode). A differenza di esordientiAmbiguous (categoria
   // INDOVINATA ma incerta tra due opzioni), qui non è stata indovinata
   // affatto: nessuna delle 5 categorie è nota.
-  const categoriaUnresolved = !m && !categoria;
+  // Esordienti senza anno certo (id senza suffisso): l'anno non si indovina, si sceglie nel selettore
+  const _esIncerto = !m && /^ES[12]_/.test(categoria);
+  const categoriaUnresolved = (!m && !categoria) || _esIncerto;
   return {
     nome_gara: sampleRow?.nome_gara || calEntry?.nome || '',
     data: sampleRow?.data || calEntry?.data || '',
-    categoria,
-    genere,
-    esordientiAmbiguous,
+    categoria: _esIncerto ? '' : categoria,
+    genere: genere || (categoria ? categoria.slice(-1) : 'M'),
+    // 29/11/2026: categoria e sesso sempre liberi (strada e ciclocross) quando l'id non li dice gia: si sceglie tra tutte,
+    // con quella dedotta dal calendario gia selezionata. esordientiAmbiguous/categoriaUnresolved restano per chi li legge.
+    esordientiAmbiguous: false,
     categoriaUnresolved,
+    sceltaLibera: !m,
+    // gara di ciclocross: la riga va nel ciclocross, mai tra i risultati su strada
+    disciplina: (globalData?.meta?.disciplina === 'ciclocross' || document.body.classList.contains('disc-cx')) ? 'ciclocross' : 'strada',
     tipo: sampleRow?.tipo || calEntry?.tipo || 'regionale',
     moltiplicatore: sampleRow?.moltiplicatore || calEntry?.moltiplicatore || 1,
     campionato_regionale: sampleRow?.campionato_regionale ?? calEntry?.campionato_regionale ?? false,
@@ -24090,30 +24097,42 @@ window._mrSetEsordientiAnno = (categoria, idPrefix) => {
 // mai chiesto qui, per non aggiungere un secondo picker.
 const _MR_CAT_OPTIONS = [['ES1','Esordienti 1° Anno'],['ES2','Esordienti 2° Anno'],['AL','Allievi'],['JUN','Juniores'],['ELI','Elite/Under 23']];
 function _mrCategoriaPicker(idPrefix) {
+  return `<div id="${idPrefix}-box">${_mrCategoriaPickerInner(idPrefix)}</div>`;
+}
+function _mrCategoriaPickerInner(idPrefix) {
   const cur = window._mrMeta?.categoria || '';
-  const g = window._mrMeta?.genere || 'M';
-  const btn = (code, label) => `<button type="button" id="${idPrefix}-cat-${code}" onclick="window._mrSetCategoria('${escJs(code)}_${escJs(g)}','${escJs(idPrefix)}')" style="padding:8px 10px;border-radius:var(--r-sm);font-size:0.8rem;font-weight:700;cursor:pointer;border:1px solid ${cur === code + '_' + g ? 'var(--accent)' : 'var(--border-subtle)'};background:${cur === code + '_' + g ? 'var(--accent)' : 'var(--bg-primary)'};color:${cur === code + '_' + g ? '#fff' : 'var(--text-primary)'}">${label}</button>`;
+  const g = window._mrMeta?.genere || (cur ? cur.slice(-1) : 'M');
+  const stile = on => `padding:8px 10px;border-radius:var(--r-sm);font-size:0.8rem;font-weight:700;cursor:pointer;border:1px solid ${on ? 'var(--accent)' : 'var(--border-subtle)'};background:${on ? 'var(--accent)' : 'var(--bg-primary)'};color:${on ? '#fff' : 'var(--text-primary)'}`;
+  const btn = (code, label) => `<button type="button" id="${idPrefix}-cat-${code}" onclick="window._mrSetCategoria('${escJs(code)}_${escJs(g)}','${escJs(idPrefix)}')" style="${stile(cur === code + '_' + g)}">${label}</button>`;
+  const sesso = (v, label) => `<button type="button" onclick="window._mrSetGenere('${v}','${escJs(idPrefix)}')" style="${stile(g === v)}">${label}</button>`;
+  const cx = window._mrMeta?.disciplina === 'ciclocross';
   return `
     <div style="margin-bottom:12px;padding:10px;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.3);border-radius:var(--r-sm)">
-      <label style="display:block;font-size:0.8rem;font-weight:700;color:var(--text-primary);margin-bottom:6px">Questa gara ha più categorie (es. "Open"): a quale appartiene questo ordine d'arrivo? <span style="color:var(--red-hot)">*</span></label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">${_MR_CAT_OPTIONS.map(([c,l]) => btn(c,l)).join('')}</div>
+      <label style="display:block;font-size:0.8rem;font-weight:700;color:var(--text-primary);margin-bottom:6px">Categoria di questo ordine d'arrivo${cx ? ' (ciclocross)' : ''} <span style="color:var(--red-hot)">*</span></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${sesso('M', 'Uomini')}${sesso('F', 'Donne')}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${_MR_CAT_OPTIONS.map(([c, l]) => btn(c, g === 'F' && c === 'AL' ? 'Allieve' : l)).join('')}</div>
+      <div style="font-size:0.74rem;color:var(--text-muted);margin-top:6px">Ogni categoria diventa la sua pagina della gara.</div>
     </div>`;
 }
+window._mrSetGenere = (g, idPrefix) => {
+  if (!window._mrMeta) return;
+  window._mrMeta.genere = g;
+  const base = (window._mrMeta.categoria || '').replace(/_[MF]$/, '');
+  if (base) window._mrSetCategoria(`${base}_${g}`, idPrefix);
+  else { const box = document.getElementById(`${idPrefix}-box`); if (box) box.innerHTML = _mrCategoriaPickerInner(idPrefix); }
+};
 window._mrSetCategoria = (categoria, idPrefix) => {
   if (!window._mrMeta) return;
   window._mrMeta.categoria = categoria;
-  const on = 'border:1px solid var(--accent);background:var(--accent);color:#fff';
-  const off = 'border:1px solid var(--border-subtle);background:var(--bg-primary);color:var(--text-primary)';
-  _MR_CAT_OPTIONS.forEach(([code]) => {
-    const b = document.getElementById(`${idPrefix}-cat-${code}`);
-    if (b) b.style.cssText = `padding:8px 10px;border-radius:var(--r-sm);font-size:0.8rem;font-weight:700;cursor:pointer;${categoria.startsWith(code) ? on : off}`;
-  });
+  window._mrMeta.genere = categoria.slice(-1);
+  const box = document.getElementById(`${idPrefix}-box`);
+  if (box) box.innerHTML = _mrCategoriaPickerInner(idPrefix);
   const catLabelEl = document.getElementById('mr-bulk-cat-label');
   if (catLabelEl) catLabelEl.textContent = catLabel(categoria) || categoria;
   // Stessa logica di window._mrSetEsordientiAnno: un match OCR già trovato
   // nella categoria sbagliata (o mai trovato) va ripetuto ora che si sa la
   // categoria vera.
-  if (idPrefix === 'mr-bulk-cat' && Array.isArray(window._mrBulkRows)) {
+  if ((idPrefix === 'mr-bulk-cat' || idPrefix === 'mr-bulk-anno') && Array.isArray(window._mrBulkRows) && document.getElementById('mr-bulk-submit')) {
     window._mrBulkRows = window._mrBulkRows.map(r => {
       const raw = r._ocrRaw || (r._ocrCognome ? `${r._ocrCognome} ${r._ocrNome || ''}`.trim() : '');
       const rawTeam = r._ocrTeam || (r._autoMatched ? r.team : '') || '';
@@ -24146,6 +24165,8 @@ function _mrEffectiveGaraId(baseId) {
 
 // Inserisce/aggiorna la riga in globalData.resultsRaw senza dover ricaricare tutto
 function _mrPatchLocal(row) {
+  // la riga salvata va solo nei dati della sua disciplina: se nel frattempo si guarda l'altra, comparira al prossimo caricamento
+  if (row && row.disciplina && (row.disciplina === 'ciclocross') !== (globalData?.meta?.disciplina === 'ciclocross')) return;
   if (!globalData) return;
   globalData.resultsRaw = (globalData.resultsRaw || []).filter(r => !(r.gara_id === row.gara_id && r.posizione === row.posizione));
   const newRow = {
@@ -24215,7 +24236,7 @@ window.openManualResultForm = (garaId, posizione, forceAdd) => {
       </div>
       <p style="font-size:0.78rem;color:var(--text-muted);margin:0 0 14px">${existing ? 'Correggi i dati di questa posizione.' : (forceAdd ? 'Aggiungi un altro corridore alla stessa posizione — utile per le gare a squadre (es. cronometro a squadre), dove più atleti condividono lo stesso risultato del team.' : 'Utile se hai i risultati prima dello scraper, o per aggiungere un corridore mancante.')}</p>
       ${window._mrMeta?.esordientiAmbiguous ? _mrEsordientiAnnoPicker('mr-anno') : ''}
-      ${window._mrMeta?.categoriaUnresolved ? _mrCategoriaPicker('mr-anno-cat') : ''}
+      ${window._mrMeta?.categoriaUnresolved || window._mrMeta?.sceltaLibera ? _mrCategoriaPicker('mr-anno-cat') : ''}
       ${addedList}
       <label style="display:block;font-size:0.8rem;color:var(--text-secondary);margin-bottom:4px">Posizione <span style="color:var(--red-hot)">*</span></label>
       <input type="number" id="mr-pos" min="1" value="${existing ? existing.posizione : (posizione || '')}" style="${inpStyle}"/>
@@ -24457,11 +24478,13 @@ window.openManualResultBulkForm = (garaId, prefilledRows, catHint) => {
   // categoria dalla voce Juniores anche aprendolo dalla pagina Allievi, e il
   // risultato finiva in una gara Juniores creata dal nulla.
   window._mrBulkCatHint = catHint || '';
+  if (window._mrPdfSoloSesso) Object.assign(window._mrMeta, { genere: window._mrPdfSoloSesso, categoria: '', categoriaUnresolved: true, sceltaLibera: true });
   if (catHint && /^(ELI|JUN|AL|ES1|ES2)_[MF]$/.test(catHint) && !/_(ELI|JUN|AL|ES1|ES2)_[MF]$/.test(garaId)) {
     window._mrMeta.categoria = catHint;
     window._mrMeta.genere = catHint.slice(-1);
     window._mrMeta.esordientiAmbiguous = false;
     window._mrMeta.categoriaUnresolved = false;
+    window._mrMeta.sceltaLibera = !!window._mrDaPdf;   // da PDF la categoria letta si puo ancora correggere
   }
   window._mrBulkGaraId = garaId;
   window._mrBulkFromOcr = !!(prefilledRows && prefilledRows.length);
@@ -24507,8 +24530,8 @@ window.openManualResultBulkForm = (garaId, prefilledRows, catHint) => {
       </div>
       <p style="font-size:0.76rem;color:var(--text-muted);margin:0 0 12px">Il campo corridore cerca solo tra gli atleti di questa categoria/genere. Lascia vuote le righe che non ti servono.${prefilledRows && prefilledRows.length ? ' <strong style="color:var(--accent)">Righe estratte dalla foto — controlla nomi e team prima di salvare, l\'OCR può sbagliare su scritte poco chiare o tagliate.</strong>' : ''}</p>
       ${window._mrMeta?.esordientiAmbiguous ? _mrEsordientiAnnoPicker('mr-bulk-anno') : ''}
-      ${window._mrMeta?.categoriaUnresolved ? _mrCategoriaPicker('mr-bulk-cat') : ''}
-      ${!prefilledRows ? `<button onclick="document.getElementById('modal-overlay').remove();window.openOcrArrivoUpload('${escJs(garaId)}','${escJs(window._mrBulkCatHint || '')}')" style="margin-bottom:10px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📷 Compila da foto dell'ordine d'arrivo</button>` : ''}
+      ${window._mrMeta?.categoriaUnresolved || window._mrMeta?.sceltaLibera ? _mrCategoriaPicker('mr-bulk-cat') : ''}
+      ${!prefilledRows ? `<button onclick="document.getElementById('modal-overlay').remove();window.openOcrArrivoUpload('${escJs(garaId)}','${escJs(window._mrBulkCatHint || '')}')" style="margin-bottom:10px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📷 Compila da foto dell'ordine d'arrivo</button><button onclick="document.getElementById('modal-overlay').remove();window.openPdfArrivoUpload('${escJs(garaId)}')" style="margin:0 0 10px 6px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📄 Compila da PDF</button>` : ''}
       <div id="mr-bulk-rows"></div>
       <button onclick="window._mrBulkAddRow()" style="margin:8px 0 4px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">+ Aggiungi riga</button>
       <div id="mr-bulk-err" style="color:#EF4444;font-size:0.8rem;margin:8px 0;display:none"></div>
@@ -24788,6 +24811,60 @@ window.openOcrArrivoUpload = (garaId, catHint) => {
   input.click();
 };
 
+// Ordine d'arrivo da PDF (29/11/2026): il server legge il documento e restituisce le classifiche divise per categoria,
+// gia senza le categorie amatoriali; qui si sceglie una categoria alla volta, si controlla nel solito modulo e si salva.
+window.openPdfArrivoUpload = (garaId) => {
+  if (!authUser()) { showToast('Accedi per inserire un risultato da PDF', 'info'); return; }
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'application/pdf,.pdf';
+  input.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+  document.body.appendChild(input);
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    input.remove();
+    if (!file) return;
+    if (file.size > 7 * 1024 * 1024) { showToast('Il PDF è troppo grande (massimo 7 MB)', 'error'); return; }
+    showToast('📄 Leggo il PDF… può volerci fino a un minuto', 'info');
+    try {
+      const base64 = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => ko(new Error('PDF non leggibile')); fr.readAsDataURL(file); });
+      const r = await apiCall(`/gara/${encodeURIComponent(garaId)}/ocr-arrivo`, { method: 'POST', body: { image: base64, media_type: 'application/pdf' } });
+      const categorie = r?.categorie || [], scartate = r?.scartate || [];
+      if (!categorie.length) { showToast('Nel PDF non ho trovato classifiche di categorie agonistiche' + (scartate.length ? ` (scartate: ${scartate.join(', ')})` : ''), 'error'); return; }
+      window._mrPdf = { garaId: String(garaId).replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, ''), categorie, scartate, fatte: new Set(), corrente: -1 };   // sempre dalla gara intera: la categoria la da il PDF
+      window._mrPdfScegli();
+    } catch (e) { showToast('Errore lettura PDF: ' + e.message, 'error'); }
+  };
+  input.click();
+};
+window._mrPdfScegli = () => {
+  const P = window._mrPdf;
+  if (!P) return;
+  document.getElementById('modal-overlay')?.remove();
+  const etichetta = c => (/^(ELI|JUN|AL|ES1|ES2)_[MF]$/.test(c.codice) ? catLabel(c.codice) : 'Esordienti (anno da scegliere)' + (c.codice.endsWith('_F') ? ' donne' : ''));
+  const righe = P.categorie.map((c, i) => `<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-subtle)">
+      <div style="flex:1;min-width:0"><b>${esc(etichetta(c))}</b><div style="font-size:.78rem;color:var(--text-muted)">«${esc(c.nome)}» · ${c.righe.length} corridori</div></div>
+      ${P.fatte.has(i) ? '<span style="color:#16a34a;font-weight:700">✓ salvata</span>' : `<button class="admin-edit-btn" onclick="window._mrPdfApri(${i})">Controlla e salva</button>`}</div>`).join('');
+  const ov = document.createElement('div');
+  ov.id = 'modal-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  ov.innerHTML = `<div style="background:var(--bg-card);border-radius:var(--r-lg);padding:20px;width:100%;max-width:560px;max-height:88vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.2);color:var(--text-primary)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">📄 Classifiche trovate nel PDF</h3><button onclick="document.getElementById('modal-overlay').remove();window._mrPdf=null" style="background:none;border:0;font-size:1.3rem;cursor:pointer">✕</button></div>
+    <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 6px">Ogni categoria diventa la sua pagina della gara. Controlla i nomi prima di salvare.</p>
+    ${righe}
+    ${P.scartate.length ? `<p style="font-size:.78rem;color:var(--text-muted);margin:10px 0 0">Scartate (amatoriali o non agonistiche): ${esc(P.scartate.join(', '))}</p>` : ''}</div>`;
+  document.body.appendChild(ov);
+};
+window._mrPdfApri = (i) => {
+  const P = window._mrPdf, c = P && P.categorie[i];
+  if (!c) return;
+  P.corrente = i;
+  document.getElementById('modal-overlay')?.remove();
+  window._mrDaPdf = true;
+  // Esordienti senza anno: il sesso viene dal PDF, l'anno si sceglie (nessuna preselezione)
+  window._mrPdfSoloSesso = /^(ELI|JUN|AL|ES1|ES2)_[MF]$/.test(c.codice) ? '' : c.codice.slice(-1);
+  try { window.openManualResultBulkForm(P.garaId, c.righe, /^(ELI|JUN|AL|ES1|ES2)_[MF]$/.test(c.codice) ? c.codice : ''); }
+  finally { window._mrDaPdf = false; window._mrPdfSoloSesso = ''; }
+};
+
 // Ridimensiona/comprime lato client prima dell'upload — un file diretto da
 // fotocamera può superare 8-10MB, inutile (e lento) mandarlo intero: Claude
 // legge benissimo il testo anche ridotto a 1600px di lato lungo.
@@ -24854,6 +24931,12 @@ window.submitManualResultBulk = async () => {
   }
   document.getElementById('modal-overlay')?.remove();
   showToast(fail ? `✓ ${ok} salvati, ${fail} falliti` : `✓ ${ok} risultati aggiunti`, fail ? 'error' : undefined);
+  if (window._mrPdf && window._mrPdf.corrente > -1 && String(garaId).startsWith(window._mrPdf.garaId)) {   // solo l'invio di quella gara
+    if (ok > 0 && !fail) window._mrPdf.fatte.add(window._mrPdf.corrente);   // con righe non salvate la categoria resta da rifare
+    window._mrPdf.corrente = -1;
+    if (window._mrPdf.fatte.size < window._mrPdf.categorie.length) setTimeout(() => window._mrPdfScegli(), 1800);
+    else window._mrPdf = null;
+  }
   // Una notifica sola per l'intero invio (non una per riga) — l'admin viene
   // avvisato solo se chi ha inserito NON è admin (il server lo verifica di
   // nuovo comunque, questo è solo per non chiamarlo a vuoto). Richiesta
@@ -26129,7 +26212,7 @@ async function renderGara(gara_id) {
           ${authUser()?.role === 'admin' ? `<button id="pcs-import-btn" class="admin-edit-btn" style="background:#7c3aed" onclick="window.adminPcsImport('${escJs(primaryGaraId)}')">⬇ Importa PCS</button>` : ''}
           ${authUser()?.role === 'admin' ? `<button id="pcs-rematch-btn" class="admin-edit-btn" style="background:#059669" onclick="window.adminPcsRematch('${escJs(primaryGaraId)}')">↺ Rimatch Atleti</button>` : ''}
           ${authUser() ? `<button class="admin-edit-btn" style="background:#0891b2" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">➕ Aggiungi risultati</button>` : ''}
-          ${authUser() ? `<button class="admin-edit-btn" style="background:#ea580c" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">📷 Da foto ordine d'arrivo</button>` : ''}
+          ${authUser() ? `<button class="admin-edit-btn" style="background:#ea580c" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">📷 Da foto ordine d'arrivo</button><button class="admin-edit-btn" style="background:#ea580c" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}')">📄 Da PDF ordine d'arrivo</button>` : ''}
         </div>
       </div>
       <div class="card" style="padding:20px 24px;margin-top:16px">
@@ -26969,7 +27052,7 @@ async function renderGara(gara_id) {
       <div class="gr-actions">
         <button class="btn-share" onclick="window.triggerShareGara()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Condividi Risultati</button>
         ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">Aggiungi risultati</button>` : ''}
-        ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">Da foto ordine d'arrivo</button>` : ''}
+        ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">Da foto ordine d'arrivo</button><button class="admin-edit-btn gr-ab" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}')">Da PDF ordine d'arrivo</button>` : ''}
         ${_isAdmin ? `<span class="gr-adm-lbl">Admin</span>` : ''}
         ${adminEditBtn('gara', primaryGaraId)}
         ${_isAdmin && results.length ? `<button class="admin-edit-btn gr-ab gr-fb" onclick="window.adminFbPublish('${escJs(primaryGaraId)}')">Pubblica su Facebook</button>` : ''}

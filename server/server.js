@@ -1228,13 +1228,32 @@ async function _resolveGaraResults(id, cal, resultsRaw, calendar) {
 
 // ── Ciclocross e disciplina parallela (articoli di gara) ─────────
 const cxLib = require('./cx');
-let _cxBuilt = null, _cxSrc = null;
+let _cxBuilt = null, _cxSrc = null, _cxNum = '';
+// ordini d'arrivo di ciclocross inseriti a mano (manual_results con disciplina 'ciclocross'), nel formato di data/ciclocross:
+// gara_id = <nome gara>_<data>_<categoria>; se la FCI ha gia pubblicato quella gara e categoria vale la FCI
+let _cxFirmaManuali = '';
+async function _cxRigheManuali(cal, res) {
+  const manuali = await queries.getCxManualResults().catch(() => []);
+  _cxFirmaManuali = (manuali || []).map(m => `${m.id}:${m.updated_at}`).join('|');
+  if (!manuali || !manuali.length) return res;
+  const perCalId = new Map((cal || []).map(g => [`${cxLib.slug(g.nome)}_${g.data}`, g]));
+  const esistenti = new Set((res || []).map(r => `${r.gara}|${r.cat}`));
+  const extra = [];
+  for (const m of manuali) {
+    const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
+    const g = mm && perCalId.get(mm[1]);
+    if (!g || esistenti.has(`${g.fci_id}|${mm[2]}`)) continue;
+    extra.push({ gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id, nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2], manuale: true });
+  }
+  return extra.length ? [...(res || []), ...extra] : res;
+}
 async function _cxDati() {
   const idx = await readDataJsonFromGH('ciclocross/index.json');
   if (!idx?.current) return null;
-  const [cal, res] = await Promise.all([readDataJsonFromGH(`ciclocross/${idx.current}/calendar.json`), readDataJsonFromGH(`ciclocross/${idx.current}/results.json`)]);
-  if (!cal || !res) return null;
-  if (_cxSrc !== res) { _cxBuilt = { ...cxLib.buildCx(cal, res), stagione: String(idx.current).replace('-', '/') }; _cxSrc = res; }
+  const [cal, res0] = await Promise.all([readDataJsonFromGH(`ciclocross/${idx.current}/calendar.json`), readDataJsonFromGH(`ciclocross/${idx.current}/results.json`)]);
+  if (!cal || !res0) return null;
+  const res = await _cxRigheManuali(cal, res0);
+  if (_cxSrc !== res0 || _cxNum !== _cxFirmaManuali) { _cxBuilt = { ...cxLib.buildCx(cal, res), stagione: String(idx.current).replace('-', '/') }; _cxSrc = res0; _cxNum = _cxFirmaManuali; }
   return _cxBuilt;
 }
 // Calendario e risultati di una gara: su strada; se la strada non la conosce, quelli del ciclocross
@@ -6272,6 +6291,12 @@ app.get('/api/data/atleta-team-overrides', async (req, res) => {
 // così sopravvivono a redeploy e a nuovi passaggi dello scraper FCI, che
 // sovrascrive results_raw.json ma non tocca questa tabella). Il frontend le
 // unisce a resultsRaw al caricamento di globalData.
+// ordini d'arrivo di ciclocross inseriti a mano (li unisce ciclocross.js ai dati del ciclocross)
+app.get('/api/data/manual-results-cx', async (req, res) => {
+  try { res.json(await queries.getCxManualResults()); }
+  catch (e) { console.warn('[manual-results-cx]', e.message); res.status(500).json({ error: 'non disponibile' }); }
+});
+
 app.get('/api/data/manual-results', async (req, res) => {
   try {
     const rows = await queries.getAllManualResults();
@@ -6358,7 +6383,13 @@ async function _submitManualResult(req, res) {
     const garaId = req.params.garaId;
     const { posizione, cognome, nome, team, tempo, km, media,
             nome_gara, data, categoria, genere, tipo, moltiplicatore,
-            campionato_regionale, campionato_italiano, regione, punti_override, atleta_id: atletaIdOverride } = req.body || {};
+            campionato_regionale, campionato_italiano, regione, punti_override, atleta_id: atletaIdOverride, disciplina } = req.body || {};
+    // ciclocross: la riga resta nel ciclocross (punti e classifiche del ciclocross), mai tra i risultati su strada.
+    // Lo decide il server dal calendario del ciclocross, non il modulo: una gara di ciclocross resta tale anche se il body dice altro
+    const calIdGara = String(garaId).replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, '');
+    const cxCal = await _cxDati().then(cx => !!cx?.calendar?.some(g => g.id === calIdGara)).catch(() => false);
+    if (disciplina === 'ciclocross' && !cxCal) return res.status(400).json({ error: 'Questa gara non è nel calendario del ciclocross' });
+    const isCx = cxCal;
     const cognomeU = String(cognome || '').trim().toUpperCase();
     const nomeU    = String(nome || '').trim().toUpperCase();
     const teamU    = String(team || '').trim().toUpperCase();
@@ -6419,7 +6450,7 @@ async function _submitManualResult(req, res) {
     // Km: se non specificato, eredita quello della gara (uguale per tutti)
     const finalKm = km || await _resolveManualKm(garaId);
 
-    if (atletaId && atletaId !== '_') {
+    if (atletaId && atletaId !== '_' && !isCx) {   // nel ciclocross i corridori vengono dai risultati: niente profilo su strada
       // Il profilo pcs_atleta vuole la categoria in formato CODICE (es. "AL_F",
       // "ES1_F"), non l'etichetta leggibile ("Allievi", "Esordienti 1° Anno") che
       // arriva dal form — altrimenti getRankingFileCode non la riconosce e la
@@ -6464,8 +6495,9 @@ async function _submitManualResult(req, res) {
       punti_base: puntiBase,
       punti_effettivi: puntiEffettiviFinal,
       edited_by: req.user.id,
+      disciplina: isCx ? 'ciclocross' : 'strada',
     });
-    if (req.user && req.user.role === 'admin') scheduleSocialQueue();   // pubblicazione automatica dopo 90 s (le altre righe del podio arrivano a ruota)
+    if (req.user && req.user.role === 'admin' && !isCx) scheduleSocialQueue();   // pubblicazione automatica dopo 90 s (le altre righe del podio arrivano a ruota)
     res.json({ ok: true, row });
   } catch (e) { res.status(500).json({ error: e.message }); }
 }
@@ -6506,12 +6538,76 @@ app.post('/api/gara/:garaId/manual-result-notify', requireAuth, async (req, res)
 // qui si legge solo la carta, non si inventa nessuna logica nuova di
 // matching, come chiesto esplicitamente ("fai sempre riferimento al
 // sistema che c'è già").
+// PDF dell'ordine d'arrivo (29/11/2026): puo avere piu categorie, anche amatoriali. Si tengono SOLO le categorie agonistiche
+// del sito (Esordienti, Allievi, Juniores, Elite/Under 23, uomini e donne), ciascuna con la sua classifica; le altre si elencano come scartate.
+const _OCR_CAT_OK = /^(ELI|JUN|AL|ES1|ES2|ES)_[MF]$/;
+const _ocrPdfUsi = new Map();   // utente|giorno -> PDF letti
+async function _ocrArrivoPdf(ai, pdfBase64) {
+  const msg = await ai.messages.create({
+    model: 'claude-sonnet-5',
+    thinking: { type: 'disabled' },   // vedi la rotta qui sotto: l'SDK installato non legge i blocchi "thinking"
+    max_tokens: 16000,
+    messages: [{
+      role: 'user',
+      content: [
+        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdfBase64 } },
+        { type: 'text', text: `Questo PDF contiene l'ordine d'arrivo (classifica) di una gara di ciclismo italiana, su strada o di ciclocross, e puo avere PIU categorie, ognuna con la sua classifica.
+
+Tieni SOLO le categorie agonistiche giovanili ed elite, con questo codice:
+- "ES1" = Esordienti 1° anno, "ES2" = Esordienti 2° anno, "ES" = Esordienti senza anno indicato
+- "AL" = Allievi / Allieve
+- "JUN" = Juniores / Juniores donne
+- "ELI" = Elite, Under 23, U23, Elite/Under 23, Open agonisti (Elite)
+Aggiungi "_M" per uomini e "_F" per donne (es. "AL_F" = Donne Allieve, "ES2_M" = Esordienti 2° anno uomini).
+
+SCARTA SEMPRE (non trascriverle) tutte le categorie amatoriali o non agonistiche: Master (M1, M2 ... M8, MW, W1, W2...), Amatori, Cicloamatori, Elite Sport, Debuttanti, Veterani, Gentlemen, Supergentlemen, Junior Sport, Primavera, Giovanissimi (G1 ... G6), Promozionali, Cicloturisti, e-bike. Se non sei sicuro che una categoria sia agonistica giovanile/elite, SCARTALA.
+Se una classifica mescola categorie diverse (es. "Allievi + Juniores" in un'unica tabella con la categoria scritta su ogni riga), dividila per categoria usando la colonna categoria di ogni riga, e scarta le righe di categorie amatoriali. In questo caso "pos" e la posizione dentro la propria categoria (1, 2, 3... in ordine di arrivo).
+
+Rispondi SOLO con un oggetto JSON, niente altro testo e niente markdown:
+{"categorie":[{"codice":"ES1_M","nome":"come scritto nel PDF","righe":[{"pos":1,"cognome":"ROSSI","nome":"MARIO","team":"NOME SOCIETA","tempo":"00:35:12"}]}],"scartate":["nomi delle categorie scartate, come scritti nel PDF"]}
+
+Regole per le righe: trascrivi esattamente cognome, nome e societa come sono scritti (cognome e nome tutto maiuscolo; se c'e un solo campo "Cognome e Nome" il cognome e di solito la prima parola o le prime parole); "tempo" e il tempo o il distacco se c'e, altrimenti stringa vuota; ignora ritirati, non partiti, squalificati e righe senza posizione. Se il PDF non e un ordine d'arrivo di ciclismo rispondi {"categorie":[],"scartate":[]}.` },
+      ],
+    }],
+  });
+  const text = (msg.content.find(b => b.type === 'text')?.text || '').trim();
+  let out;
+  try { out = JSON.parse(text.replace(/^```json\s*|\s*```$/g, '').trim()); }
+  catch (e) { console.warn('[ocr-arrivo pdf] risposta non leggibile, lunghezza', text.length); throw new Error('Non sono riuscito a leggere il PDF: riprova o inserisci a mano'); }
+  const scartate = Array.isArray(out?.scartate) ? out.scartate.map(x => String(x).trim()).filter(Boolean) : [];
+  const categorie = [];
+  for (const c of (Array.isArray(out?.categorie) ? out.categorie : [])) {
+    const codice = String(c?.codice || '').trim().toUpperCase();
+    if (!_OCR_CAT_OK.test(codice)) { if (c?.nome || codice) scartate.push(String(c.nome || codice)); continue; }   // doppio controllo: solo le categorie del sito
+    const righe = (Array.isArray(c.righe) ? c.righe : []).map(r => ({
+      pos: parseInt(r.pos, 10) || 0,
+      cognome: String(r.cognome || '').trim().toUpperCase(),
+      nome: String(r.nome || '').trim().toUpperCase(),
+      team: String(r.team || '').trim().toUpperCase(),
+      tempo: String(r.tempo || '').trim(),
+    })).filter(r => r.pos > 0 && (r.cognome || r.team)).sort((a, b) => a.pos - b.pos);
+    if (righe.length) categorie.push({ codice, nome: String(c.nome || codice).trim(), righe });
+  }
+  return { ok: true, categorie, scartate };
+}
+
 app.post('/api/gara/:garaId/ocr-arrivo', requireAuth, async (req, res) => {
   try {
     const ai = getAnthropic();
     if (!ai) return res.status(503).json({ error: 'Estrazione automatica non disponibile al momento' });
     const { image, media_type } = req.body || {};
     if (!image) return res.status(400).json({ error: 'immagine mancante' });
+    if (media_type === 'application/pdf') {   // PDF: piu categorie, senza amatori
+      // ogni lettura costa: solo PDF veri, non troppo grandi, e al massimo 30 al giorno per utente
+      if (typeof image !== 'string' || !image.startsWith('JVBER')) return res.status(400).json({ error: 'Il file non è un PDF' });
+      if (image.length > 10 * 1024 * 1024) return res.status(413).json({ error: 'Il PDF è troppo grande (massimo 7 MB)' });
+      const oggi = new Date().toISOString().slice(0, 10), chi = `${req.user.id}|${oggi}`;
+      const usati = _ocrPdfUsi.get(chi) || 0;
+      if (usati >= 30) return res.status(429).json({ error: 'Hai già letto 30 PDF oggi: riprova domani' });
+      _ocrPdfUsi.set(chi, usati + 1);
+      if (_ocrPdfUsi.size > 5000) for (const k of _ocrPdfUsi.keys()) if (!k.endsWith(oggi)) _ocrPdfUsi.delete(k);
+      return res.json(await _ocrArrivoPdf(ai, image));
+    }
     const mediaType = ['image/jpeg', 'image/png', 'image/webp'].includes(media_type) ? media_type : 'image/jpeg';
 
     const msg = await ai.messages.create({

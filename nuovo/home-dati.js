@@ -139,6 +139,9 @@
       etichetta: categoria ? (genere === 'F' ? nomeCat(categoria + '_F') : NOMI[categoria] + (genere === 'tutte' ? '' : '')) : genere === 'F' ? 'Donne' : genere === 'M' ? 'Uomini' : 'Tutte le categorie',
       numeri: { gare: gare.size, atleti: new Set(atleti.filter(a => a.punti > 0).map(a => a.id)).size, squadre: classificaSq.filter(s => s.punti > 0).length, vincitori: vittorie.size, chilometri: km ? Math.round(km) : null },
       atleti: atleti.slice(0, 5), squadre: classificaSq.slice(0, 5), piuVittorie: piuV, piuVittorieSq: piuVSq,
+      // leader di ogni categoria (come i riquadri «Classifica atleti / team» della home di prima): il primo di ciascuna classifica
+      leader: classifiche.map(({ c, l }) => { const x = l[0]; return x && { codice: c, categoria: nomeCat(c), id: x.atleta_id, nome: bello(`${x.cognome || ''} ${x.nome || ''}`.trim()), squadra: bello(x.team_nome || x.team || atletaSq.get(x.atleta_id) || ''), punti: +x.punti || +x.punti_totali || 0 }; }).filter(Boolean),
+      leaderSq: squadre.map(({ c, l }) => { const x = l[0]; return x && { codice: c, categoria: nomeCat(c), id: x.team_id, nome: bello(x.team_nome || x.team || ultimaSq.get(x.team_id) || ''), punti: +x.punti || +x.punti_totali || 0 }; }).filter(Boolean),
       mosseAtleti: mosse('atleta_id'), mosseSquadre: mosse('team_id'), finoAl: ultimo, grandi, evidenza,
       mesi, regioni: [...regioni].sort((a, b) => b[1] - a[1]).map(([r, n]) => [bello(r), n]),
       prossime, video: await videoDi(genere, categoria, righe).catch(() => [])

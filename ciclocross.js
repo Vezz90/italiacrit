@@ -45,6 +45,19 @@
     const [cal, res] = await Promise.all([getJson(`/data/ciclocross/${key}/calendar.json`), getJson(`/data/ciclocross/${key}/results.json`)]);
     // nomi alternativi delle squadre decisi dall'admin (se il server non risponde si prosegue senza)
     const aliases = await Promise.race([getJson(`${typeof API_BASE !== 'undefined' ? API_BASE : '/api'}/data/team-aliases`), new Promise(r => setTimeout(() => r({}), 4000))]).catch(() => ({}));
+    // ordini d'arrivo inseriti a mano (da foto, PDF o a mano) per le gare di questa stagione; se la FCI ha gia
+    // pubblicato quella gara e categoria vale la FCI. gara_id della riga = <nome gara>_<data>_<categoria>
+    const manuali = await Promise.race([getJson(`${typeof API_BASE !== 'undefined' ? API_BASE : '/api'}/data/manual-results-cx`), new Promise(r => setTimeout(() => r([]), 4000))]).catch(() => []);
+    if (Array.isArray(manuali) && manuali.length) {
+      const perCalId = new Map(cal.map(g => [`${slug(g.nome)}_${g.data}`, g]));
+      const esistenti = new Set(res.map(r => `${r.gara}|${r.cat}`));
+      for (const m of manuali) {
+        const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
+        const g = mm && perCalId.get(mm[1]);
+        if (!g || esistenti.has(`${g.fci_id}|${mm[2]}`)) continue;
+        res.push({ gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id, nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2], manuale: true, _manualId: m.id });
+      }
+    }
     return (cxStore[key] = { key, cal, res, aliases });
   }
   async function loadRaw() {

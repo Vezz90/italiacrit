@@ -241,9 +241,9 @@
 /* Caricatore degli script dell'app. Dal dominio (Cloudflare, nodo di Zurigo) i file pesanti arrivano a ~150 KB/s, da Render a ~600 KB/s.
    Se Render risponde e serve le stesse versioni di questa pagina, gli script si prendono da li; altrimenti (o al primo errore) dal dominio. */
 (function () {
-  var L = ['app.js?v=1145', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=33', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1146', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=34', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (nel pannello /admin solo la testata). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
-  var N = ['nuovo/traduci.js?v=7', 'nuovo/cornice.js?v=7', 'nuovo/finestre.js?v=7', 'nuovo/squadra-pagina.js?v=7', 'nuovo/calendario-pagina.js?v=7', 'nuovo/gara-pagina.js?v=7', 'nuovo/risultati-pagina.js?v=7', 'nuovo/classifica-vista.js?v=7', 'nuovo/pagine.js?v=7', 'nuovo/altre.js?v=7', 'nuovo/atleta-dati.js?v=7', 'nuovo/atleta-vista.js?v=7', 'nuovo/atleta-pagina.js?v=7', 'nuovo/home-dati.js?v=7', 'nuovo/home-pagina.js?v=7'];
+  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=8', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=8', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=8', 'nuovo/classifica-vista.js?v=8', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=8', 'nuovo/atleta-vista.js?v=8', 'nuovo/atleta-pagina.js?v=8', 'nuovo/home-dati.js?v=8', 'nuovo/home-pagina.js?v=8'];
   var vecchia = false;
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
@@ -252,7 +252,7 @@
   } catch (e) { /* senza memoria del browser resta accesa la nuova */ }
   try {
     // anche nel pannello admin: il contenuto resta quello di sempre, la testata e quella nuova (cornice.js)
-    if (!vecchia) { window.ICS_NUOVO_V = 7; L = L.concat(N);
+    if (!vecchia) { window.ICS_NUOVO_V = 8; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       var h = document.documentElement, st = document.createElement('style'); st.textContent = 'html.n-cambio #app main,html.n-cambio #navbar{visibility:hidden!important}';
       document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }
