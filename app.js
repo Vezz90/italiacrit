@@ -4867,7 +4867,7 @@ function _resolveVirtualHash() {
   if (window.location.hash) return window.location.hash;
   const p = window.location.pathname;
   // gare dell'archivio con nome leggibile (/gara/memorial-...-33472): internamente restano CIC_<id>
-  const sg = p.match(/^\/gara\/([a-z0-9][a-z0-9-]*-(\d{3,}))\/?$/);
+  const sg = p.match(/^\/gara\/([a-z0-9][a-z0-9-]*-(\d+))\/?$/);
   if (sg) return '#/gara/CIC_' + sg[2];
   if (p && p !== '/' && p !== '/index.html') return '#' + p;
   return '#/';

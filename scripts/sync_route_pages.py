@@ -8,7 +8,11 @@ titolo, descrizione e canonical propri: GitHub Pages la serve con status 200 su 
 DA RILANCIARE ogni volta che index.html cambia (versioni ?v=NNN): lo fa anche l'hook pre-commit
 (.git/hooks/pre-commit) quando index.html e' tra i file in commit.
 """
-import os, re, sys, html
+import html
+import json
+import os
+import re
+from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://italiacyclingstats.com'
@@ -33,6 +37,53 @@ def sub(pattern, repl, text, flags=0):
     return new
 
 
+def read_data(*parts):
+    with open(os.path.join(ROOT, 'data', *parts), encoding='utf-8') as source:
+        return json.load(source)
+
+
+def initial_content(page, heading, body):
+    summary = (
+        '\n  <section id="static-page-summary" aria-labelledby="static-page-heading"'
+        ' style="max-width:72rem;margin:0 auto;padding:1rem">\n'
+        f'    <h1 id="static-page-heading">{html.escape(heading)}</h1>\n'
+        f'{body}\n'
+        '  </section>'
+    )
+    page = sub(r'<div id="app">', '<div id="app">' + summary, page)
+    return sub(r'id="initial-loader"', 'id="initial-loader" style="display:none"', page)
+
+
+def athlete_directory(page):
+    athletes = read_data('athletes.json')
+    aliases = read_data('atleti_alias.json')
+    profiles = sorted(
+        (a['cognome'], a['nome'], athlete_id)
+        for athlete_id, a in athletes.items()
+        if athlete_id not in aliases and a.get('cognome') and a.get('nome') and a.get('risultati')
+    )
+    items = '\n'.join(
+        f'      <li><a href="/atleta/{quote(athlete_id, safe="")}">'
+        f'{html.escape(f"{name} {surname}".title())}</a></li>'
+        for surname, name, athlete_id in profiles[:12]
+    )
+    return initial_content(page, 'Atleti del ciclismo agonistico italiano',
+                           f'    <ul style="padding-inline-start:2rem">\n{items}\n    </ul>')
+
+
+def regional_summary(page, name, stats):
+    period = f"{stats['from']}–{stats['to']}"
+    counts = stats['counts']
+    items = '\n'.join(
+        f'      <li>{counts[key]:,} {label}</li>'.replace(',', '.')
+        for key, label in [('races', 'gare disputate'), ('athletes', 'atleti'), ('teams', 'squadre')]
+        if key in counts
+    )
+    return initial_content(page, f'Statistiche del ciclismo in {name}',
+                           f'    <p>Archivio {period}</p>\n'
+                           f'    <ul style="padding-inline-start:2rem">\n{items}\n    </ul>')
+
+
 def main():
     src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8', newline='').read()
     nl = '\r\n' if '\r\n' in src else '\n'
@@ -49,6 +100,8 @@ def main():
         out = sub(r'<meta property="og:description" content=".*?" />', f'<meta property="og:description" content="{d}" />', out)
         out = sub(r'<meta name="twitter:title" content=".*?" />', f'<meta name="twitter:title" content="{t}" />', out)
         out = sub(r'<meta name="twitter:description" content=".*?" />', f'<meta name="twitter:description" content="{d}" />', out)
+        if slug == 'atleti':
+            out = athlete_directory(out)
         out = out.replace('\n', nl)
         path = os.path.join(ROOT, slug + '.html')
         old = open(path, encoding='utf-8', newline='').read() if os.path.exists(path) else None
@@ -56,20 +109,20 @@ def main():
             open(path, 'w', encoding='utf-8', newline='').write(out)
             changed += 1
     # statistiche per regione: /statistiche/regione/<regione> (una pagina per regione, stessa logica delle sezioni)
-    import json
     n_reg = 0
     idx_path = os.path.join(ROOT, 'data', 'almanacco_regioni', 'index.json')
     reg_files = []
     if os.path.exists(idx_path):
-        regs = json.load(open(idx_path, encoding='utf-8')).get('regions', [])
+        regs = read_data('almanacco_regioni', 'index.json').get('regions', [])
         out_dir = os.path.join(ROOT, 'statistiche', 'regione')
         os.makedirs(out_dir, exist_ok=True)
         keep = set()
         for r in regs:
             slug = r['slug'].lower().replace('_', '-')
             name = r['name'].title()          # "VALLE D'AOSTA" -> "Valle D'Aosta"
+            stats = read_data('almanacco_regioni', r['slug'] + '.json')
             title = f"Statistiche del ciclismo giovanile in {name}: record, campioni e squadre | ICS"
-            desc = f"Chi ha vinto di più, le squadre più forti e l'albo anno per anno nelle gare disputate in {name}, dal 2007."
+            desc = f"Chi ha vinto di più, le squadre più forti e l'albo anno per anno nelle gare disputate in {name}, dal {stats['from']}."
             t, d, url = html.escape(title, quote=True), html.escape(desc, quote=True), f'{SITE}/statistiche/regione/{slug}'
             out = base
             out = sub(r'<title>.*?</title>', f'<title>{t}</title>', out, re.S)
@@ -80,6 +133,7 @@ def main():
             out = sub(r'<meta property="og:description" content=".*?" />', f'<meta property="og:description" content="{d}" />', out)
             out = sub(r'<meta name="twitter:title" content=".*?" />', f'<meta name="twitter:title" content="{t}" />', out)
             out = sub(r'<meta name="twitter:description" content=".*?" />', f'<meta name="twitter:description" content="{d}" />', out)
+            out = regional_summary(out, name, stats)
             out = out.replace('\n', nl)
             path = os.path.join(out_dir, slug + '.html')
             keep.add(slug + '.html')

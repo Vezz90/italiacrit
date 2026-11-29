@@ -18,11 +18,13 @@
        deve stare il più in alto possibile nel <head>, prima di app.js. -->
   <script>
     (function () {
-      var r = sessionStorage.getItem('_spa_redirect');
-      if (r) {
-        sessionStorage.removeItem('_spa_redirect');
-        if (r !== location.pathname + location.search + location.hash) history.replaceState(null, '', r);
-      }
+      try {
+        var r = sessionStorage.getItem('_spa_redirect');
+        if (r) {
+          sessionStorage.removeItem('_spa_redirect');
+          if (r !== location.pathname + location.search + location.hash) history.replaceState(null, '', r);
+        }
+      } catch (e) { /* l'indirizzo corrente resta utilizzabile senza storage */ }
     })();
   </script>
   <meta name="google-site-verification" content="8bzaM6fB1nV-c8HZ1qeO0L32Vll32XVKU1pXkDpa4Mc" />
@@ -202,7 +204,16 @@
 <!--  APP ROOT                                                  -->
 <!-- ══════════════════════════════════════════════════════════ -->
 <div id="app">
-  <div id="initial-loader" class="initial-loader">
+  <section id="static-page-summary" aria-labelledby="static-page-heading" style="max-width:72rem;margin:0 auto;padding:1rem">
+    <h1 id="static-page-heading">Statistiche del ciclismo in Marche</h1>
+    <p>Archivio 2007–2025</p>
+    <ul style="padding-inline-start:2rem">
+      <li>1.245 gare disputate</li>
+      <li>1.528 atleti</li>
+      <li>614 squadre</li>
+    </ul>
+  </section>
+  <div id="initial-loader" style="display:none" class="initial-loader">
     <img src="assets/logo-nav.png?v=1" alt="" class="initial-loader-logo" />
     <div class="initial-loader-bar"></div>
   </div>
@@ -241,7 +252,7 @@
 /* Caricatore degli script dell'app. Dal dominio (Cloudflare, nodo di Zurigo) i file pesanti arrivano a ~150 KB/s, da Render a ~600 KB/s.
    Se Render risponde e serve le stesse versioni di questa pagina, gli script si prendono da li; altrimenti (o al primo errore) dal dominio. */
 (function () {
-  var L = ['app.js?v=1147', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=35', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1150', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=35', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (nel pannello /admin solo la testata). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
   var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=8', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=8', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=8', 'nuovo/classifica-vista.js?v=8', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=8', 'nuovo/atleta-vista.js?v=8', 'nuovo/atleta-pagina.js?v=8', 'nuovo/home-dati.js?v=8', 'nuovo/home-pagina.js?v=8'];
   var vecchia = false;
@@ -258,24 +269,43 @@
       document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }
   } catch (e) { /* se qualcosa va storto resta la grafica di sempre */ }
   var R = 'https://italiacrit.onrender.com/';
-  function load(base) {
-    L.forEach(function (f) {
-      var s = document.createElement('script');
-      s.src = base + f; s.async = false;
-      if (base) s.onerror = function () { try { sessionStorage.setItem('noRender', '1'); } catch (e) {} location.reload(); };
-      if (f === L[L.length - 1]) s.onload = function () { window.__icsReady = true; window.dispatchEvent(new Event('icsReady')); };
-      document.body.appendChild(s);
+  function load(base, start) {
+    // Scarica in parallelo, ma esegue in ordine per poter riprovare il solo
+    // script fallito dal dominio e continuare senza ricaricare il documento.
+    L.slice(start).forEach(function (f) {
+      var preload = document.createElement('link');
+      preload.rel = 'preload'; preload.as = 'script'; preload.href = base + f;
+      document.head.appendChild(preload);
     });
+    function next(i) {
+      if (i === L.length) {
+        window.__icsReady = true;
+        window.dispatchEvent(new Event('icsReady'));
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = base + L[i];
+      s.onload = function () { next(i + 1); };
+      s.onerror = function () {
+        s.remove();
+        if (base) load('', i);
+        else {
+          var loader = document.getElementById('initial-loader');
+          if (loader) loader.textContent = 'Impossibile caricare la pagina. Riprova aggiornandola.';
+        }
+      };
+      document.body.appendChild(s);
+    }
+    next(start);
   }
-  var prod = /(^|\.)italiacyclingstats\.com$/.test(location.hostname), skip = false;
-  try { skip = sessionStorage.getItem('noRender') === '1'; } catch (e) {}
-  if (!prod || skip || !window.fetch || !window.AbortController) return load('');
+  var prod = /(^|\.)italiacyclingstats\.com$/.test(location.hostname);
+  if (!prod || !window.fetch || !window.AbortController) return load('', 0);
   var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 2500);
   fetch(R + 'index.html', { signal: ac.signal, cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
     clearTimeout(t);
     var ok = h && L.every(function (f) { return h.indexOf(f) > -1; });
-    load(ok ? R : '');
-  }).catch(function () { load(''); });
+    load(ok ? R : '', 0);
+  }).catch(function () { clearTimeout(t); load('', 0); });
 })();
 </script>
 </body>

@@ -449,7 +449,7 @@ const _isNotRealTeam = id => _SITEMAP_NOT_TEAMS.has(String(id).toUpperCase()) ||
 // l'identificativo vero: il resto serve a Google e alle persone. Indice in tabella cic_races (refresh_cic_races()).
 const _CIC_CAT_SLUG = { ALLIEVI: 'allievi', JUNIORES: 'juniores', ESORDIENTI1: 'esordienti-1-anno', ESORDIENTI2: 'esordienti-2-anno', ELITE_UNDER23: 'elite-under-23', DONNE_ESORDIENTI: 'donne-esordienti', DONNE_ALLIEVE: 'donne-allieve', DONNE_JUNIORES: 'donne-juniores' };
 const _CIC_CAT_LABEL = { ALLIEVI: 'Allievi', JUNIORES: 'Juniores', ESORDIENTI1: 'Esordienti 1° anno', ESORDIENTI2: 'Esordienti 2° anno', ELITE_UNDER23: 'Elite/Under 23', DONNE_ESORDIENTI: 'Donne Esordienti', DONNE_ALLIEVE: 'Donne Allieve', DONNE_JUNIORES: 'Donne Juniores' };
-const _CIC_SLUG_RE = /^[a-z0-9][a-z0-9-]*-(\d{3,})$/;
+const _CIC_SLUG_RE = /^[a-z0-9][a-z0-9-]*-(\d+)$/;
 const _slugify = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 function _cicSlug(r) {
   const year = String(r.data || r.stagione || '').slice(0, 4);
@@ -811,6 +811,8 @@ function requireAdmin(req, res, next) {
   requireAuth(req, res, () => {
     if (req.user.role !== 'admin') return res.status(403).json({ error: 'Accesso negato' });
     next();
+  // Come su GitHub Pages, le sezioni generate senza estensione hanno metadati propri.
+  extensions: ['html'],
   });
 }
 
@@ -14258,13 +14260,24 @@ function _readIndexHtmlTemplate() {
   _indexHtmlTemplateTs = Date.now();
   return _indexHtmlTemplate;
 }
-function _injectHeadTags(html, { title, desc, canonical, ogImage, noscript, jsonld }) {
+function _visibleSummary(title, details, content) {
+  return `<section aria-labelledby="summary-title" style="max-width:72rem;margin:0 auto;padding:1rem">
+    <h1 id="summary-title">${_ogHtmlEsc(title)}</h1>
+    <p>${_ogHtmlEsc(details)}</p>
+    ${content}
+  </section>`;
+}
+function _injectHeadTags(html, { title, desc, canonical, ogImage, noscript, jsonld, visibleSummary }) {
   const t = _ogHtmlEsc(title), d = _ogHtmlEsc(desc), c = _ogHtmlEsc(canonical), img = _ogHtmlEsc(ogImage);
   if (noscript) html = html.replace(/<body([^>]*)>/i, (m) => `${m}<noscript>${noscript}</noscript>`);
-  // Testo vero gia' nella prima risposta, DENTRO #app (il sito lo sostituisce appena parte): Google "fotografa" la pagina presto,
-  // e senza questo vedeva solo menu e piè di pagina -> soft 404. Nascosto agli occhi (clip), ma presente nel testo.
-  const seo = `<div id="seo-static" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"><h1>${t.replace(/ \| ICS$/, '')}</h1><p>${d}</p>${noscript || ''}</div>`;
-  html = html.replace(/<div id="app">/, () => `<div id="app">${seo}`);
+  if (visibleSummary) {
+    // La SPA sostituisce il riepilogo in #app quando ha caricato la scheda.
+    html = html.replace('<div id="app">', () => `<div id="app">${visibleSummary}`)
+      .replace('id="initial-loader"', 'id="initial-loader" style="display:none"');
+  } else {
+    const seo = `<div id="seo-static" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"><h1>${t.replace(/ \| ICS$/, '')}</h1><p>${d}</p>${noscript || ''}</div>`;
+    html = html.replace(/<div id="app">/, () => `<div id="app">${seo}`);
+  }
   if (jsonld && jsonld.length) html = html.replace('</head>', () => jsonld.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`).join('\n') + '\n</head>');
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${t}</title>`)
@@ -14399,10 +14412,12 @@ async function _getHeadMetaFor(type, id) {
       const calRaw = await readDataJsonFromGH('calendar.json').catch(() => null);
       const media = await _mediaForIds([id, _proCalIdForServer(calRaw, r)]);
       const canonical = `${SITE_URL}/gara/${encodeURIComponent(id)}`;
-      const list = top.map(x => `<li>${x.posizione}° ${_ogHtmlEsc(x.nome_completo)}${x.team ? ' — ' + _ogHtmlEsc(x.team) : ''}</li>`).join('');
+      const list = top.map(x => `<li value="${_ogHtmlEsc(x.posizione)}">${_ogHtmlEsc(x.nome_completo)}${x.team ? ' — ' + _ogHtmlEsc(x.team) : ''}</li>`).join('');
       return {
         title: `${nome} ${year} - Risultati | ICS`, desc, canonical, ogImage: DEFAULT_OG_IMG,
-        noscript: `<h1>${_ogHtmlEsc(nome)} ${year}</h1><p>${_ogHtmlEsc(desc)}</p>${list ? `<ol>${list}</ol>` : ''}${_mediaNoscript(media, `${nome} ${year}`, canonical)}`,
+        visibleSummary: list ? _visibleSummary(nome, [dLong, r.classe || 'Gara professionistica', r.stage_route].filter(Boolean).join(' · '),
+          `<h2>Ordine d’arrivo</h2><ol style="padding-inline-start:2rem">${list}</ol>`) : undefined,
+        noscript: _mediaNoscript(media, `${nome} ${year}`, canonical),
         jsonld: _mediaLd(media, `${nome} ${year}`, canonical),
       };
     }
@@ -14419,11 +14434,12 @@ async function _getHeadMetaFor(type, id) {
       const podio = top.slice(0, 3).map((r, i) => `${i + 1}° ${_cicName(r.atleta_id)}${r.team ? ' (' + _titleWords(r.team) + ')' : ''}`).join(', ');
       const desc = `${dLong}${luogo ? ' — ' + luogo : ''}${race.regione ? ', ' + _titleWords(race.regione) : ''}. ${podio ? podio + '. ' : ''}Ordine d'arrivo e classifica ${cat} di ${nome} ${year}.`.slice(0, 300);
       const slug = _cicSlug(race);
-      const list = top.map(r => `<li>${r.posizione}° ${_ogHtmlEsc(_cicName(r.atleta_id))}${r.team ? ' — ' + _ogHtmlEsc(_titleWords(r.team)) : ''}</li>`).join('');
+      const list = top.map(r => `<li value="${_ogHtmlEsc(r.posizione)}">${_ogHtmlEsc(_cicName(r.atleta_id))}${r.team ? ' — ' + _ogHtmlEsc(_titleWords(r.team)) : ''}</li>`).join('');
       return {
         title: `${nome} ${year} - Risultati ${cat} | ICS`, desc,
         canonical: `${SITE_URL}/gara/${slug}`, ogImage: DEFAULT_OG_IMG,
-        noscript: `<h1>${_ogHtmlEsc(nome)} ${year} — ${_ogHtmlEsc(cat)}</h1><p>${_ogHtmlEsc(desc)}</p>${list ? `<ol>${list}</ol>` : ''}`,
+        visibleSummary: list ? _visibleSummary(nome, [dLong, cat, luogo].filter(Boolean).join(' · '),
+          `<h2>Ordine d’arrivo</h2><ol style="padding-inline-start:2rem">${list}</ol>`) : undefined,
       };
     }
     const [calRaw, resultsRaw] = await Promise.all([
@@ -14442,9 +14458,7 @@ async function _getHeadMetaFor(type, id) {
     };
   }
   if (type === 'atleta') {
-    const [athletes, resultsRaw] = await Promise.all([
-      readDataJsonFromGH('athletes.json'), readDataJsonFromGH('results_raw.json'),
-    ]);
+    const athletes = await readDataJsonFromGH('athletes.json');
     let ath = (athletes || {})[id];
     if (!ath && supabase) {
       // profilo creato dagli import PCS (professionisti, stranieri, storici): ha comunque la sua pagina vera
@@ -14485,12 +14499,19 @@ async function _getHeadMetaFor(type, id) {
     if (recent.length) parts.push(`${recent.length >= 12 ? 'ultimi ' : ''}${recent.length} risultati in archivio`);
     const desc = (parts.join(' · ') || 'Ciclista') + ' — Italia Cycling Stats';
     const e = _ogHtmlEsc;
-    const list = recent.slice(0, 10).map(r => `<li>${e(String(r.data || '').slice(0, 10))} — ${e(_titleWords(r.nome_gara || ''))}: ${r.posizione ? r.posizione + '°' : 'n.d.'}${r.team ? ' (' + e(_titleWords(r.team)) + ')' : ''}</li>`).join('');
+    const results = ath.risultati?.length
+      ? [...ath.risultati].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')))
+      : recent;
+    const list = results.slice(0, 10).map(r => {
+      const name = e(_titleWords(r.nome_gara || ''));
+      const race = r.gara_id ? `<a href="/gara/${e(encodeURIComponent(r.gara_id))}">${name}</a>` : name;
+      return `<li>${e(String(r.data || '').slice(0, 10))} — ${race}: ${r.posizione ? e(r.posizione) + '°' : 'n.d.'}${r.team ? ' (' + e(_titleWords(r.team)) + ')' : ''}</li>`;
+    }).join('');
     return {
       title: `${title} | ICS`, desc,
       canonical: `${SITE_URL}/atleta/${encodeURIComponent(id)}`,
       ogImage: `${API_BASE_URL}/api/og-image/atleta/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}`,
-      noscript: list ? `<h1>${e(title)}</h1><p>${e(desc)}</p><ul>${list}</ul>` : undefined,
+      visibleSummary: list ? _visibleSummary(title, desc, `<h2>Risultati recenti</h2><ul style="padding-inline-start:2rem">${list}</ul>`) : undefined,
     };
   }
   if (type === 'team') {
@@ -14517,10 +14538,11 @@ async function _getHeadMetaFor(type, id) {
         title: `${title} | ICS`, desc: descA,
         canonical: `${SITE_URL}/team/${encodeURIComponent(id)}`,
         ogImage: `${API_BASE_URL}/api/og-image/team/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}`,
-        noscript: `<h1>${e(title)}</h1><p>${e(descA)}</p><ul>${righe}</ul>`,
+        visibleSummary: _visibleSummary(title, descA, `<h2>Storico in classifica</h2><ul style="padding-inline-start:2rem">${righe}</ul>`),
       };
     }
-    const rosterCount = Object.values(athletes || {}).filter(a => a.team_id === id).length;
+    const roster = Object.entries(athletes || {}).filter(([, a]) => a.team_id === id);
+    const rosterCount = roster.length;
     const desc = rosterCount ? `${rosterCount} corridori — Italia Cycling Stats` : 'Squadra ciclistica: risultati, corridori e storico stagione per stagione — Italia Cycling Stats';
     return {
       title: `${title} | ICS`, desc,
@@ -14684,10 +14706,14 @@ async function _leggiProposteTag() {
   const { data } = await supabase.from('kv_store').select('value').eq('key', 'foto_tag_proposte').maybeSingle();
   let v = data && data.value; if (typeof v === 'string') v = JSON.parse(v);
   return Array.isArray(v) ? v : [];
+    const e = _ogHtmlEsc;
+    const list = roster.filter(([, a]) => a.risultati?.length).slice(0, 12).map(([aid, a]) =>
+      `<li><a href="/atleta/${e(encodeURIComponent(aid))}">${e(_titleWords([a.nome, a.cognome].filter(Boolean).join(' ')))}</a></li>`).join('');
 }
 app.get('/api/admin/foto-tag-proposte', requireAdmin, async (req, res) => {
   try {
     const st = String(req.query.status || 'pending');
+      visibleSummary: list ? _visibleSummary(title, desc, `<h2>Corridori con risultati</h2><ul style="padding-inline-start:2rem">${list}</ul>`) : undefined,
     const items = (await _leggiProposteTag()).filter(p => p.stato === st);
     if (st === 'pending' && items.length) {
       // Squadra effettiva (override impostato sul profilo) e segnale "possibile omonimo", per non confermare a occhi chiusi.
