@@ -94,7 +94,16 @@
       <div class="gruppo"><b>Disciplina</b><div class="seg">${(disc.length ? disc.map(b => [b.dataset.m, testo(b), b.getAttribute('aria-pressed') === 'true']) : [['strada', 'Strada', true]]).map(([k, n, on]) => `<button class="${on ? 'on' : ''}" data-disc="${k}">${n}</button>`).join('')}</div></div>
       <div class="gruppo"><b>Settore</b><div class="seg">${bott(SETTORI, calQGenere, 'data-genere')}</div></div>
       <div class="gruppo"><b>Categoria</b><div class="seg">${bott(CATEGORIE, calQCat, 'data-categoria')}</div></div>
-      <div class="gruppo stagione"><b>Stagione</b><select aria-label="Stagione" disabled><option>${e_(stagione())}</option></select></div></div>`;
+      <div class="gruppo stagione"><b>Stagione</b>${sceltaStagione()}</div></div>`;
+  }
+  // strada: le stagioni del sito (cambia i dati come il selettore del sito); ciclocross: la sua stagione, fissa
+  function sceltaStagione() {
+    const anni = !document.body.classList.contains('disc-cx') && typeof _availableSeasonYears === 'function' ? _availableSeasonYears() : [];
+    // una sola stagione di calendario: niente menu finto, l'anno e il collegamento alle gare degli anni passati (archivio in Gare)
+    if (document.body.classList.contains('disc-cx')) return `<span class="anno-fisso">${e_(stagione())}</span>`;
+    if (anni.length < 2 || typeof _loadedSeasonYear !== 'function') return `<span class="anno-fisso">${e_(anni[0] || stagione())}</span> <a class="anni-passati" href="#/gare">Anni passati →</a>`;
+    const ora = String(_loadedSeasonYear()), corrente = anni[0];
+    return `<select aria-label="Stagione" data-stagione>${anni.map(a => `<option value="${e_(a)}"${a === ora ? ' selected' : ''}>${e_(a)}${a === corrente ? ' (in corso)' : ''}</option>`).join('')}</select>`;
   }
   const sceltaDi = nome => document.querySelector(`main select[onchange*="${nome}"], main #${nome === 'calSetMonth' ? 'cal-month' : nome === 'calSetRegione' ? 'cal-regione' : 'cal-tipo'}`);
 
@@ -126,7 +135,7 @@
     const inMappa = typeof calView === 'string' && calView === 'mappa';
     const l = $('#cal-list'), s = $('#cal-side');
     if (!l) return;
-    const ora = [l.innerHTML.length, testo(l).slice(0, 400), testo(s), testo($('#cal-count')), inMappa, calQGenere, calQCat, calOnlyFuture, [...document.querySelectorAll('main .cx-seg button')].map(b => b.getAttribute('aria-pressed')).join(''), l.querySelectorAll('.cal-follow-btn.active').length].join('|');
+    const ora = [l.innerHTML.length, testo(l).slice(0, 400), testo(s), testo($('#cal-count')), inMappa, calQGenere, calQCat, calOnlyFuture, typeof _loadedSeasonYear === 'function' ? _loadedSeasonYear() : '', [...document.querySelectorAll('main .cx-seg button')].map(b => b.getAttribute('aria-pressed')).join(''), l.querySelectorAll('.cal-follow-btn.active').length].join('|');
     if (!forza && ora === firma) { if (inMappa && (!mappa || mappa.parentNode !== ospite)) prendiMappa(); return; }
     firma = ora;
     if (!radice.getElementById('lista')) struttura();
@@ -168,7 +177,7 @@
       if (!document.querySelector('main #cal-list')) return;
       ({ ospite, radice } = window.ICSN.crea('n-calendario-pagina', ['/nuovo/calendario-pagina.css'], 'Carico il calendario…'));
       radice.addEventListener('click', clic);
-      radice.addEventListener('change', ev => { const f = ev.target.dataset && ev.target.dataset.scelta; if (f) sito(() => window[f](ev.target.value)); });
+      radice.addEventListener('change', ev => { if (ev.target.matches && ev.target.matches('[data-stagione]')) { const a = ev.target.value, corrente = _availableSeasonYears()[0]; restituisciMappa(); window.setSeason(a === corrente ? 'current' : a).then(() => aggiorna(true)); return; } const f = ev.target.dataset && ev.target.dataset.scelta; if (f) sito(() => window[f](ev.target.value)); });
       radice.addEventListener('input', ev => { if (ev.target.id === 'q') { restituisciMappa(); window.calSetSearch(ev.target.value); clearTimeout(attesa); attesa = setTimeout(() => aggiorna(true), 900); } });
       evidenzia = decodeURIComponent((location.pathname.match(/^\/calendario\/(?!cat\/)([^/]+)/) || [])[1] || '');
       document.documentElement.classList.add('n-pagina-calendario');

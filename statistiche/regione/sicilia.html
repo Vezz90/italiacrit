@@ -243,7 +243,7 @@
 (function () {
   var L = ['app.js?v=1144', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=18', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=33', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (tranne il pannello /admin). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
-  var N = ['nuovo/traduci.js?v=3', 'nuovo/cornice.js?v=3', 'nuovo/finestre.js?v=3', 'nuovo/squadra-pagina.js?v=3', 'nuovo/calendario-pagina.js?v=3', 'nuovo/gara-pagina.js?v=3', 'nuovo/risultati-pagina.js?v=3', 'nuovo/classifica-vista.js?v=3', 'nuovo/pagine.js?v=3', 'nuovo/altre.js?v=3', 'nuovo/atleta-dati.js?v=3', 'nuovo/atleta-vista.js?v=3', 'nuovo/atleta-pagina.js?v=3', 'nuovo/home-dati.js?v=3', 'nuovo/home-pagina.js?v=3'];
+  var N = ['nuovo/traduci.js?v=4', 'nuovo/cornice.js?v=4', 'nuovo/finestre.js?v=4', 'nuovo/squadra-pagina.js?v=4', 'nuovo/calendario-pagina.js?v=4', 'nuovo/gara-pagina.js?v=4', 'nuovo/risultati-pagina.js?v=4', 'nuovo/classifica-vista.js?v=4', 'nuovo/pagine.js?v=4', 'nuovo/altre.js?v=4', 'nuovo/atleta-dati.js?v=4', 'nuovo/atleta-vista.js?v=4', 'nuovo/atleta-pagina.js?v=4', 'nuovo/home-dati.js?v=4', 'nuovo/home-pagina.js?v=4'];
   var vecchia = false;
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
@@ -251,7 +251,7 @@
     vecchia = localStorage.getItem('ics-vecchia') === '1';
   } catch (e) { /* senza memoria del browser resta accesa la nuova */ }
   try {
-    if (!vecchia && !/^\/admin(\/|$)/.test(location.pathname)) { window.ICS_NUOVO_V = 3; L = L.concat(N);
+    if (!vecchia && !/^\/admin(\/|$)/.test(location.pathname)) { window.ICS_NUOVO_V = 4; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       var h = document.documentElement, st = document.createElement('style'); st.textContent = 'html.n-cambio #app main,html.n-cambio #navbar{visibility:hidden!important}';
       document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }

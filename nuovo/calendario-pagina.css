@@ -37,3 +37,8 @@
 /* con "Tutti" e "Tutte" la barra resta su una riga */
 @media (min-width:761px){.filtri .wrap{column-gap:12px}.filtri .seg button{padding:5px 10px}.filtri .gruppo{gap:6px}}
 .eti.lunga{width:100%;font-weight:400;color:var(--mut);background:none;padding:0}
+
+/* stagione del calendario: anno fisso e collegamento all archivio delle gare */
+.gruppo.stagione .anno-fisso{font-weight:700;font-size:14px}
+.gruppo.stagione .anni-passati{font-size:13px;font-weight:600;color:var(--acc);margin-left:8px;white-space:nowrap}
+.gruppo.stagione .anni-passati:hover{text-decoration:underline}
