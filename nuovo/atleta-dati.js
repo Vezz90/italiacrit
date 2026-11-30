@@ -41,7 +41,7 @@
     return { G, classifica, gare, cal, raw: G.resultsRaw.filter(r => r.tipo !== 'pista') };
   }
 
-  // riga risultato: [data, gara, posizione, punti, moltiplicatore, tipo, km, media, id gara, regione]
+  // riga risultato: [data, gara, posizione, punti, moltiplicatore, tipo, km, media, id gara, regione, più primi nella categoria?]
   function dettagli(S, id) {
     const g = { ...(S.cal[String(id || '').replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, '')] || {}), ...(S.gare[id] || {}) };
     return [num(g.moltiplicatore), g.tipo || '', String(g.km || ''), String(g.media || '')];
@@ -58,12 +58,14 @@
     const out = {};
     for (const s of await window.CX.storia()) {
       const per = new Map(), nomi = {}, club = {};
+      const primi = new Map();
+      for (const r of s.gd.resultsRaw) if (num(r.posizione) === 1) primi.set(r.gara_id, (primi.get(r.gara_id) || 0) + 1);
       for (const r of s.gd.resultsRaw) {
         const c = cat(r.gara_id), i = r.atleta_id;
         if (!c || !i) continue;
         const k = c + '|' + i;
         if (!per.has(k)) per.set(k, { cat: c, id: i, righe: [] });
-        per.get(k).righe.push([r.data, r.nome_gara, num(r.posizione), num(r.punti_effettivi), num(r.moltiplicatore), r.tipo || '', '', '', r.gara_id, r.regione || '']);
+        per.get(k).righe.push([r.data, r.nome_gara, num(r.posizione), num(r.punti_effettivi), num(r.moltiplicatore), r.tipo || '', '', '', r.gara_id, r.regione || '', primi.get(r.gara_id) > 1]);
         nomi[i] = `${r.cognome || ''} ${r.nome || ''}`.trim(); club[i] = r.team || '';
       }
       out[s.key] = { per, nomi, club, voci: [...per.values()], rank: s.rank };
@@ -412,24 +414,35 @@
     }
   }
   async function galleria(scheda) {   // solo le foto dell'anno scelto
-    const media = (await prova(api('ciclismo-media/atleta/' + encodeURIComponent(scheda.id)), {}))?.media || [];
+    const [media, fotoGara] = await Promise.all([
+      prova(api('ciclismo-media/atleta/' + encodeURIComponent(scheda.id)), {}).then(d => d?.media || []),
+      prova(api('race-photos'), {}).then(d => d?.photos || []),
+    ]);
     const corse = Object.entries(scheda.discipline).flatMap(([d, st]) => Object.values(st).flatMap(s => [...s.ris, ...s.extra].map(x => [d, x])));
     const gare = {}; for (const [, x] of corse.slice().sort((a, b) => eur(a[1][0], b[1][0]))) gare[x[1].toUpperCase().trim()] = x[0];
     const giorniCx = new Set(corse.filter(([d]) => d === 'ciclocross').map(([, x]) => x[0])), vinte = new Set(corse.filter(([, x]) => x[2] === 1).map(([, x]) => x[0]));
     const tutte = [], viste = new Set();
-    // Le immagini generiche sono visibili nella galleria della gara.
-    const sue = new Map(corse.filter(([, x]) => x[8]).map(([, x]) => [x[8], x]));
-    const caricate = ((await prova(api('race-photos'), {}))?.photos || []).filter(p => {
-      const chi = String(p.atleta_ids || '').split(',').map(s => s.trim()).filter(Boolean);
-      return p.filename && sue.has(p.gara_id) && chi.includes(scheda.id);
-    }).map(p => ({ photo_url: '/photos/' + p.filename, data: sue.get(p.gara_id)[0], nome_gara: sue.get(p.gara_id)[1] }));
-    for (const m of [...media, ...caricate]) {
-      let titolo = m.nome_gara || '', quando = m.data || '', fonte = 'ciclismo.info';
+    const sue = new Map(corse.filter(([, x]) => x[8]).map(([d, x]) => [x[8], [d, x]]));
+    const principali = new Set(), caricate = [];
+    // L'API ordina le foto come nella scheda gara. Conta solo la prima
+    // dell'ordine d'arrivo esatto, categoria inclusa. I tag espliciti prevalgono.
+    for (const p of fotoGara) {
+      const gara = sue.get(p.gara_id);
+      if (!gara || !p.filename) continue;
+      const [disciplina, r] = gara;
+      const principale = !principali.has(p.gara_id);
+      principali.add(p.gara_id);
+      const tag = String(p.atleta_ids || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (!tag.includes(scheda.id) && !(principale && !tag.length && num(r[2]) === 1 && !r[10])) continue;
+      caricate.push({ photo_url: '/photos/' + p.filename, data: r[0], nome_gara: r[1], cx: disciplina === 'ciclocross', fonte: p.photographer || 'Galleria ICS' });
+    }
+    for (const m of [...caricate, ...media]) {
+      let titolo = m.nome_gara || '', quando = m.data || '', fonte = m.fonte || 'ciclismo.info';
       if (!quando && titolo.includes('|')) { titolo = titolo.split('|').pop().trim(); quando = gare[titolo.toUpperCase()] || ''; fonte = 'galleria ICS'; }
       const p = m.photo_url || '';
       if (!quando || !p.startsWith('/photos/') || viste.has(p)) continue;
       viste.add(p);
-      tutte.push({ src: MEDIA_BASE + p, gara: titolo, data: quando, fonte, cx: giorniCx.has(quando) || /CICLOCROSS|CYCLO.?CROSS|\bCX\b/.test(titolo.toUpperCase()) });
+      tutte.push({ src: MEDIA_BASE + p, gara: titolo, data: quando, fonte, cx: m.cx ?? (giorniCx.has(quando) || /CICLOCROSS|CYCLO.?CROSS|\bCX\b/.test(titolo.toUpperCase())) });
     }
     const ordina = l => l.sort((a, b) => (vinte.has(b.data) - vinte.has(a.data)) || eur(b.data, a.data));   // la rotazione parte dalle gare vinte
     for (const [disciplina, stagioni] of Object.entries(scheda.discipline)) for (const [etichetta, s] of Object.entries(stagioni)) {

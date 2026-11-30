@@ -70,31 +70,26 @@
   {"@context":"https://schema.org","@type":"WebSite","name":"Italia Cycling Stats","alternateName":"ICS","url":"https://italiacyclingstats.com/","description":"Risultati, classifiche, gare e statistiche del ciclismo agonistico italiano su strada.","publisher":{"@type":"Organization","name":"Italia Cycling Stats","alternateName":"ICS","url":"https://italiacyclingstats.com/","logo":"https://italiacyclingstats.com/assets/logo.png"}}
   </script>
 <style>
-  #attesa-profilo { display:none; color:#fff }
-  html.ics-attesa-profilo #attesa-profilo { display:flex }
-  html.ics-attesa-profilo #initial-loader,
-  html.ics-attesa-profilo #app > section[aria-labelledby="summary-title"],
-  html.ics-attesa-profilo.n-cambio body::before { display:none!important }
+  html.ics-js #app > :is(section[aria-labelledby="summary-title"], #static-page-summary) { display:none!important }
+  #attesa-pagina { display:none; color:#fff; z-index:2147483000 }
+  html.ics-attesa-pagina #attesa-pagina { display:flex }
+  #attesa-pagina button { color:#fff; background:#27364b; border:1px solid #8291a6; padding:.45rem .9rem; border-radius:6px; cursor:pointer }
+  #attesa-pagina:has(button:not([hidden])) .initial-loader-bar { display:none }
+  html.ics-js #initial-loader[style] { display:flex!important }
+  html.ics-attesa-pagina #initial-loader { display:none!important }
+  html.n-cambio :is(#app main, #navbar, [data-n-vecchio]) { visibility:hidden!important }
 </style>
+<noscript><style>#initial-loader { display:none!important }</style></noscript>
 <script>
-  (function () {
-    var percorso = location.hash.startsWith('#/') ? location.hash.slice(1) : location.pathname;
-    if (!/^\/atleta\/[^/?#]+/.test(percorso)) return;
-    try {
-      var scelta = /[?&]nuovo=([01])(?:&|$)/.exec(location.search);
-      if (scelta ? scelta[1] === '0' : localStorage.getItem('ics-vecchia') === '1') return;
-    } catch (e) {}
-    var h = document.documentElement;
-    h.classList.add('ics-attesa-profilo');
-    setTimeout(function () { if (!document.getElementById('n-atleta-pagina')) h.classList.remove('ics-attesa-profilo'); }, 20000);
-  })();
+  document.documentElement.classList.add('ics-js');
 </script>
 </head>
 <body>
-<div id="attesa-profilo" class="initial-loader" role="status">
+<div id="attesa-pagina" class="initial-loader" role="status">
   <img src="/assets/logo-nav.png?v=1" alt="" class="initial-loader-logo" />
   <div class="initial-loader-bar" aria-hidden="true"></div>
-  <span>Caricamento profilo atleta…</span>
+  <span>Caricamento pagina…</span>
+  <button type="button" hidden onclick="location.reload()">Riprova</button>
 </div>
 <script>
   // Tema chiaro/scuro: il CSS di base (design.css) è scuro finché il body
@@ -228,7 +223,7 @@
 <!-- ══════════════════════════════════════════════════════════ -->
 <!--  APP ROOT                                                  -->
 <!-- ══════════════════════════════════════════════════════════ -->
-<div id="app">
+<div id="app"><noscript>
   <section id="static-page-summary" aria-labelledby="static-page-heading" style="max-width:72rem;margin:0 auto;padding:1rem">
     <h1 id="static-page-heading">Statistiche del ciclismo in Toscana</h1>
     <p>Archivio 2007–2025</p>
@@ -237,8 +232,8 @@
       <li>2.954 atleti</li>
       <li>1.000 squadre</li>
     </ul>
-  </section>
-  <div id="initial-loader" style="display:none" class="initial-loader">
+  </section></noscript>
+  <div id="initial-loader" class="initial-loader">
     <img src="assets/logo-nav.png?v=1" alt="" class="initial-loader-logo" />
     <div class="initial-loader-bar"></div>
   </div>
@@ -276,9 +271,9 @@
 <script>
 /* Gli script della pagina provengono dallo stesso dominio dell’HTML. */
 (function () {
-  var L = ['app.js?v=1155', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=19', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=37', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1156', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=19', 'elenchi.js?v=5', 'almanacco.js?v=14', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=37', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (nel pannello /admin solo la testata). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
-  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=9', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=8', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=8', 'nuovo/classifica-vista.js?v=8', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=11', 'nuovo/atleta-vista.js?v=9', 'nuovo/atleta-pagina.js?v=10', 'nuovo/home-dati.js?v=9', 'nuovo/home-pagina.js?v=8'];
+  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=10', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=9', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=9', 'nuovo/classifica-vista.js?v=8', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=12', 'nuovo/atleta-vista.js?v=9', 'nuovo/atleta-pagina.js?v=11', 'nuovo/home-dati.js?v=9', 'nuovo/home-pagina.js?v=8'];
   var vecchia = false;
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
@@ -289,8 +284,9 @@
     // anche nel pannello admin: il contenuto resta quello di sempre, la testata e quella nuova (cornice.js)
     if (!vecchia) { window.ICS_NUOVO_V = 8; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
-      var h = document.documentElement, st = document.createElement('style'); st.textContent = 'html.n-cambio #app main,html.n-cambio #navbar{visibility:hidden!important}';
-      document.head.appendChild(st); h.classList.add('n-cambio'); setTimeout(function () { h.classList.remove('n-cambio'); }, 20000); }
+      document.documentElement.classList.add('n-cambio', 'ics-attesa-pagina');
+      setTimeout(function () { if (!window.ICSN) erroreCaricamento(); }, 20000);
+    }
   } catch (e) { /* se qualcosa va storto resta la grafica di sempre */ }
   // Scarica in parallelo e conserva l'ordine di esecuzione.
   L.forEach(function (f) {
@@ -298,6 +294,12 @@
     preload.rel = 'preload'; preload.as = 'script'; preload.href = '/' + f;
     document.head.appendChild(preload);
   });
+  function erroreCaricamento() {
+    var attesa = document.getElementById('attesa-pagina');
+    document.documentElement.classList.add('ics-attesa-pagina');
+    attesa.querySelector('span').textContent = 'Impossibile caricare la pagina.';
+    attesa.querySelector('button').hidden = false;
+  }
   function next(i) {
     if (i === L.length) {
       window.__icsReady = true;
@@ -307,11 +309,7 @@
     var s = document.createElement('script');
     s.src = '/' + L[i];
     s.onload = function () { next(i + 1); };
-    s.onerror = function () {
-      document.documentElement.classList.remove('n-cambio', 'ics-attesa-profilo');
-      var loader = document.getElementById('initial-loader');
-      if (loader) loader.textContent = 'Impossibile caricare la pagina. Riprova aggiornandola.';
-    };
+    s.onerror = erroreCaricamento;
     document.body.appendChild(s);
   }
   next(0);

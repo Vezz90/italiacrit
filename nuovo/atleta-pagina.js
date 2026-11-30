@@ -18,15 +18,10 @@
   colori.textContent = `#n-atleta-pagina #ath-forma{--bg-card:#fff;--bg-elevated:#f1f4f8;--border-subtle:#e3e8ef;--border-active:#e0135c;--text-primary:#101b2e;--text-secondary:#5b6a80;
     --text-muted:#8a97ab;--red-hot:#e0135c;--red-deep:#e0135c;--green:#12803c;--danger:#c0182f;--font-body:"Source Sans 3",sans-serif;--font-heading:"Source Sans 3",sans-serif;color:#101b2e;font-family:"Source Sans 3",sans-serif}`;
   document.head.appendChild(colori);
-  const riepilogo = document.createElement('style');
-  riepilogo.textContent = 'html.n-pagina-atleta #app > section[aria-labelledby="summary-title"]{display:none!important}';
-  document.head.appendChild(riepilogo);
 
   function chiudi() {
     if (!attuale) return;
-    clearTimeout(attuale.attesa);
     clearTimeout(attuale.scadenza);
-    document.documentElement.classList.remove('ics-attesa-profilo');
     attuale.vista?.smonta();
     attuale.ospite.remove();
     attuale = null;
@@ -71,12 +66,9 @@
   async function apri(i) {
     chiudi();
     const { ospite, radice } = window.ICSN.crea('n-atleta-pagina', [], 'Carico la scheda…');
-    const mia = attuale = { id: i, ospite, radice, vista: null, attesa: 0 };
+    const mia = attuale = { id: i, ospite, radice, vista: null, scadenza: 0 };
     ospite.style.display = 'none';
     radice.addEventListener('click', ev => window.ICSN.clic(ev, radice));
-    mia.attesa = setTimeout(() => {
-      if (attuale === mia) document.documentElement.classList.add('ics-attesa-profilo');
-    }, 180);
     document.documentElement.classList.add('n-pagina-atleta');
     window.scrollTo(0, 0);
     try {
@@ -93,11 +85,9 @@
       radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('atleti')}${GUSCIO}<main class="wrap" id="pagina"></main>`;
       window.ICSN.caricaSeguiti().then(() => { if (attuale === mia) mia.vista?.ridisegna(); }).catch(() => {});
       mia.vista = window.ICSAtletaVista({ [r.dati.id]: r.dati }, r.dati.id, io);
-      clearTimeout(mia.attesa);
       clearTimeout(mia.scadenza);
       ospite.style.display = '';
-      document.documentElement.classList.remove('ics-attesa-profilo');
-      // i titoli del sito arrivano dopo: l'amministratore li vede appena ci sono
+        // i titoli del sito arrivano dopo: l'amministratore li vede appena ci sono
       if (io.admin) setTimeout(() => { if (attuale === mia && !radice.activeElement) mia.vista.ridisegna(); }, 4000);
       r.completa?.(() => { if (attuale === mia) mia.vista.ridisegna(); }).catch(e => console.warn('[atleta] stagioni passate', e));
     } catch (e) {
@@ -111,10 +101,7 @@
   function controlla() {
     const i = scheda();
     if (i !== fallita) fallita = '';
-    if (!i) {
-      document.documentElement.classList.remove('ics-attesa-profilo');
-      return chiudi();
-    }
+    if (!i) return chiudi();
     if (typeof globalData === 'undefined' || !globalData || !window.ICSAtletaVista || fallita === i) { if (attuale && attuale.id !== i) chiudi(); return; }
     const vero = (window._athAlias && !globalData.athletes[i] && window._athAlias[i]) || i;   // schede unite: il sito cambia indirizzo
     if (!attuale || (attuale.id !== i && attuale.id !== vero)) apri(vero);

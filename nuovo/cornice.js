@@ -283,44 +283,69 @@
   // ---------- passaggio da una pagina all'altra ----------
   // Il sito disegna subito la sua pagina e quella nuova arriva un attimo dopo: nel frattempo la vecchia resta coperta.
   const MEZZE = /^\/(cerca|record|regolamento|privacy|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|articoli|articolo|forma)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
-  const dove = () => (location.hash.startsWith('#/') ? location.hash.slice(1) : location.pathname);
+  const dove = () => (location.hash.startsWith('#/') ? location.hash.slice(1).split('?')[0] : location.pathname);
   // pagine che condividono la stessa pagina nuova hanno la stessa chiave: li non si copre nulla
   function chiave() {
     const p = dove(), s = p.split('/').filter(Boolean);
     if (!s.length) return 'home';
-    if (MEZZE.test(p)) return 'mezza';
+    if (MEZZE.test(p)) return 'mezza/' + s.join('/');
     if (s[0] === 'atleta' || s[0] === 'gara' || s[0] === 'gara-storia') return s.slice(0, 2).join('/');
-    if (s[0] === 'team' && s[1] && !/^(M|F)$/.test(s[1])) return 'squadra';
+    if (s[0] === 'team' && s[1] && !/^(M|F)$/.test(s[1])) return 'squadra/' + s[1];
     return s[0];
   }
-  const coperta = document.createElement('style');
-  coperta.textContent = `html.n-cambio body{background:#f3f5f8!important}
-    html.n-cambio #app main,html.n-cambio #navbar,html.n-cambio [data-n-vecchio]{visibility:hidden!important}
-    html.n-cambio body::before{content:'';position:fixed;top:0;left:0;right:0;height:101px;background:#0e1b2d;z-index:2147483000;pointer-events:none}
-    html.n-cambio:has(#app > section[aria-labelledby="summary-title"]):not(.n-pagina-atleta) body::before{display:none}
-    @media(max-width:760px){html.n-cambio body::before{height:68px}}`;
-  document.head.appendChild(coperta);
-  let pagina_ = '', attesa_ = 0;
-  const scopri = () => { clearInterval(attesa_); attesa_ = 0; document.documentElement.classList.remove('n-cambio'); };
-  const attesa = k => 'n-' + ({ home: 'home', risultati: 'risultati', calendario: 'calendario', squadra: 'squadra', mezza: 'sito' }[k] || (/^gara(-storia)?\//.test(k) ? 'gara' : /^atleta\//.test(k) ? 'atleta' : 'generica')) + '-pagina';
-  // un indirizzo che non esiste ha la pagina «non trovata», che e tra quelle a meta
+  const html = document.documentElement;
+  const schermo = document.getElementById('attesa-pagina');
+  const messaggio = schermo.querySelector('span');
+  const riprova = schermo.querySelector('button');
+  const principale = () => app_?.querySelector(':scope > main');
   const tutte = () => [...document.querySelectorAll('[id^="n-"][id$="-pagina"]')];
-  const pronta = () => tutte().some(h => {
-    if (h.dataset.nPer !== pagina_ || (h.id !== attesa(pagina_) && h.id !== 'n-sito-pagina')) return false;
-    const r = h.shadowRoot?.querySelector('.radice');
-    return r && h.getBoundingClientRect().height > 0 && getComputedStyle(r).visibility !== 'hidden';
-  });
-  function copri() {
-    const k = chiave();
-    if (k === pagina_) return;
-    pagina_ = k;
-    if (/^\/admin(\/|$)/.test(dove())) return scopri();
-    tutte().forEach(h => h.toggleAttribute('data-n-vecchio', h.dataset.nPer !== k));
-    document.documentElement.classList.add('n-cambio');
+  let pagina_ = '', attesa_ = 0, ritardo_ = 0;
+  function scopri() {
     clearInterval(attesa_);
+    clearTimeout(ritardo_);
+    html.classList.remove('n-cambio', 'ics-attesa-pagina');
+  }
+  function attesa(k) {
+    const tipo = k.split('/')[0];
+    return {
+      home: 'home', risultati: 'risultati', calendario: 'calendario', squadra: 'squadra', mezza: 'sito',
+      atleta: 'atleta', gara: 'gara', 'gara-storia': 'gara',
+      classifica: 'generica', atleti: 'generica', team: 'generica', gare: 'generica',
+      albo: 'generica', media: 'generica', statistiche: 'generica', comparatore: 'generica',
+    }[tipo];
+  }
+  function copri(forza = false) {
+    const k = chiave();
+    if (k === pagina_ && forza !== true) return;
+    const iniziale = !pagina_ && html.classList.contains('ics-attesa-pagina');
+    const prima = forza === true ? null : principale();
+    pagina_ = k;
+    clearInterval(attesa_);
+    clearTimeout(ritardo_);
+    tutte().forEach(h => h.toggleAttribute('data-n-vecchio', h.dataset.nPer !== k && h.id !== 'n-sito-pagina'));
+    html.classList.add('n-cambio');
+    messaggio.textContent = 'Caricamento pagina…';
+    riprova.hidden = true;
+    if (!iniziale && !html.classList.contains('ics-attesa-pagina')) {
+      ritardo_ = setTimeout(() => html.classList.add('ics-attesa-pagina'), 180);
+    }
     const inizio = Date.now();
-    // se la pagina nuova non arriva (indirizzo che non gestisce), dopo qualche secondo resta quella del sito
-    attesa_ = setInterval(() => { if (pronta() || Date.now() - inizio > 15000) scopri(); }, 40);
+    attesa_ = setInterval(() => {
+      const main = principale();
+      const mainPronto = main && main !== prima;
+      const tipo = attesa(pagina_);
+      const pronta = tutte().some(h => {
+        const sito = h.id === 'n-sito-pagina';
+        if (sito ? !mainPronto : h.dataset.nPer !== pagina_ || h.id !== 'n-' + tipo + '-pagina') return false;
+        const r = h.shadowRoot?.querySelector('.radice');
+        return r && !r.querySelector('#corpo > .attesa') && h.getBoundingClientRect().height > 0 && getComputedStyle(r).visibility !== 'hidden';
+      });
+      if (pronta || (mainPronto && !tipo)) return scopri();
+      if (Date.now() - inizio < 20000) return;
+      if (mainPronto) return scopri();
+      messaggio.textContent = 'La pagina sta impiegando più del previsto.';
+      riprova.hidden = false;
+    }, 40);
   }
   const vera = history.pushState;
   history.pushState = function (...a) { const r = vera.apply(this, a); copri(); return r; };
@@ -337,10 +362,10 @@
   let cera = false;
   new MutationObserver(() => {
     const c_e = /\bn-pagina-/.test(document.documentElement.className);
-    if (cera && !c_e) { pagina_ = ''; copri(); }
+    if (cera && !c_e && !html.classList.contains('n-cambio')) copri(true);
     cera = c_e;
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  copri();
+  copri(true);
 
   // pannello admin (29/11): il contenuto resta quello di sempre, ma con la testata nuova al posto della barra vecchia;
   // si entra e si esce senza ricaricare la pagina

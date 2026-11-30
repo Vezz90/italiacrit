@@ -96,10 +96,10 @@
   const annoVisto = v => inCx() ? window.ICSN.annoCx(v) : v;
   function barra() {
     const disc = [...document.querySelectorAll('main .cx-seg button[data-m]')], genere = genereOra(), cat = sel('ris-sel-cat') ? sel('ris-sel-cat').value : '';
-    const fasciaDi = v => !v ? '' : /ESORD|^ES\d?_/.test(v) ? 'ES' : /ALLIEV|^AL_/.test(v) ? 'AL' : /JUNIOR|^JUN_/.test(v) ? 'JUN' : /ELITE|^ELI_/.test(v) ? 'ELI' : '';
+    const fasciaDi = v => !v ? '' : /ESORD|^ES(?:[12]_|$)/.test(v) ? 'ES' : /ALLIEV|^AL_/.test(v) ? 'AL' : /JUNIOR|^JUN_/.test(v) ? 'JUN' : /ELITE|^ELI_/.test(v) ? 'ELI' : '';
     const donna = v => /DONNE|_F$/.test(v);
     const fascia = fasciaDi(cat), presenti = categorie();
-    const di = f => presenti.find(v => fasciaDi(v) === f && donna(v) === (genere === 'F')) || '';
+    const di = f => f === 'ES' && presenti.includes('ES') ? 'ES' : presenti.find(v => fasciaDi(v) === f && donna(v) === (genere === 'F')) || '';
     const nomeDisc = disc.filter(b => b.getAttribute('aria-pressed') === 'true').map(testo)[0] || 'Strada';
     const generi = [['', 'Tutti'], ['M', 'Uomini'], ['F', 'Donne']];
     return `<div class="wrap">
@@ -136,7 +136,7 @@
     if (!radice) return;
     sposta();
     const l = document.querySelector('main #ris-cards'); if (!l) return;
-    const ora = [l.innerHTML.length, testo(l).slice(0, 500), l.querySelectorAll('img').length, testo(document.querySelector('main #ris-side')), testo(document.querySelector('main #ris-count')), anno(), genereOra(), sel('ris-sel-cat') && sel('ris-sel-cat').options.length,
+    const ora = [l.innerHTML.length, testo(l).slice(0, 500), l.querySelectorAll('img').length, testo(document.querySelector('main #ris-side')), testo(document.querySelector('main #ris-count')), anno(), genereOra(), sel('ris-sel-cat') && sel('ris-sel-cat').options.length, sel('ris-sel-cat')?.value,
       [...document.querySelectorAll('main .cx-seg button')].map(b => b.getAttribute('aria-pressed')).join(''), document.querySelector('main #ris-v-list')?.getAttribute('aria-pressed')].join('|');
     if (!forza && ora === firma) return;
     firma = ora;

@@ -1013,10 +1013,8 @@ const queries = {
   // quest'ultima) non le mostrava mai anche quando erano presenti e
   // correttamente taggate sulla pagina della gara stessa (segnalato
   // dall'utente: "c'è una foto ma non appare nel profilo del corridore").
-  // atleta_ids è una stringa CSV ("ID1,ID2") — match sicuro sui confini
-  // di token con le virgole aggiunte a inizio/fine invece di un LIKE
-  // semplice, che darebbe falsi positivi se un id è sottostringa di un
-  // altro. Il JOIN recupera nome/data/stagione/posizione della gara dallo
+  // atleta_ids è una stringa CSV ("ID1,ID2"). strpos cerca l'id letterale
+  // tra due virgole per riconoscere il tag completo. Il JOIN recupera nome/data/stagione/posizione della gara dallo
   // stesso numero ciclismo.info incorporato in gara_id (CIC_<numero>),
   // filtrando sul risultato di QUESTO atleta per una posizione corretta.
   getRacePhotosForAthlete: (atletaId) =>
@@ -1032,9 +1030,7 @@ const queries = {
            LIMIT 1
          ) cr ON true
          WHERE rp.status = 'approved'
-           AND ((',' || rp.atleta_ids || ',') LIKE ('%,' || $1 || ',%')
-             -- gara d'archivio corsa dall'atleta e foto senza corridori indicati: come per le gare di quest'anno
-             OR (COALESCE(rp.atleta_ids, '') = '' AND cr.nome_gara IS NOT NULL))
+           AND strpos(',' || rp.atleta_ids || ',', ',' || $1 || ',') > 0
          ORDER BY rp.created_at DESC`,
       [atletaId]),
 

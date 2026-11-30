@@ -50,8 +50,7 @@ def initial_content(page, heading, body):
         f'{body}\n'
         '  </section>'
     )
-    page = sub(r'<div id="app">', '<div id="app">' + summary, page)
-    return sub(r'id="initial-loader"', 'id="initial-loader" style="display:none"', page)
+    return sub(r'<div id="app">', '<div id="app"><noscript>' + summary + '</noscript>', page)
 
 
 def athlete_directory(page):

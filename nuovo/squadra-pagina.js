@@ -613,7 +613,8 @@
     }
     if (!pronta || aperta === id) return;
     id = aperta; anno = null; cat = ''; disc = 'strada'; scheda = 'Panoramica'; scelta = 0; vista = null;
-    if (!ospite) crea(); else radice.getElementById('corpo').innerHTML = '<p class="attesa">Carico la squadra…</p>';
+    if (ospite) ospite.remove();
+    crea();
     document.documentElement.classList.add('n-pagina-squadra');
     window.scrollTo(0, 0);
     clearTimeout(tentativo);

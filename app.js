@@ -5102,8 +5102,8 @@ function route() {
   const _mRisCat = match('/risultati/:cat');
   if (_mRisCat) {
     risSearchQuery = ''; risQueryMonth = ''; risQueryRegion = ''; risQueryGenere = ''; risQueryTipo = '';
-    risQueryCat = decodeURIComponent(_mRisCat[1]);
     if (activeHub) applyHubFilters(activeHub);
+    risQueryCat = decodeURIComponent(_mRisCat[1]);
     // Un arrivo qui (link/menu/nav) è sempre un ingresso "fresco" alla pagina:
     // renderRisultatiStorico() presuppone che il guscio HTML (#ris-cards, i
     // filtri, la riga anni) sia GIÀ in pagina — lo costruisce solo
@@ -30895,6 +30895,9 @@ window.risSetGenere = (v) => {
   risQueryGenere = v;
   _risHistoricalYear ? renderRisultatiStorico(_risHistoricalYear) : renderRisultati();
 };
+const _risIsEsordienti = c => /^(?:ES[12]_[MF]|(?:DONNE_)?ESORDIENTI[12]?)$/.test(c);
+const _risCategoriaOption = cats => (risQueryCat === 'ES' || cats.some(_risIsEsordienti))
+  ? '<option value="ES">Esordienti (entrambi gli anni)</option>' : '';
 window.risSetCat = (v) => {
   // Sugli anni storici (ciclismo.info) il menu categoria usa i codici GREZZI
   // della fonte (es. "JUNIORES"), non i codici nativi (es. "JUN_M") con cui
@@ -30985,9 +30988,10 @@ async function renderRisultatiStorico(anno) {
     allRaces.forEach(r => Object.keys(r.categorie || {}).forEach(c => catSet.add(c)));
     const cats = [...catSet].sort();
     selCat.innerHTML = `<option value="">Tutte le categorie</option>` +
-      cats.map(c => `<option value="${esc(c)}"${c === risQueryCat ? ' selected' : ''}>${esc(String(c).replace(/_/g, ' '))}</option>`).join('');
+      _risCategoriaOption(cats) + cats.map(c => `<option value="${esc(c)}"${c === risQueryCat ? ' selected' : ''}>${esc(String(c).replace(/_/g, ' '))}</option>`).join('');
     selCat.dataset.histYear = String(anno);
   }
+  if (selCat) selCat.value = risQueryCat;
 
   let races = allRaces;
   if (risSearchQuery) {
@@ -30997,7 +31001,11 @@ async function renderRisultatiStorico(anno) {
   if (risQueryMonth) races = races.filter(r => r.data && r.data.split('-')[1] === risQueryMonth);
   if (risQueryRegion) races = races.filter(r => r.regione === risQueryRegion);
   if (risQueryGenere) races = races.filter(r => Object.keys(r.categorie || {}).some(c => /^DONNE/i.test(c) === (risQueryGenere === 'F')));
-  if (risQueryCat) races = races.filter(r => r.categorie && r.categorie[risQueryCat]);
+  if (risQueryCat === 'ES') {
+    races = races.map(r => ({ ...r, categorie: Object.fromEntries(Object.entries(r.categorie || {}).filter(([c]) =>
+      _risIsEsordienti(c) && (!risQueryGenere || /^DONNE/.test(c) === (risQueryGenere === 'F')))) }))
+      .filter(r => Object.keys(r.categorie).length);
+  } else if (risQueryCat) races = races.filter(r => r.categorie && r.categorie[risQueryCat]);
   // Filtro hub (menu in alto, es. "Juniores") — mancava del tutto sugli
   // anni storici: si vedevano sempre tutte le categorie mescolate anche
   // con un hub selezionato. Le categorie qui sono i codici GREZZI di
@@ -31423,7 +31431,13 @@ async function renderRisultati() {
   const allCatsSet = new Set();
   races.forEach(r => Object.keys(r.byCategory||{}).forEach(c => allCatsSet.add(c)));
   const allCats = [...allCatsSet].sort();
-  if (risQueryCat) races = races.filter(r => r._pending ? (_pendCatOk(r, [risQueryCat]) && (!_pendGen(r) || _pendGen(r) === risQueryCat.slice(-1))) : (r.byCategory && r.byCategory[risQueryCat]));
+  if (risQueryCat) {
+    const esordienti = risQueryCat === 'ES';
+    const sessoCategoria = esordienti ? '' : risQueryCat.slice(-1);
+    races = races.filter(r => r._pending
+      ? _pendCatOk(r, [risQueryCat]) && (!sessoCategoria || !_pendGen(r) || _pendGen(r) === sessoCategoria)
+      : esordienti ? Object.keys(r.byCategory || {}).some(_risIsEsordienti) : r.byCategory?.[risQueryCat]);
+  }
 
   // Un cambio filtro deve ripartire dal primo batch (altrimenti si vedrebbe
   // "0 di 20" o card residue del filtro precedente); il click su "Vedi di
@@ -31440,10 +31454,11 @@ async function renderRisultati() {
   // Meta/canonical dinamici a ogni render (non solo al primo) — necessario
   // perché il cambio categoria non ricrea il DOM shell (isFirstRender resta
   // false), ma deve comunque aggiornare titolo/URL indicizzabile.
+  const categoriaRisultati = risQueryCat === 'ES' ? 'Esordienti' : catLabel(risQueryCat);
   setPageMeta(
-    risQueryCat ? `Risultati ${catLabel(risQueryCat)}` : 'Risultati Gare',
+    risQueryCat ? `Risultati ${categoriaRisultati}` : 'Risultati Gare',
     risQueryCat
-      ? `Tutti i risultati delle gare di ciclismo agonistico italiano nella categoria ${catLabel(risQueryCat)}.`
+      ? `Tutti i risultati delle gare di ciclismo agonistico italiano nella categoria ${categoriaRisultati}.`
       : 'Tutti i risultati delle gare di ciclismo agonistico italiano: Esordienti, Allievi, Juniores, Under23, Elite — uomini e donne.'
   );
 
@@ -31537,7 +31552,8 @@ async function renderRisultati() {
   }
   if (selCat) {
     selCat.innerHTML = `<option value="">Tutte le categorie</option>` +
-      allCats.map(c => `<option value="${c}"${c === risQueryCat ? ' selected' : ''}>${catLabel(c)}</option>`).join('');
+      _risCategoriaOption(allCats) + allCats.map(c => `<option value="${c}">${catLabel(c)}</option>`).join('');
+    selCat.value = risQueryCat;
   }
   if (countEl) countEl.textContent = totalRaces > visibleRaces.length
     ? `${visibleRaces.length} di ${totalRaces} gare`

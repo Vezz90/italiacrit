@@ -14297,9 +14297,7 @@ function _injectHeadTags(html, { title, desc, canonical, ogImage, noscript, json
   const t = _ogHtmlEsc(title), d = _ogHtmlEsc(desc), c = _ogHtmlEsc(canonical), img = _ogHtmlEsc(ogImage);
   if (noscript) html = html.replace(/<body([^>]*)>/i, (m) => `${m}<noscript>${noscript}</noscript>`);
   if (visibleSummary) {
-    // La SPA sostituisce il riepilogo in #app quando ha caricato la scheda.
-    html = html.replace('<div id="app">', () => `<div id="app">${visibleSummary}`)
-      .replace('id="initial-loader"', 'id="initial-loader" style="display:none"');
+    html = html.replace('<div id="app">', () => `<div id="app"><noscript>${visibleSummary}</noscript>`);
   } else {
     const seo = `<div id="seo-static" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"><h1>${t.replace(/ \| ICS$/, '')}</h1><p>${d}</p>${noscript || ''}</div>`;
     html = html.replace(/<div id="app">/, () => `<div id="app">${seo}`);
