@@ -59,12 +59,19 @@
     return `<article class="panel mosse ${su ? 'su' : 'giu'}">${titolo(su ? 'In crescita' : 'In calo')}<p class="sub">Posizioni ${su ? 'guadagnate' : 'perse'} in classifica negli ultimi 14 giorni di gare${S.finoAl ? ', fino al ' + e_(data(S.finoAl)) : ''}</p>
       <div class="due"><div><h3>Atleti</h3>${lista(a, 'atleta')}</div><div><h3>Squadre</h3>${lista(t, 'team')}</div></div></article>`;
   }
-  // leader di ogni categoria per il sesso scelto (atleti e squadre), come nella home di prima
   function riquadroLeader(squadre) {
-    const ORD = ['ELI_M', 'JUN_M', 'AL_M', 'ES2_M', 'ES1_M', 'ELI_F', 'JUN_F', 'AL_F', 'ES2_F', 'ES1_F'];   // prima gli uomini, da Elite a Esordienti
-    const l = [...((squadre ? S.leaderSq : S.leader) || [])].sort((a, b) => ORD.indexOf(a.codice) - ORD.indexOf(b.codice)), che = squadre ? 'team' : 'atleta';
-    return `<article class="panel leader">${titolo(squadre ? 'Squadre leader per categoria' : 'Leader per categoria', 'Classifiche', squadre ? '/classifica/team' : '/classifica')}
-      ${l && l.length ? `<ol class="rows">${l.map(a => `<li>${media('', a.nome, 'mini', '', `data-foto="${che}:${e_(a.id)}"`)}<a href="${scheda(che, a.id)}"><strong translate="no">${e_(a.nome)}</strong><small>${e_(a.categoria)}${!squadre && a.squadra ? ' · ' + e_(a.squadra) : ''}</small></a><span class="score"><b>${num(a.punti)}</b><small>pt</small></span></li>`).join('')}</ol>` : vuoto()}</article>`;
+    const ORD = ['ELI_M', 'JUN_M', 'AL_M', 'ES2_M', 'ES1_M', 'ELI_F', 'JUN_F', 'AL_F', 'ES2_F', 'ES1_F'];
+    const l = [...(squadre ? S.leaderSq : S.leader)].sort((a, b) => ORD.indexOf(a.codice) - ORD.indexOf(b.codice));
+    const che = squadre ? 'team' : 'atleta';
+    const lista = righe => `<ol class="rows">${righe.map(a => `<li>${categoria ? `<span class="place">${a.posizione}</span>` : media('', a.nome, 'mini', '', `data-foto="${che}:${e_(a.id)}"`)}<a href="${scheda(che, a.id)}"><strong translate="no">${e_(a.nome)}</strong><small>${e_(a.categoria)}${!squadre && a.squadra ? ' · ' + e_(a.squadra) : ''}</small></a><span class="score"><b>${num(a.punti)}</b><small>pt</small></span></li>`).join('')}</ol>`;
+    const nome = categoria ? (squadre ? 'Prime 10 squadre' : 'Primi 10 atleti') : (squadre ? 'Squadre leader per categoria' : 'Leader per categoria');
+    const entrambi = categoria && S.codici.length > 1;
+    const contenuto = entrambi ? [['M', 'Uomini'], ['F', 'Donne']].map(([g, label]) => {
+      const perSesso = l.filter(a => a.codice.endsWith('_' + g));
+      return perSesso.length ? `<h3>${label}</h3>${lista(perSesso)}` : '';
+    }).join('') : lista(l);
+    return `<article class="panel leader">${titolo(nome, 'Classifiche', hrefClassifica(squadre ? '/team' : ''))}
+      ${l.length ? contenuto : vuoto()}</article>`;
   }
   const classifiche = () => `${titolo('Classifiche della stagione')}<div class="ranking-grid">${riquadroPrimi('atleti')}${riquadroPrimi('squadre')}${riquadroLeader(false)}${riquadroLeader(true)}${riquadroMosse(true)}${riquadroMosse(false)}</div>`;
 

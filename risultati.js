@@ -124,6 +124,9 @@
     return `<div class="hx-rk-m rs-mm n${tiles.length}">${tiles.join('')}</div>`;
   }
 
+  const modificaTipo = race => !race._pro && authUser()?.role === 'admin'
+    ? '<button type="button" class="rs-btn" data-tipo-gara="' + esc(race.id) + '" onclick="event.stopPropagation();window.openAdminEdit(\'gara\',this.dataset.tipoGara)">Modifica tipo</button>'
+    : '';
   /* ---------- card gara ---------- */
   function cardHtml(race, ctx) {
     const cal = ctx.calById[(globalData.garaToCalId || {})[race.id] || toCalId(race.id)] || ctx.calById[race.id] || null;
@@ -141,7 +144,7 @@
         });
         return top3Html(t3);
       })() : `<div class="rs-wait">${isToday ? 'Risultati non ancora disponibili. Sei in gara o hai una foto dell’ordine d’arrivo?' : 'Nessun risultato trovato per questa gara.'}</div>`;
-      return `<div class="hx-rk ${m.has ? '' : 'nomedia'} rs-pend-card" data-href="${href}"${isToday ? ' data-pend="1"' : ''}>${m.has ? mediaBlock('ELI_M', m) : spine}<div class="hx-rk-b"><div class="hx-rk-h"><span class="hx-bd ${isToday ? 'hot' : ''}">${isToday ? 'OGGI' : dayShort(race.data).toUpperCase()}</span>${code ? `<span>${esc(tc(code))}</span>` : ''}${tierBadges(race)}</div><h3><a href="${href}">${esc(raceTitle(race.nome))}</a></h3><div class="hx-loc">${esc(tc(luogo))}</div>${pcs}</div></div>`;
+      return `<div class="hx-rk ${m.has ? '' : 'nomedia'} rs-pend-card" data-href="${href}"${isToday ? ' data-pend="1"' : ''}>${m.has ? mediaBlock('ELI_M', m) : spine}<div class="hx-rk-b"><div class="hx-rk-h"><span class="hx-bd ${isToday ? 'hot' : ''}">${isToday ? 'OGGI' : dayShort(race.data).toUpperCase()}</span>${code ? `<span>${esc(tc(code))}</span>` : ''}${tierBadges(race)}</div><h3><a href="${href}">${esc(raceTitle(race.nome))}</a></h3><div class="hx-loc">${esc(tc(luogo))}</div>${modificaTipo(race)}${pcs}</div></div>`;
     }
     const cats = Object.entries(race.byCategory || {});
     const firstCode = cats[0] ? cats[0][0] : 'ELI_M';
@@ -154,7 +157,7 @@
       : cats.map(([code, cd]) => `${multi ? `<div class="rs-catl">${esc(catLabel(code) || code)}</div>` : ''}${top3Html(podium(cd.results || []))}`).join('');
     const col = colOf(firstCode)[0];
     window._risShareCache = window._risShareCache || {};
-    return `<div class="hx-rk ${m.has ? '' : 'nomedia'}" data-href="${href}">${m.has ? mediaBlock(firstCode, m) : `<div class="hx-spine" style="--sp:${col}"></div>`}<div class="hx-rk-b"><div class="hx-rk-h">${tierBadges(race)}<span>${esc(staffetta ? 'Team Relay' : multi ? cats.map(c => catLabel(c[0]) || c[0]).join(' · ') : (catLabel(firstCode) || firstCode))}</span>${km ? `<span>·</span><span class="num">${km} km</span>` : ''}${staffetta ? '' : shareBtn(cats[0] && cats[0][1].gara_id)}</div><h3><a href="${href}">${esc(raceTitle(race.nome))}</a></h3><div class="hx-loc">${esc(tc(luogo))}</div>${body}</div></div>`;
+    return `<div class="hx-rk ${m.has ? '' : 'nomedia'}" data-href="${href}">${m.has ? mediaBlock(firstCode, m) : `<div class="hx-spine" style="--sp:${col}"></div>`}<div class="hx-rk-b"><div class="hx-rk-h">${tierBadges(race)}<span>${esc(staffetta ? 'Team Relay' : multi ? cats.map(c => catLabel(c[0]) || c[0]).join(' · ') : (catLabel(firstCode) || firstCode))}</span>${km ? `<span>·</span><span class="num">${km} km</span>` : ''}${staffetta ? '' : shareBtn(cats[0] && cats[0][1].gara_id)}</div><h3><a href="${href}">${esc(raceTitle(race.nome))}</a></h3><div class="hx-loc">${esc(tc(luogo))}</div>${body}${modificaTipo(race)}</div></div>`;
   }
 
   /* ---------- riga lista ---------- */
@@ -162,7 +165,7 @@
     const href = `/gara/${esc(race.id)}`;
     const cal = ctx.calById[(globalData.garaToCalId || {})[race.id] || toCalId(race.id)] || ctx.calById[race.id] || null;
     const luogo = tc(cal ? (cal.luogo || cal.regione || '') : (race.regione || ''));
-    const name = `<a href="${href}">${esc(raceTitle(race.nome))}</a><br><small>${esc(luogo)}</small>`;
+    const name = `<a href="${href}">${esc(raceTitle(race.nome))}</a><br><small>${esc(luogo)}</small>${modificaTipo(race)}`;
     if (race._pending) return `<tr data-href="${href}"><td>${name}</td><td>${esc(tc(race._categoriaLabel || ''))}</td><td>${tierBadges(race)}</td><td colspan="3" class="rs-wait">${race.data === ctx.today ? 'In attesa dei risultati' : 'Nessun risultato'}</td><td></td></tr>`;
     const m = mediaOf(race, ctx);
     const staffetta = squadreStaffetta(Object.entries(race.byCategory || {}));

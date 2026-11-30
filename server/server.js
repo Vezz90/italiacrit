@@ -1230,7 +1230,7 @@ async function _resolveGaraResults(id, cal, resultsRaw, calendar) {
 
 // ── Ciclocross e disciplina parallela (articoli di gara) ─────────
 const cxLib = require('./cx');
-let _cxBuilt = null, _cxSrc = null, _cxNum = '';
+let _cxBuilt = null, _cxSrc = null, _cxNum = '', _cxCorrections = null;
 // ordini d'arrivo di ciclocross inseriti a mano (manual_results con disciplina 'ciclocross'), nel formato di data/ciclocross:
 // gara_id = <nome gara>_<data>_<categoria>; se la FCI ha gia pubblicato quella gara e categoria vale la FCI
 async function _cxCalendarIds(garaIds) {
@@ -1275,8 +1275,11 @@ async function _cxDati() {
   if (!idx?.current) return null;
   const [cal, res0] = await Promise.all([readDataJsonFromGH(`ciclocross/${idx.current}/calendar.json`), readDataJsonFromGH(`ciclocross/${idx.current}/results.json`)]);
   if (!cal || !res0) return null;
-  const res = await _cxRigheManuali(cal, res0);
-  if (_cxSrc !== res0 || _cxNum !== _cxFirmaManuali) { _cxBuilt = { ...cxLib.buildCx(cal, res), stagione: String(idx.current).replace('-', '/') }; _cxSrc = res0; _cxNum = _cxFirmaManuali; }
+  const [res, correzioni] = await Promise.all([_cxRigheManuali(cal, res0), _leggiCorrezioniGare().catch(() => undefined)]);
+  if (_cxSrc !== res0 || _cxNum !== _cxFirmaManuali || _cxCorrections !== correzioni) {
+    _cxBuilt = { ...cxLib.buildCx(cal, res, correzioni), stagione: String(idx.current).replace('-', '/') };
+    _cxSrc = res0; _cxNum = _cxFirmaManuali; _cxCorrections = correzioni;
+  }
   return _cxBuilt;
 }
 // Calendario e risultati di una gara: su strada; se la strada non la conosce, quelli del ciclocross
@@ -1332,11 +1335,12 @@ let _cxTutteCache = { ts: 0, rows: null };
 async function _cxTutte() {
   if (_cxTutteCache.rows && Date.now() - _cxTutteCache.ts < 3600 * 1000) return _cxTutteCache.rows;
   const idx = await readDataJsonFromGH('ciclocross/index.json').catch(() => null);
-  const rows = []; let completo = true;
+  const rows = [];
+  const correzioni = await _leggiCorrezioniGare().catch(() => undefined); let completo = true;
   for (const k of (idx?.seasons || [])) {
     const [cal, res] = await Promise.all([readDataJsonFromGH(`ciclocross/${k}/calendar.json`), readDataJsonFromGH(`ciclocross/${k}/results.json`)]).catch(() => [null, null]);
     if (!cal || !res) { completo = false; continue; }
-    for (const r of cxLib.buildCx(cal, res).rows) rows.push(r);
+    for (const r of cxLib.buildCx(cal, res, correzioni).rows) rows.push(r);
   }
   if (rows.length && completo) _cxTutteCache = { ts: Date.now(), rows };
   return rows;
@@ -3460,33 +3464,34 @@ const GARA_EDITABLE_FIELDS = ['nome', 'data', 'cat', 'km', 'media', 'tipo', 'reg
 // Uniti qui i campi compatibili (tipo, moltiplicatore, nome→nome_gara) da
 // entrambe le fonti, entity_overrides vince in caso di conflitto perché
 // più recente/usata attivamente dall'admin.
-const GARA_ENTITY_OV_FIELDS = ['tipo', 'moltiplicatore', 'nome_gara'];
+const GARA_ENTITY_OV_FIELDS = ['tipo', 'moltiplicatore', 'nome_gara', 'tipo_manifestazione'];
 let _garaCorrectionsCache = null, _garaCorrectionsCacheTs = 0;
+async function _leggiCorrezioniGare() {
+  if (_garaCorrectionsCache && (Date.now() - _garaCorrectionsCacheTs) < 5 * 60 * 1000) {
+    return _garaCorrectionsCache;
+  }
+  const [{ data, error }, { data: entData, error: entErr }] = await Promise.all([
+    supabase.from('gara_overrides').select('gara_id, field, new_value').in('field', GARA_EDITABLE_FIELDS),
+    supabase.from('entity_overrides').select('entity_id, field, new_value')
+      .eq('entity_type', 'gara').in('field', GARA_ENTITY_OV_FIELDS),
+  ]);
+  if (error) throw error;
+  if (entErr) throw entErr;
+  const corrections = {};
+  for (const r of (data || [])) {
+    if (!corrections[r.gara_id]) corrections[r.gara_id] = {};
+    corrections[r.gara_id][r.field] = r.new_value;
+  }
+  for (const r of (entData || [])) {
+    if (!corrections[r.entity_id]) corrections[r.entity_id] = {};
+    corrections[r.entity_id][r.field] = r.new_value;
+  }
+  _garaCorrectionsCache = corrections;
+  _garaCorrectionsCacheTs = Date.now();
+  return corrections;
+}
 app.get('/api/gara-overrides/corrections', async (req, res) => {
-  try {
-    if (_garaCorrectionsCache && (Date.now() - _garaCorrectionsCacheTs) < 5 * 60 * 1000) {
-      return res.json({ corrections: _garaCorrectionsCache });
-    }
-    const [{ data, error }, { data: entData, error: entErr }] = await Promise.all([
-      supabase.from('gara_overrides').select('gara_id, field, new_value').in('field', GARA_EDITABLE_FIELDS),
-      supabase.from('entity_overrides').select('entity_id, field, new_value')
-        .eq('entity_type', 'gara').in('field', GARA_ENTITY_OV_FIELDS),
-    ]);
-    if (error) throw error;
-    if (entErr) throw entErr;
-    const corrections = {};
-    for (const r of (data || [])) {
-      if (!corrections[r.gara_id]) corrections[r.gara_id] = {};
-      corrections[r.gara_id][r.field] = r.new_value;
-    }
-    for (const r of (entData || [])) {
-      if (!corrections[r.entity_id]) corrections[r.entity_id] = {};
-      corrections[r.entity_id][r.field] = r.new_value;
-    }
-    _garaCorrectionsCache = corrections;
-    _garaCorrectionsCacheTs = Date.now();
-    res.json({ corrections });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  try { res.json({ corrections: await _leggiCorrezioniGare() }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // Correzioni a singole righe risultato (es. genere/categoria sbagliati alla
@@ -4164,7 +4169,14 @@ app.post('/api/admin/override/entity', requireAdmin, async (req, res) => {
   try {
     const { entity_type, entity_id, field, new_value } = req.body;
     if (!entity_type || !entity_id || !field) return res.status(400).json({ error: 'Campi mancanti' });
+    if (entity_type === 'gara' && field === 'tipo_manifestazione' && !/^(?:regionale|nazionale|internazionale|campionato_regionale|campionato_italiano)(?:\|[1-4])?$/.test(new_value)) {
+      return res.status(400).json({ error: 'Tipologia di gara non valida' });
+    }
     await queries.setEntityOverride({ entity_type, entity_id, field, new_value, edited_by: req.user.id });
+    if (entity_type === 'gara' && GARA_ENTITY_OV_FIELDS.includes(field)) {
+      _garaCorrectionsCache = null;
+      if (field === 'tipo_manifestazione') _cxTutteCache.rows = null;
+    }
     if (entity_type === 'team' && field === 'nome') _teamNomeCorrectionsCache = null;
 
     // Sincronizza extra_roster.json per nomi team e team_id atleti

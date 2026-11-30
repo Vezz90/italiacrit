@@ -1498,10 +1498,70 @@ function sanitizeExcludedGare(calendar, resultsRaw, athletes, excludedIds) {
 // sempre come stringa (stessa tabella/route delle esclusioni); i campi
 // numerici (km) restano stringa qui e vengono interpretati dove servono.
 let _garaCorrectionsPromise = null;
+let _tipiManifestazione = {};
+const _puntiOriginaliTipoGara = new WeakMap();
+function _tipoManifestazione(id, calendario) {
+  const valore = _tipiManifestazione[toCalId(id)]?.tipo_manifestazione || _tipiManifestazione[toCalId(calendario)]?.tipo_manifestazione;
+  if (!valore) return null;
+  const [tipo, mult] = valore.split('|');
+  return TIPI_GARA.includes(tipo) ? { tipo, mult: Number(mult) || multFromType(tipo) } : null;
+}
+function _applicaTipoManifestazione(gd) {
+  if (!Object.values(_tipiManifestazione).some(x => x.tipo_manifestazione)) return;
+  const aggiorna = (r, id, baseRisultato) => {
+    const correzione = _tipoManifestazione(id, gd.garaToCalId?.[id]);
+    if (!correzione) return 0;
+    const { tipo, mult } = correzione;
+    const prima = Number(r.punti_effettivi) || 0;
+    if (!_puntiOriginaliTipoGara.has(r)) _puntiOriginaliTipoGara.set(r, prima);
+    const base = Number(baseRisultato ?? r.punti_base ?? prima / (Number(r.moltiplicatore) || 1));
+    Object.assign(r, { tipo, moltiplicatore: mult, campionato_regionale: tipo === 'campionato_regionale', campionato_italiano: tipo === 'campionato_italiano' });
+    if (!('punti_effettivi' in r)) return 0;
+    r.punti_effettivi = base * mult;
+    return r.punti_effettivi - prima;
+  };
+  for (const g of gd.calendar) aggiorna(g, g.id);
+  const classifiche = gd._deltaTipoGara = new Map();
+  const puntiBase = new Map();
+  const chiave = (r, atleta, squadra) => [r.gara_id, atleta || squadra, r.posizione].join('|');
+  for (const r of gd.resultsRaw) {
+    if (r.punti_base != null && _tipoManifestazione(r.gara_id, gd.garaToCalId?.[r.gara_id])) {
+      puntiBase.set(chiave(r, r.atleta_id, r.team_id), r.punti_base);
+    }
+    aggiorna(r, r.gara_id);
+    const delta = (r.punti_effettivi || 0) - (_puntiOriginaliTipoGara.get(r) ?? (r.punti_effettivi || 0));
+    const codice = delta && getRankingFileCode(r);
+    if (!codice) continue;
+    if (!classifiche.has(codice)) classifiche.set(codice, { atleta_id: new Map(), team_id: new Map() });
+    for (const [chiave, m] of Object.entries(classifiche.get(codice))) {
+      const id = r[chiave];
+      if (id) m.set(id, (m.get(id) || 0) + delta);
+    }
+  }
+  for (const [lista, atleti] of [[gd.athletes, true], [gd.teams, false]]) for (const [id, x] of Object.entries(lista || {})) {
+    for (const r of x.risultati || []) {
+      const base = puntiBase.get(chiave(r, atleti ? id : r.atleta_id, id));
+      const delta = aggiorna(r, r.gara_id, base);
+      if (!delta) continue;
+      x.punti_totali = (x.punti_totali || 0) + delta;
+      const cat = getRankingFileCode(r);
+      if (x.punti_per_cat && cat) x.punti_per_cat[cat] = (x.punti_per_cat[cat] || 0) + delta;
+    }
+  }
+}
+function _classificaConTipoGara(data, codice, chiave) {
+  const delta = globalData?._deltaTipoGara?.get(codice)?.[chiave];
+  if (!delta?.size) return data;
+  return data.map(x => ({ ...x, punti: (x.punti || 0) + (delta.get(x[chiave]) || 0) }))
+    .sort((a, b) => b.punti - a.punti)
+    .map((x, i) => ({ ...x, pos: i + 1 }));
+}
+
 async function getGaraCorrections() {
   if (!_garaCorrectionsPromise) {
     _garaCorrectionsPromise = _apiCallWithTimeout('/gara-overrides/corrections', 4000, null).then(d => {
       if (!d) _garaCorrectionsPromise = null;
+      if (d?.corrections) _tipiManifestazione = d.corrections;
       return d?.corrections || {};
     });
   }
@@ -1848,6 +1908,7 @@ async function loadAll() {
   _applyManualResults(gd, activeManualResults);
   // Applica gli override manuali di team agli atleti FCI (sposta atleta + risultati nel team scelto)
   _applyAtletaTeamOverrides(gd, atletaTeamOv);
+  _applicaTipoManifestazione(gd);
   return gd;
 }
 
@@ -3159,14 +3220,15 @@ async function loadRanking(code) {
   if (!globalData) return data;
   const isFemale = code.endsWith('_F');
   const femaleSet = globalData._femaleIds;
-  if (!femaleSet) return data;
-  return data.filter(a => isFemale ? femaleSet.has(a.atleta_id) : !femaleSet.has(a.atleta_id));
+  const classifica = _classificaConTipoGara(data, code, 'atleta_id');
+  if (!femaleSet) return classifica;
+  return classifica.filter(a => isFemale ? femaleSet.has(a.atleta_id) : !femaleSet.has(a.atleta_id));
 }
 
 async function loadTeamRanking(code) {
   const _tbase = activeSeason ? `data/seasons/${activeSeason}/team_rankings` : 'data/team_rankings';
   const data = await loadJson(`${_tbase}/${code}.json`);
-  return data || [];
+  return _classificaConTipoGara(data || [], code, 'team_id');
 }
 
 // ── UTILITY ───────────────────────────────────────────────────
@@ -3488,9 +3550,25 @@ function flameSvg() {
 }
 
 function multFromType(tipo, isCR, isCI) {
-  if (isCI || tipo === 'internazionale') return 3;
-  if (isCR || tipo === 'nazionale') return 2;
+  if (isCI || tipo === 'internazionale' || tipo === 'campionato_italiano') return 3;
+  if (isCR || tipo === 'nazionale' || tipo === 'campionato_regionale') return 2;
   return 1;
+}
+
+const TIPI_GARA = ['regionale', 'nazionale', 'internazionale', 'campionato_regionale', 'campionato_italiano'];
+function _datiTipoGara(id) {
+  return globalData.resultsRaw.find(r => r.gara_id === id)
+    || globalData.calendar.find(g => g.id === (globalData.garaToCalId?.[id] || toCalId(id)));
+}
+async function _salvaTipoManifestazione(id, tipo, coefficiente) {
+  const base = toCalId(globalData.meta?.disciplina === 'ciclocross' ? id : globalData.garaToCalId?.[id] || id);
+  const valore = coefficiente ? tipo + '|' + coefficiente : tipo;
+  await apiCall('/admin/override/entity', { method: 'POST', body: {
+    entity_type: 'gara', entity_id: base, field: 'tipo_manifestazione', new_value: valore,
+  } });
+  (_tipiManifestazione[base] ||= {}).tipo_manifestazione = valore;
+  if (globalData.meta?.disciplina === 'ciclocross') window.CX?.rebuild();
+  else _applicaTipoManifestazione(globalData);
 }
 
 // ── ADMIN EDIT SYSTEM ─────────────────────────────────────────
@@ -3498,7 +3576,7 @@ const ADMIN_EDIT_FIELDS = {
   gara: [
     { key: 'nome_gara',     label: 'Nome gara',     type: 'text' },
     { key: 'tipo',          label: 'Tipo gara',      type: 'select',
-      options: ['regionale','nazionale','internazionale','campionato_regionale','campionato_italiano'] },
+      options: TIPI_GARA },
     { key: 'moltiplicatore', label: 'Moltiplicatore (x4 = Mondiali, x3 = Europei/Campionato Italiano)', type: 'select', options: ['1','2','3','4'] },
     { key: 'pcs_race_slug', label: 'Slug PCS — percorso dopo procyclingstats.com/ (es. national-race/coppa-campioni/2026)', type: 'text' },
   ],
@@ -3800,6 +3878,11 @@ window.openAdminEdit = async function(entityType, entityId) {
     const { overrides } = await apiCall(`/admin/override/entity/${entityType}/${encodeURIComponent(entityId)}`);
     if (overrides) current = { ...current, ...overrides };
   } catch(_) {}
+  const gara = entityType === 'gara' && _datiTipoGara(entityId);
+  if (gara) {
+    current.tipo = gara.campionato_italiano ? 'campionato_italiano' : gara.campionato_regionale ? 'campionato_regionale' : gara.tipo;
+    current.moltiplicatore = String(gara.moltiplicatore || multFromType(current.tipo));
+  }
   // Memorizza i valori iniziali per salvare solo ciò che cambia
   window._adminEditCurrent = { ...current };
 
@@ -3809,7 +3892,7 @@ window.openAdminEdit = async function(entityType, entityId) {
       return `<input type="hidden" id="aedit-${f.key}" value="${val}" />`;
     }
     if (f.type === 'select') {
-      const opts = f.options.map(o => `<option value="${o}" ${current[f.key] === o ? 'selected' : ''}>${f.key === 'categoria' ? esc(catLabel(o)) : o}</option>`).join('');
+      const opts = f.options.map(o => `<option value="${o}" ${current[f.key] === o ? 'selected' : ''}>${f.key === 'categoria' ? esc(catLabel(o)) : f.key === 'tipo' ? o.replace(/_/g, ' ') : o}</option>`).join('');
       const emptyOpt = f.key === 'categoria' ? `<option value="" ${!current[f.key] ? 'selected' : ''}>— non correggere (usa quella rilevata) —</option>` : '';
       return `<label class="auth-label">${f.label}<select id="aedit-${f.key}" class="auth-input">${emptyOpt}${opts}</select></label>`;
     }
@@ -3849,6 +3932,14 @@ window.openAdminEdit = async function(entityType, entityId) {
   document.body.appendChild(overlay);
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
 
+  if (gara) {
+    const tipo = overlay.querySelector('#aedit-tipo'), mult = overlay.querySelector('#aedit-moltiplicatore');
+    tipo.addEventListener('change', () => {
+      const automatico = tipo.value !== current.tipo;
+      mult.value = automatico ? String(multFromType(tipo.value)) : current.moltiplicatore;
+      mult.disabled = automatico;
+    });
+  }
   // Team autocomplete logic (solo per atleta)
   if (entityType === 'atleta') {
     window._openAdminEditTeamSearch = (q) => {
@@ -3901,9 +3992,20 @@ window.saveAdminEdit = async function(entityType, entityId) {
     let _importNeeded = null; // { atleta_id, nome, cognome } se team cambia
     for (const f of fields) {
       const el = document.getElementById('aedit-' + f.key);
-      if (!el) continue;
+      if (!el || el.disabled) continue;
       const val = el.value.trim();
       if (val === String(initial[f.key] ?? '').trim()) continue;
+      if (entityType === 'gara' && f.key === 'tipo' && _datiTipoGara(entityId)) {
+        await _salvaTipoManifestazione(entityId, val);
+        continue;
+      }
+      if (entityType === 'gara' && f.key === 'moltiplicatore') {
+        const correzione = _tipoManifestazione(entityId, globalData.garaToCalId?.[entityId]);
+        if (correzione) {
+          await _salvaTipoManifestazione(entityId, correzione.tipo, val);
+          continue;
+        }
+      }
       await apiCall('/admin/override/entity', {
         method: 'POST',
         body: { entity_type: entityType, entity_id: entityId, field: f.key, new_value: val }
@@ -3991,6 +4093,7 @@ window.saveAdminEdit = async function(entityType, entityId) {
     const _aeHash = _resolveVirtualHash();
     if (entityType === 'atleta' && _aeHash.includes(`/atleta/${entityId}`)) renderAtleta(entityId);
     if (entityType === 'team' && _aeHash.includes(`/team/${entityId}`)) renderTeam(entityId);
+    if (entityType === 'gara' && _aeHash.startsWith('#/risultati')) renderRisultati();
     if (entityType === 'gara' && _aeHash.includes(`/gara/${entityId}`)) renderGara(entityId);
 
     if (_importNeeded) {
@@ -4346,6 +4449,7 @@ window.setSeason = async (year) => {
       extraRoster: {},
     });
     activeSeason = yNum;
+    _applicaTipoManifestazione(globalData);
     invalidatePhotoCache();
     updateSeasonChip();
     route();

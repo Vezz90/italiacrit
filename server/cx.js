@@ -15,7 +15,17 @@ function seasonOfRace(id) {
   return `${y}-${String(y + 1).slice(-2)}`;
 }
 
-function buildCx(cal, res) {
+const PUNTI = [0, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
+function classificaGara(g, valore) {
+  const [manuale, coefficiente] = String(valore || '').split('|');
+  const ci = manuale ? manuale === 'campionato_italiano' : /\bcampionat[oi]\s+italian[oi]\b/i.test(g.nome) && !/societ/i.test(g.nome);
+  const cr = manuale ? manuale === 'campionato_regionale' : !ci && /\bcampionat[oi]\s+regional[ei]\b/i.test(g.nome);
+  const tipo = manuale || (ci ? 'campionato_italiano' : cr ? 'campionato_regionale' : String(g.geo || 'Regionale').toLowerCase());
+  const moltiplicatore = Number(coefficiente) || (ci || tipo === 'internazionale' ? 3 : cr || tipo === 'nazionale' ? 2 : 1);
+  return { tipo, moltiplicatore, campionato_regionale: cr, campionato_italiano: ci };
+}
+
+function buildCx(cal, res, corrections = {}) {
   const gare = {};
   for (const g of cal || []) gare[g.fci_id] = g;
   const list = (res || []).map(r => ({ ...r, _pc: 0 }));
@@ -41,7 +51,7 @@ function buildCx(cal, res) {
   const rows = [];
   const calendar = [...new Map((cal || []).filter(g => g.data).map(g => {
     const id = calendarId(g);
-    return [id, { id, nome: g.nome, data: g.data, tipo: String(g.geo || 'Regionale').toLowerCase(),
+    return [id, { id, nome: g.nome, data: g.data, ...classificaGara(g, corrections[id]?.tipo_manifestazione),
       regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '', categoria: g.categorie_ammesse || g.classe || '' }];
   })).values()];
   for (const r of list) {
@@ -50,9 +60,10 @@ function buildCx(cal, res) {
     const calId = calendarId(g);
     const base = r.cat.replace(/_[MF]$/, ''), genere = r.cat.endsWith('_F') ? 'F' : 'M';
     const parts = String(r.nome || '').trim().split(/\s+/);
-    const campReg = /campionato regionale/i.test(g.nome), campIt = /campionato italiano/i.test(g.nome) && !/societ/i.test(g.nome);
+    const classifica = classificaGara(g, corrections[calId]?.tipo_manifestazione);
+    const punti_base = PUNTI[pos] || 0;
     rows.push({ _cx: true, gara_id: `${calId}_${r.cat}`, nome_gara: g.nome, data: g.data, categoria: CAT_LABEL[base] || base, genere,
-      tipo: String(g.geo || 'Regionale').toLowerCase(), campionato_regionale: campReg, campionato_italiano: campIt, regione: String(g.regione || '').toUpperCase(),
+      ...classifica, punti_base, punti_effettivi: punti_base * classifica.moltiplicatore, regione: String(g.regione || '').toUpperCase(),
       posizione: pos, cognome: parts.shift() || '', nome: parts.join(' '), atleta_id: r.atleta_id, team: r.club || '', team_id: slug(r.club), tempo: r.tempo || '', km: '', media: '' });
   }
   return { rows, calendar };

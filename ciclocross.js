@@ -20,7 +20,6 @@
   // Visibilità: true = ciclocross aperto a tutti gli utenti; false = solo admin (come la pista quando era in lavorazione)
   const CX_PUBLIC = true;
   const isAdmin = () => { if (CX_PUBLIC) return true; try { return (JSON.parse(localStorage.getItem('italiacrit-user') || 'null') || {}).role === 'admin'; } catch (e) { return false; } };
-  const MULT = { regionale: 1, nazionale: 2, internazionale: 3 };
   const CAT_LABEL = { ELI: 'Elite-Under23', JUN: 'Juniores', AL: 'Allievi', ES1: 'Esordienti 1° Anno', ES2: 'Esordienti 2° Anno' };
   const MODE_KEY = 'ics-disciplina';
   const slug = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -54,7 +53,7 @@
   }
   const cxAttese = {};   // stagioni in arrivo: chi le chiede nel frattempo aspetta la stessa richiesta
   async function caricaStagione(key) {
-    const [cal, res, [aliases, manuali]] = await Promise.all([getJson(`/data/ciclocross/${key}/calendar.json`), getJson(`/data/ciclocross/${key}/results.json`), extra()]);
+    const [cal, res, [aliases, manuali]] = await Promise.all([getJson(`/data/ciclocross/${key}/calendar.json`), getJson(`/data/ciclocross/${key}/results.json`), extra(), getGaraCorrections()]);
     const dati = { key, cal, res, aliases };
     if (Array.isArray(manuali)) unisciManuali(dati, manuali);
     return (cxStore[key] = dati);
@@ -246,19 +245,22 @@
     };
     const roadAth = (liveGd && liveGd.athletes) || {};
 
-    const calendar = [], seenCal = {};
+    const calendar = [];
     const isSoc = (n) => /societ/i.test(n);                       // "Campionato italiano di società": non è un titolo individuale
-    const flags = (g) => ({ cr: /campionato regionale/i.test(g.nome), ci: /campionato italiano/i.test(g.nome) && !isSoc(g.nome) });
-    // Come su strada: il campionato regionale (nel nome, o perche' l'admin ci ha proclamato un campione) vale almeno x2
     const titoli = (typeof _regionalChampionByGara !== 'undefined' && _regionalChampionByGara) || {};
-    const conTitolo = (gid) => !!(titoli[gid] && titoli[gid].length);
-    const multDi = (tipo, cr) => Math.max(MULT[tipo] || 1, cr ? 2 : 1);
+    const regionali = new Set(Object.keys(titoli).filter(id => titoli[id]?.length).map(toCalId));
+    const perGara = new Map();
     const calEntry = (g) => {
-      const tipo = String(g.geo || 'Regionale').toLowerCase(), f = flags(g), calId = `${slug(g.nome)}_${g.data}`;
-      if (!f.ci && Object.keys(titoli).some(k => k.startsWith(calId + '_') && conTitolo(k))) f.cr = true;
-      if (!seenCal[calId]) {
-        seenCal[calId] = 1;
-        calendar.push({ id: calId, nome: g.nome, data: g.data, tipo, moltiplicatore: multDi(tipo, f.cr), campionato_regionale: f.cr, campionato_italiano: f.ci,
+      const calId = slug(g.nome) + '_' + g.data;
+      if (!perGara.has(calId)) {
+        const correzione = _tipoManifestazione(calId);
+        const manuale = correzione?.tipo;
+        const ci = manuale ? manuale === 'campionato_italiano' : /\bcampionat[oi]\s+italian[oi]\b/i.test(g.nome) && !isSoc(g.nome);
+        const cr = manuale ? manuale === 'campionato_regionale' : !ci && (/\bcampionat[oi]\s+regional[ei]\b/i.test(g.nome) || regionali.has(calId));
+        const tipo = manuale || (ci ? 'campionato_italiano' : cr ? 'campionato_regionale' : String(g.geo || 'Regionale').toLowerCase());
+        const classifica = { tipo, moltiplicatore: correzione?.mult ?? multFromType(tipo, cr, ci), campionato_regionale: cr, campionato_italiano: ci };
+        perGara.set(calId, classifica);
+        calendar.push({ id: calId, nome: g.nome, data: g.data, ...classifica,
           regione: String(g.regione || '').toUpperCase(), categoria: g.categorie_ammesse || g.classe || '', luogo: g.luogo || '', fci_id: g.fci_id });
       }
       return calId;
@@ -297,13 +299,11 @@
     for (const r of res) {
       const g = gare[r.gara]; if (!g) continue;
       const pos = r._pc || parseInt(r.pos, 10); if (!(pos >= 1)) continue;
-      const tipo = String(g.geo || 'Regionale').toLowerCase();
-      const calId = `${slug(g.nome)}_${g.data}`;
-      const code = r.cat;                                   // es. ES2_M
+      const calId = calEntry(g);
+      const classifica = perGara.get(calId);
+      const mult = classifica.moltiplicatore;
+      const code = r.cat;
       const base = code.replace(/_[MF]$/, ''), gen = code.endsWith('_F') ? 'F' : 'M';
-      const isCI = flags(g).ci, isCR = flags(g).cr || (!isCI && conTitolo(`${calId}_${code}`));
-      const mult = multDi(tipo, isCR);
-      calEntry(g);
       // "COGNOME NOME" → cognome/nome (riusa la scheda su strada se c'è)
       const known = roadAth[r.atleta_id];
       let cognome, nome;
@@ -315,8 +315,7 @@
       }
       const tm = teamOf(r.club);
       const pb = (typeof BASEPTS !== 'undefined' && BASEPTS[pos]) || 0;
-      const row = { gara_id: `${calId}_${code}`, nome_gara: g.nome, data: g.data, categoria: CAT_LABEL[base] || base, genere: gen, tipo,
-        moltiplicatore: mult, campionato_regionale: isCR, campionato_italiano: isCI,
+      const row = { gara_id: `${calId}_${code}`, nome_gara: g.nome, data: g.data, categoria: CAT_LABEL[base] || base, genere: gen, ...classifica,
         regione: String(g.regione || '').toUpperCase(), posizione: pos, cognome, nome, atleta_id: r.atleta_id,
         team: tm.nome, team_id: tm.id, tempo: r.tempo || '', km: '', media: '', punti_base: pb, punti_effettivi: pb * mult, _scrape_seq: ++seq };
       if (r.manuale) { row._manual = true; row._manualId = r._manualId; }
@@ -325,7 +324,7 @@
 
       const a = athletes[r.atleta_id] ||= { id: r.atleta_id, nome, cognome, team_attuale: tm.nome, team_id: tm.id, categoria: code, genere: gen, punti_totali: 0, risultati: [], _last: '' };
       const entry = { gara_id: row.gara_id, nome_gara: row.nome_gara, data: row.data, posizione: pos, punti_effettivi: row.punti_effettivi, team: tm.nome,
-        moltiplicatore: mult, tipo, regione: row.regione, km: '', media: '' };
+        ...classifica, regione: row.regione, km: '', media: '' };
       a.risultati.push(entry); a.punti_totali += row.punti_effettivi;
       if (row.data >= a._last) { a._last = row.data; a.team_attuale = tm.nome; a.team_id = tm.id; a.categoria = code; a.genere = gen; }
 

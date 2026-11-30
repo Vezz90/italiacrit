@@ -57,7 +57,8 @@
       const a = td.querySelector('a'), vinc = td.querySelector('.rs-w'), sotto = td.querySelector('small');
       const unite = td.colSpan > 1 ? ` colspan="${td.colSpan}"` : '';
       if (vinc) { const pos = testo(vinc.querySelector('.hx-med')), nome = testo(vinc).slice(pos.length).trim(), l = td.querySelector('a'); return `<td${unite}><span class="p p${e_(pos)}">${e_(pos)}°</span> ${l ? `<a href="${e_(l.getAttribute('href'))}">${e_(nome)}</a>` : e_(nome)}</td>`; }
-      if (a) return `<td class="gara-nome"><a href="${e_(a.getAttribute('href'))}"><b>${e_(testo(a))}</b></a>${sotto ? `<span class="sq">${e_(testo(sotto))}</span>` : ''}</td>`;
+      const modifica = td.querySelector('[data-tipo-gara]');
+      if (a) return `<td class="gara-nome"><a href="${e_(a.getAttribute('href'))}"><b>${e_(testo(a))}</b></a>${sotto ? `<span class="sq">${e_(testo(sotto))}</span>` : ''}${modifica ? ` <button type="button" data-tipo-gara="${e_(modifica.dataset.tipoGara)}">${e_(testo(modifica))}</button>` : ''}</td>`;
       return `<td${unite}>${e_(testo(td))}</td>`;
     }).join('');
     return `<tr ${tr.dataset.href ? `data-apri="${e_(tr.dataset.href)}"` : ''}>${dati}</tr>`;
@@ -178,6 +179,7 @@
     const q = s => ev.target.closest ? ev.target.closest(s) : null;
     const gg = k => { const [i, j, n] = k.split('.').map(Number); return { g: G[i] && G[i].gare[j], n }; };
     const c = q('[data-condividi]'); if (c) { const x = gg(c.dataset.condividi).g; if (!x) return; datiCondivisione(((x.condividi.getAttribute('onclick') || '').match(/quickShareGara\('([^']+)'/) || [])[1]); return x.condividi.click(); }
+    const tipo = q('[data-tipo-gara]'); if (tipo) return window.openAdminEdit('gara', tipo.dataset.tipoGara);
     const a = q('[data-azione]'); if (a) { const x = gg(a.dataset.azione); return x.g && x.g.azioni[x.n].click(); }
     if (window.ICSN.clic(ev, radice)) return;
     const d = q('[data-disc]'); if (d) { const b = document.querySelector(`main .cx-seg button[data-m="${d.dataset.disc}"]`); return b ? sito(() => b.click()) : null; }
