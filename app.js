@@ -1378,17 +1378,10 @@ async function loadJson(path) {
 let _excludedGaraIdsPromise = null;
 async function getExcludedGaraIds() {
   if (!_excludedGaraIdsPromise) {
-    _excludedGaraIdsPromise = (async () => {
-      try {
-        const r = await fetch(`${API_BASE}/gara-overrides/excluded`);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        return new Set(d.excluded || []);
-      } catch (e) {
-        console.warn('getExcludedGaraIds:', e);
-        return new Set();
-      }
-    })();
+    _excludedGaraIdsPromise = _apiCallWithTimeout('/gara-overrides/excluded', 4000, null).then(d => {
+      if (!d) _excludedGaraIdsPromise = null;
+      return new Set(d?.excluded || []);
+    });
   }
   return _excludedGaraIdsPromise;
 }
@@ -1507,17 +1500,10 @@ function sanitizeExcludedGare(calendar, resultsRaw, athletes, excludedIds) {
 let _garaCorrectionsPromise = null;
 async function getGaraCorrections() {
   if (!_garaCorrectionsPromise) {
-    _garaCorrectionsPromise = (async () => {
-      try {
-        const r = await fetch(`${API_BASE}/gara-overrides/corrections`);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        return d.corrections || {};
-      } catch (e) {
-        console.warn('getGaraCorrections:', e);
-        return {};
-      }
-    })();
+    _garaCorrectionsPromise = _apiCallWithTimeout('/gara-overrides/corrections', 4000, null).then(d => {
+      if (!d) _garaCorrectionsPromise = null;
+      return d?.corrections || {};
+    });
   }
   return _garaCorrectionsPromise;
 }
@@ -1559,17 +1545,10 @@ function applyGaraCorrections(calendar, resultsRaw, athletes, corrections) {
 let _risultatoCorrectionsPromise = null;
 async function getRisultatoCorrections() {
   if (!_risultatoCorrectionsPromise) {
-    _risultatoCorrectionsPromise = (async () => {
-      try {
-        const r = await fetch(`${API_BASE}/risultato-overrides/corrections`);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        return d.corrections || {};
-      } catch (e) {
-        console.warn('getRisultatoCorrections:', e);
-        return {};
-      }
-    })();
+    _risultatoCorrectionsPromise = _apiCallWithTimeout('/risultato-overrides/corrections', 4000, null).then(d => {
+      if (!d) _risultatoCorrectionsPromise = null;
+      return d?.corrections || {};
+    });
   }
   return _risultatoCorrectionsPromise;
 }
@@ -1604,17 +1583,10 @@ function applyRisultatoCorrections(resultsRaw, athletes, corrections) {
 let _teamNomeCorrectionsPromise = null;
 async function getTeamNomeCorrections() {
   if (!_teamNomeCorrectionsPromise) {
-    _teamNomeCorrectionsPromise = (async () => {
-      try {
-        const r = await fetch(`${API_BASE}/team-overrides/corrections`);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        return d.corrections || {};
-      } catch (e) {
-        console.warn('getTeamNomeCorrections:', e);
-        return {};
-      }
-    })();
+    _teamNomeCorrectionsPromise = _apiCallWithTimeout('/team-overrides/corrections', 4000, null).then(d => {
+      if (!d) _teamNomeCorrectionsPromise = null;
+      return d?.corrections || {};
+    });
   }
   return _teamNomeCorrectionsPromise;
 }
@@ -1701,16 +1673,17 @@ function fixCompoundSurname(cognome, nome) {
 // vedi _scheduleBackendRetry per il riallineamento in background.
 function _apiCallWithTimeout(path, timeoutMs, fallbackValue) {
   return (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       const r = await fetch(`${API_BASE}${path}`, { signal: ctrl.signal });
-      clearTimeout(timer);
       if (!r.ok) throw new Error('status ' + r.status);
       return await r.json();
     } catch {
       _scheduleBackendRetry();
       return fallbackValue;
+    } finally {
+      clearTimeout(timer);
     }
   })();
 }
@@ -1744,11 +1717,10 @@ async function loadAll() {
   const videosPromise = IS_LOCAL
     ? loadJson('data/videos.json')
     : (async () => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 5000);
         try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 5000); // 5s timeout
           const r = await fetch(`${API_BASE}/videos`, { signal: ctrl.signal });
-          clearTimeout(timer);
           if (!r.ok) throw new Error('status ' + r.status);
           return await r.json();
         } catch {
@@ -1767,6 +1739,8 @@ async function loadAll() {
             } catch { /* ignora */ }
           }, 8000);
           return fallback || {};
+        } finally {
+          clearTimeout(timer);
         }
       })();
 
@@ -1791,7 +1765,7 @@ async function loadAll() {
     getTeamNomeCorrections(),
     getRisultatoCorrections(),
     loadJson('data/rankings_extra_included.json').catch(() => null),
-    apiCall('/regional-champions').catch(() => ({ titles: [] })),
+    IS_LOCAL ? apiCall('/regional-champions').catch(() => ({ titles: [] })) : _apiCallWithTimeout('/regional-champions', 4000, { titles: [] }),
   ]);
   _rankingsIncludedManualIds = new Set(Array.isArray(rankingsExtraIncluded) ? rankingsExtraIncluded : []);
   // Titoli di Campione Regionale assegnati a mano da un admin (vedi badge sul

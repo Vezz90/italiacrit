@@ -20,11 +20,21 @@
   // ---------- foto, video, archivio: letti una volta ----------
   const memo = new Map();
   const una = (k, fn) => { if (!memo.has(k)) { const p = fn(); memo.set(k, p); p.catch(() => memo.delete(k)); } return memo.get(k); };
-  const json = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); });
+  async function json(u, timeoutMs = 0) {
+    const controller = timeoutMs ? new AbortController() : null;
+    const timer = controller && setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const r = await fetch(u, controller ? { signal: controller.signal } : undefined);
+      if (!r.ok) throw new Error(u + ' ' + r.status);
+      return await r.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   const foto = () => una('foto', async () => {
     const m = new Map();
     const metti = (g, url, credito) => { if (g && url && !m.has(g)) m.set(g, { url, credito: credito || '' }); };
-    const [a, b, c] = await Promise.all(['/race-photos', '/xpix-photos', '/ic-photos'].map(p => json(API_BASE + p).catch(() => ({ photos: [] }))));
+    const [a, b, c] = await Promise.all(['/race-photos', '/xpix-photos', '/ic-photos'].map(p => json(API_BASE + p, 2000).catch(() => ({ photos: [] }))));
     for (const p of a.photos || []) if (p.filename) metti(p.gara_id, `${PHOTOS_BASE}/photos/${p.filename}`, p.photographer);
     for (const p of [...(b.photos || []), ...(c.photos || [])]) { const u = (p.photos?.[0]) || p.url; if (/^https?:/.test(u || '')) metti(p.gara_id, icProxy(u), ''); }
     const perBase = new Map();
@@ -34,7 +44,7 @@
     return cerca;
   });
   const video = () => una('video', async () => {
-    const v = await json(API_BASE + '/videos');
+    const v = globalData?.videos || await json(API_BASE + '/videos', 2000);
     let l = Array.isArray(v) ? v : v.videos || v;
     if (!Array.isArray(l)) l = Object.entries(l || {}).flatMap(([k, x]) => [].concat(x).map(y => ({ ...y, gara_id: y.gara_id || k })));
     return l;
@@ -43,6 +53,7 @@
 
   // ---------- stagione ----------
   async function sezione(genere, categoria) {
+    const fotoPronte = foto().catch(() => () => null);
     const codici = codiciDi(genere, categoria), vale = new Set(codici);
     const righe = (globalData.resultsRaw || []).map(r => ({ r, c: codice(r) })).filter(x => vale.has(x.c) && x.r.gara_id);
     const gare = new Map();
@@ -98,7 +109,7 @@
       return { su: su.sort((a, b) => b.salto - a.salto || a.a - b.a).slice(0, 5), giu: giu.sort((a, b) => a.salto - b.salto || a.da - b.da).slice(0, 5) };
     };
 
-    const cerca = await foto().catch(() => () => null);
+    const cerca = await fotoPronte;
     const vincitori = g => righe.filter(x => x.r.gara_id === g && +x.r.posizione === 1).map(x => x.r);
     const voceGara = g => {
       const x = gare.get(g), w = vincitori(g);
