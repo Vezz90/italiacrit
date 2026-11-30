@@ -24077,8 +24077,8 @@ function _catLabelToCode(label, genere) {
   return base ? `${base}_${g}` : '';
 }
 
-function _mrDeriveMeta(garaId, sampleRow) {
-  const calEntry = (globalData?.calendar || []).find(g => g.id === garaId) || (window._mrNewGara && window._mrNewGara[garaId]) || null;
+function _mrDeriveMeta(garaId, sampleRow, dati = globalData) {
+  const calEntry = (dati?.calendar || []).find(g => g.id === garaId) || (window._mrNewGara && window._mrNewGara[garaId]) || null;
   // Suffissi reali del gara_id (verificati sui dati): ELI, JUN, AL, ES1, ES2.
   const m = garaId.match(/_(ELI|JUN|AL|ES1|ES2)_(M|F)$/);
   // Se non c'è ancora nessun risultato campione (gara mai scrapata/inserita
@@ -24129,7 +24129,7 @@ function _mrDeriveMeta(garaId, sampleRow) {
     categoriaUnresolved,
     sceltaLibera: !m,
     // gara di ciclocross: la riga va nel ciclocross, mai tra i risultati su strada
-    disciplina: (globalData?.meta?.disciplina === 'ciclocross' || document.body.classList.contains('disc-cx')) ? 'ciclocross' : 'strada',
+    disciplina: (dati?.meta?.disciplina === 'ciclocross' || (dati === globalData && document.body.classList.contains('disc-cx'))) ? 'ciclocross' : 'strada',
     tipo: sampleRow?.tipo || calEntry?.tipo || 'regionale',
     moltiplicatore: sampleRow?.moltiplicatore || calEntry?.moltiplicatore || 1,
     campionato_regionale: sampleRow?.campionato_regionale ?? calEntry?.campionato_regionale ?? false,
@@ -24557,12 +24557,12 @@ function _mrTeamsDiffer(a, b) {
 // nella stessa categoria/team). Filtra per categoria+genere della gara come
 // l'autocomplete manuale; il team, se combacia, è solo un rinforzo di
 // fiducia — non è richiesto (l'OCR può sbagliare anche quello).
-function _mrAutoMatchAthlete(rawCognome, rawNome, rawTeam, meta) {
+function _mrAutoMatchAthlete(rawCognome, rawNome, rawTeam, meta, atleti = globalData?.athletes) {
   const needle = _mrWordList(`${rawCognome || ''} ${rawNome || ''}`);
-  if (needle.length < 2 || !globalData?.athletes) return null;
+  if (needle.length < 2 || !atleti) return null;
   const needleTeam = _mrWordSet(rawTeam);
   let best = null;
-  for (const [id, a] of Object.entries(globalData.athletes)) {
+  for (const [id, a] of Object.entries(atleti)) {
     if (meta.genere && a.genere && a.genere !== meta.genere) continue;
     if (meta.categoria && a.categoria && a.categoria !== meta.categoria) continue;
     const haystack = _mrWordList(`${a.cognome || ''} ${a.nome || ''}`);
@@ -24575,6 +24575,25 @@ function _mrAutoMatchAthlete(rawCognome, rawNome, rawTeam, meta) {
     if (!best || score > best.score) best = { id, cognome: a.cognome || '', nome: a.nome || '', team: a.team_attuale || '', score };
   }
   return best;
+}
+
+function _mrPreparaRigaImportata(r, meta, atleti = globalData?.athletes) {
+  // riga con atleta gia' identificato (es. importata da PCS): si usa quel profilo, senza ricercarlo per categoria
+  if (r.atletaId && atleti?.[r.atletaId]) {
+    const a = atleti[r.atletaId];
+    return { pos: r.pos, cognome: a.cognome || r.cognome, nome: a.nome || r.nome, team: r.team || a.team_attuale || '', tempo: r.tempo || '', atletaId: r.atletaId, _autoMatched: true, _ocrRaw: `${a.cognome || ''} ${a.nome || ''}`.trim(), _dbTeam: a.team_attuale || '' };
+  }
+  const match = _mrAutoMatchAthlete(r.cognome, r.nome, r.team, meta, atleti);
+  if (match) {
+    // Se la foto riporta una nazionale/rappresentativa ma l'atleta ha già
+    // un club reale a database, resta il club (vedi _mrIsNationalTeam) —
+    // altrimenti si registra come detto sulla foto (può davvero essere
+    // cambiato team rispetto all'ultima volta che l'abbiamo visto).
+    const team = (match.team && _mrIsNationalTeam(r.team)) ? match.team : (r.team || match.team);
+    return { pos: r.pos, cognome: match.cognome, nome: match.nome, team, tempo: r.tempo || '', atletaId: match.id, _autoMatched: true, _ocrRaw: `${r.cognome || ''} ${r.nome || ''}`.trim(), _dbTeam: match.team || '' };
+  }
+  return { pos: r.pos, cognome: r.cognome || '', nome: r.nome || '', team: r.team || '', tempo: r.tempo || '', atletaId: null,
+           _raw: `${r.cognome || ''} ${r.nome || ''}`.trim(), _ocrCognome: r.cognome || '', _ocrNome: r.nome || '', _ocrTeam: r.team || '' };
 }
 
 window.openManualResultBulkForm = (garaId, prefilledRows, catHint) => {
@@ -24604,24 +24623,7 @@ window.openManualResultBulkForm = (garaId, prefilledRows, catHint) => {
   window._mrBulkGaraId = garaId;
   window._mrBulkFromOcr = !!(prefilledRows && prefilledRows.length);
   if (prefilledRows && prefilledRows.length) {
-    window._mrBulkRows = prefilledRows.map(r => {
-      // riga con atleta gia' identificato (es. importata da PCS): si usa quel profilo, senza ricercarlo per categoria
-      if (r.atletaId && globalData?.athletes?.[r.atletaId]) {
-        const a = globalData.athletes[r.atletaId];
-        return { pos: r.pos, cognome: a.cognome || r.cognome, nome: a.nome || r.nome, team: r.team || a.team_attuale || '', tempo: r.tempo || '', atletaId: r.atletaId, _autoMatched: true, _ocrRaw: `${a.cognome || ''} ${a.nome || ''}`.trim(), _dbTeam: a.team_attuale || '' };
-      }
-      const match = _mrAutoMatchAthlete(r.cognome, r.nome, r.team, window._mrMeta);
-      if (match) {
-        // Se la foto riporta una nazionale/rappresentativa ma l'atleta ha già
-        // un club reale a database, resta il club (vedi _mrIsNationalTeam) —
-        // altrimenti si registra come detto sulla foto (può davvero essere
-        // cambiato team rispetto all'ultima volta che l'abbiamo visto).
-        const team = (match.team && _mrIsNationalTeam(r.team)) ? match.team : (r.team || match.team);
-        return { pos: r.pos, cognome: match.cognome, nome: match.nome, team, tempo: r.tempo || '', atletaId: match.id, _autoMatched: true, _ocrRaw: `${r.cognome || ''} ${r.nome || ''}`.trim(), _dbTeam: match.team || '' };
-      }
-      return { pos: r.pos, cognome: r.cognome || '', nome: r.nome || '', team: r.team || '', tempo: r.tempo || '', atletaId: null,
-               _raw: `${r.cognome || ''} ${r.nome || ''}`.trim(), _ocrCognome: r.cognome || '', _ocrNome: r.nome || '', _ocrTeam: r.team || '' };
-    });
+    window._mrBulkRows = prefilledRows.map(r => _mrPreparaRigaImportata(r, window._mrMeta));
   } else if (allRows.length) {
     const byPos = new Map();
     allRows.forEach(r => { if (!byPos.has(r.posizione)) byPos.set(r.posizione, r); });
@@ -24646,7 +24648,7 @@ window.openManualResultBulkForm = (garaId, prefilledRows, catHint) => {
       <p style="font-size:0.76rem;color:var(--text-muted);margin:0 0 12px">Cerca il corridore per nome e seleziona il profilo dai suggerimenti. Lascia vuote le righe che non ti servono.${prefilledRows && prefilledRows.length ? ' <strong style="color:var(--accent)">Righe estratte dalla foto — controlla nomi e team prima di salvare, l\'OCR può sbagliare su scritte poco chiare o tagliate.</strong>' : ''}</p>
       ${window._mrMeta?.esordientiAmbiguous ? _mrEsordientiAnnoPicker('mr-bulk-anno') : ''}
       ${window._mrMeta?.categoriaUnresolved || window._mrMeta?.sceltaLibera ? _mrCategoriaPicker('mr-bulk-cat') : ''}
-      ${!prefilledRows ? `<button onclick="document.getElementById('modal-overlay').remove();window.openOcrArrivoUpload('${escJs(garaId)}','${escJs(window._mrBulkCatHint || '')}')" style="margin-bottom:10px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📷 Compila da foto dell'ordine d'arrivo</button><button onclick="document.getElementById('modal-overlay').remove();window.openPdfArrivoUpload('${escJs(garaId)}')" style="margin:0 0 10px 6px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📄 Compila da PDF</button>` : ''}
+      ${!prefilledRows ? `<button onclick="document.getElementById('modal-overlay').remove();window.openOcrArrivoUpload('${escJs(garaId)}','${escJs(window._mrBulkCatHint || '')}')" style="margin-bottom:10px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📷 Compila da foto dell'ordine d'arrivo</button><button onclick="document.getElementById('modal-overlay').remove();window.openPdfArrivoUpload('${escJs(garaId)}','${escJs(window._mrBulkCatHint || '')}')" style="margin:0 0 10px 6px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">📄 Compila da PDF</button>` : ''}
       <div id="mr-bulk-rows"></div>
       <button onclick="window._mrBulkAddRow()" style="margin:8px 0 4px;padding:6px 12px;background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--r-sm);font-size:.78rem;cursor:pointer;color:var(--text-primary)">+ Aggiungi riga</button>
       <div id="mr-bulk-err" style="color:#EF4444;font-size:0.8rem;margin:8px 0;display:none"></div>
@@ -24932,28 +24934,84 @@ window.openOcrArrivoUpload = (garaId, catHint) => {
   input.click();
 };
 
-// Ordine d'arrivo da PDF (29/11/2026): il server legge il documento e restituisce le classifiche divise per categoria,
-// gia senza le categorie amatoriali; qui si sceglie una categoria alla volta, si controlla nel solito modulo e si salva.
-window.openPdfArrivoUpload = (garaId) => {
-  if (!authUser()) { showToast('Accedi per inserire un risultato da PDF', 'info'); return; }
+const _MR_PDF_CAT = /^(ELI|JUN|AL|ES1|ES2)_[MF]$/;
+const _mrPdfInCorso = new Set();
+
+async function _mrImportaPdf(P, dati, pagina, utente, catHint, idIngresso) {
+  const risultati = dati?.resultsRaw || [];
+  const campione = risultati.find(r => toCalId(r.gara_id) === P.garaId);
+  const base = _mrDeriveMeta(idIngresso, campione, dati);
+  const daImportare = P.categorie.map(c => {
+    let codice = c.codice;
+    // Se il PDF non scrive l'anno, riusa solo una categoria Esordienti esplicita
+    // della pagina, e solo quando identifica senza ambiguità una singola tabella.
+    if (/^ES_[MF]$/.test(codice) && /^ES[12]_[MF]$/.test(catHint) && codice.endsWith(catHint.slice(-1))
+        && P.categorie.filter(x => x.codice === codice).length === 1 && !P.categorie.some(x => x.codice === catHint)) codice = catHint;
+    if (!_MR_PDF_CAT.test(codice)) return { c };
+    const garaId = P.garaId + '_' + codice;
+    const r = risultati.find(x => x.gara_id === garaId);
+    const meta = { ...(r ? _mrDeriveMeta(P.garaId, r, dati) : base), categoria: codice, genere: codice.slice(-1), categoriaUnresolved: false };
+    return { c: { ...c, codice }, garaId, meta };
+  });
+  let salvate = 0, fallite = 0, daDefinire = 0;
+  const residue = [];
+  for (const { c, garaId, meta } of daImportare) {
+    if (!garaId || !meta.data || !meta.nome_gara) { residue.push(c); daDefinire += c.righe.length; continue; }
+    if (authUser()?.id !== utente.id || authUser()?.role !== 'admin') {
+      residue.push(c);
+      fallite += c.righe.length;
+      continue;
+    }
+    showToast('Importo ' + catLabel(c.codice) + '…', 'info');
+    const righe = c.righe.map(r => _mrPreparaRigaImportata(r, meta, dati?.athletes));
+    const out = await _mrSalvaRighe(garaId, righe, meta, { source: 'pdf' });
+    salvate += out.ok;
+    fallite += out.fallite.length;
+    if (out.fallite.length) {
+      const nonSalvate = new Set(out.fallite);
+      residue.push({ ...c, righe: c.righe.filter((_, i) => nonSalvate.has(righe[i])) });
+    }
+  }
+  const riepilogo = [`${salvate} risultati salvati`, fallite && `${fallite} non salvati`, daDefinire && `${daDefinire} da assegnare`, P.scartate.length && `categorie scartate: ${P.scartate.join(', ')}`].filter(Boolean).join(' · ');
+  showToast(riepilogo, residue.length ? 'info' : 'success');
+  if (pagina !== _resolveVirtualHash()) return;
+  if (salvate) _rerenderCurrentGaraPage();
+  if (residue.length) {
+    window._mrPdf = { ...P, categorie: residue, riepilogo, automatico: true };
+    window._mrPdfScegli();
+  }
+}
+
+// Il PDF degli amministratori va direttamente nell'ordine d'arrivo.
+// Gli altri utenti mantengono la revisione già prevista dal modulo.
+window.openPdfArrivoUpload = (garaId, catHint = '') => {
+  const utente = authUser();
+  if (!utente) { showToast('Accedi per inserire un risultato da PDF', 'info'); return; }
+  const base = toCalId(garaId);
+  if (_mrPdfInCorso.has(base)) { showToast('Importazione PDF già in corso per questa gara', 'info'); return; }
   const input = document.createElement('input');
   input.type = 'file'; input.accept = 'application/pdf,.pdf';
   input.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
   document.body.appendChild(input);
+  input.oncancel = () => input.remove();
   input.onchange = async () => {
     const file = input.files?.[0];
     input.remove();
-    if (!file) return;
+    if (!file || _mrPdfInCorso.has(base)) return;
     if (file.size > 7 * 1024 * 1024) { showToast('Il PDF è troppo grande (massimo 7 MB)', 'error'); return; }
+    const dati = globalData, pagina = _resolveVirtualHash();
+    _mrPdfInCorso.add(base);
     showToast('📄 Leggo il PDF… può volerci fino a un minuto', 'info');
     try {
       const base64 = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => ko(new Error('PDF non leggibile')); fr.readAsDataURL(file); });
       const r = await apiCall(`/gara/${encodeURIComponent(garaId)}/ocr-arrivo`, { method: 'POST', body: { image: base64, media_type: 'application/pdf' } });
       const categorie = r?.categorie || [], scartate = r?.scartate || [];
       if (!categorie.length) { showToast('Nel PDF non ho trovato classifiche di categorie agonistiche' + (scartate.length ? ` (scartate: ${scartate.join(', ')})` : ''), 'error'); return; }
-      window._mrPdf = { garaId: String(garaId).replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, ''), categorie, scartate, fatte: new Set(), corrente: -1 };   // sempre dalla gara intera: la categoria la da il PDF
-      window._mrPdfScegli();
-    } catch (e) { showToast('Errore lettura PDF: ' + e.message, 'error'); }
+      const P = { garaId: base, categorie, scartate, fatte: new Set(), corrente: -1 };
+      if (utente.role === 'admin') await _mrImportaPdf(P, dati, pagina, utente, catHint || garaId.slice(-5), garaId);
+      else if (pagina === _resolveVirtualHash()) { window._mrPdf = P; window._mrPdfScegli(); }
+    } catch (e) { showToast('Errore importazione PDF: ' + e.message, 'error'); }
+    finally { _mrPdfInCorso.delete(base); }
   };
   input.click();
 };
@@ -24968,8 +25026,8 @@ window._mrPdfScegli = () => {
   const ov = document.createElement('div');
   ov.id = 'modal-overlay';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML = `<div style="background:var(--bg-card);border-radius:var(--r-lg);padding:20px;width:100%;max-width:560px;max-height:88vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.2);color:var(--text-primary)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">📄 Classifiche trovate nel PDF</h3><button onclick="document.getElementById('modal-overlay').remove();window._mrPdf=null" style="background:none;border:0;font-size:1.3rem;cursor:pointer">✕</button></div>
-    <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 6px">Ogni categoria diventa la sua pagina della gara. Controlla i nomi prima di salvare.</p>
+  ov.innerHTML = `<div style="background:var(--bg-card);border-radius:var(--r-lg);padding:20px;width:100%;max-width:560px;max-height:88vh;overflow:auto;box-shadow:0 8px 32px rgba(0,0,0,.2);color:var(--text-primary)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">${P.automatico ? 'Righe del PDF da completare' : '📄 Classifiche trovate nel PDF'}</h3><button onclick="document.getElementById('modal-overlay').remove();window._mrPdf=null" style="background:none;border:0;font-size:1.3rem;cursor:pointer">✕</button></div>
+    <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 6px">${P.automatico ? esc(P.riepilogo) : 'Ogni categoria diventa la sua pagina della gara. Controlla i nomi prima di salvare.'}</p>
     ${righe}
     ${P.scartate.length ? `<p style="font-size:.78rem;color:var(--text-muted);margin:10px 0 0">Scartate (amatoriali o non agonistiche): ${esc(P.scartate.join(', '))}</p>` : ''}</div>`;
   document.body.appendChild(ov);
@@ -25013,6 +25071,27 @@ function _resizeImageForOcr(file) {
   });
 }
 
+async function _mrSalvaRighe(garaId, rows, meta, { source, progresso } = {}) {
+  let ok = 0;
+  const fallite = [];
+  for (const r of rows) {
+    progresso?.(ok + fallite.length + 1);
+    let row;
+    try {
+      ({ row } = await apiCall(`/gara/${encodeURIComponent(garaId)}/manual-result`, {
+        method: 'POST',
+        body: { posizione: r.pos, cognome: r.cognome, nome: r.nome, team: r.team, tempo: r.tempo, atleta_id: r.atletaId || undefined, ...meta, source },
+      }));
+    } catch {
+      fallite.push(r);
+      continue;
+    }
+    ok++;
+    if (row) _mrPatchLocal(row);
+  }
+  return { ok, fallite };
+}
+
 window.submitManualResultBulk = async () => {
   const garaId = _mrEffectiveGaraId(window._mrBulkGaraId);
   const meta = window._mrMeta || {};
@@ -25029,27 +25108,9 @@ window.submitManualResultBulk = async () => {
   if (window._mrMeta?.categoriaUnresolved && !window._mrMeta?.categoria) { errEl.textContent = 'Scegli prima la categoria di questo ordine d\'arrivo'; errEl.style.display = 'block'; return; }
   const btn = document.getElementById('mr-bulk-submit');
   btn.disabled = true;
-  let ok = 0, fail = 0;
-  for (const r of rows) {
-    btn.textContent = `Salvo… ${ok + fail + 1}/${rows.length}`;
-    try {
-      // Endpoint pubblico (non /admin/...): funziona identico per un admin o
-      // per un utente qualunque loggato, stessa logica lato server — vedi
-      // _submitManualResult in server.js.
-      const { row } = await apiCall(`/gara/${encodeURIComponent(garaId)}/manual-result`, {
-        method: 'POST',
-        // atleta_id: solo se già lo conosciamo per certo (match automatico o
-        // appena creato da qui) — vedi _mrAutoMatchAthlete/_mrBulkSubmitCreateAthlete.
-        // Necessario quando l'id è stato disambiguato (es. "PELHAN_TJAS_2"
-        // perché "PELHAN_TJAS" esisteva già sotto un'altra categoria): senza
-        // questo il server lo ricalcola dal solo cognome/nome e torna a
-        // collidere col profilo vecchio (segnalato dal vivo).
-        body: { posizione: r.pos, cognome: r.cognome, nome: r.nome, team: r.team, tempo: r.tempo, atleta_id: r.atletaId || undefined, ...meta },
-      });
-      _mrPatchLocal(row);
-      ok++;
-    } catch (e) { fail++; }
-  }
+  const daPdf = window._mrPdf?.automatico && window._mrPdf.corrente > -1 && toCalId(garaId) === window._mrPdf.garaId;
+  const { ok, fallite } = await _mrSalvaRighe(garaId, rows, meta, { source: daPdf ? 'pdf' : undefined, progresso: i => { btn.textContent = `Salvo… ${i}/${rows.length}`; } });
+  const fail = fallite.length;
   document.getElementById('modal-overlay')?.remove();
   showToast(fail ? `✓ ${ok} salvati, ${fail} falliti` : `✓ ${ok} risultati aggiunti`, fail ? 'error' : undefined);
   if (window._mrPdf && window._mrPdf.corrente > -1 && String(garaId).startsWith(window._mrPdf.garaId)) {   // solo l'invio di quella gara
@@ -26278,6 +26339,7 @@ async function renderGara(gara_id) {
   const _mappedCalForPage = (globalData.garaToCalId || {})[gara_id];
   const _pageCatHint = (_mappedCalForPage && _mappedCalForPage !== _calBareId)
     ? ((gara_id.match(/_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/) || [])[1] || '') : '';
+  const _pdfCatHint = _pageCatHint || (gara_id.match(/_(ES[12]_[MF])$/) || [])[1] || '';
   let results = resultsRaw.filter(r => r.gara_id === gara_id);
   // Fallback quando gara_id è l'id "nudo" di calendario (senza suffisso
   // categoria, es. "..._TERZA_TAPPA_2026-09-11") invece del gara_id nativo
@@ -26376,7 +26438,7 @@ async function renderGara(gara_id) {
           ${authUser()?.role === 'admin' ? `<button id="pcs-import-btn" class="admin-edit-btn" style="background:#7c3aed" onclick="window.adminPcsImport('${escJs(primaryGaraId)}')">⬇ Importa PCS</button>` : ''}
           ${authUser()?.role === 'admin' ? `<button id="pcs-rematch-btn" class="admin-edit-btn" style="background:#059669" onclick="window.adminPcsRematch('${escJs(primaryGaraId)}')">↺ Rimatch Atleti</button>` : ''}
           ${authUser() ? `<button class="admin-edit-btn" style="background:#0891b2" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">➕ Aggiungi risultati</button>` : ''}
-          ${authUser() ? `<button class="admin-edit-btn" style="background:#ea580c" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">📷 Da foto ordine d'arrivo</button><button class="admin-edit-btn" style="background:#ea580c" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}')">📄 Da PDF ordine d'arrivo</button>` : ''}
+          ${authUser() ? `<button class="admin-edit-btn" style="background:#ea580c" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">📷 Da foto ordine d'arrivo</button><button class="admin-edit-btn" style="background:#ea580c" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}','${escJs(_pdfCatHint)}')">📄 Da PDF ordine d'arrivo</button>` : ''}
         </div>
       </div>
       <div class="card" style="padding:20px 24px;margin-top:16px">
@@ -27216,7 +27278,7 @@ async function renderGara(gara_id) {
       <div class="gr-actions">
         <button class="btn-share" onclick="window.triggerShareGara()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Condividi Risultati</button>
         ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">Aggiungi risultati</button>` : ''}
-        ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">Da foto ordine d'arrivo</button><button class="admin-edit-btn gr-ab" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}')">Da PDF ordine d'arrivo</button>` : ''}
+        ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">Da foto ordine d'arrivo</button><button class="admin-edit-btn gr-ab" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}','${escJs(_pdfCatHint)}')">Da PDF ordine d'arrivo</button>` : ''}
         ${_isAdmin && results.length ? (() => {
           const arrivi = new Map(results.filter(r => r._manual && r._manualId).map(r => [r.gara_id, catLabel(getRankingFileCode(r)) || r.categoria || '']));
           return [...arrivi].map(([id, cat]) => `<button class="admin-edit-btn gr-ab" onclick="window.openManualArrivalManager('${escJs(id)}')">Modifica ordine d’arrivo${arrivi.size > 1 && cat ? ' · ' + esc(cat) : ''}</button>`).join('');

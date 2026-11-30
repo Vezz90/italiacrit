@@ -6544,7 +6544,7 @@ async function _submitManualResult(req, res) {
     });
     if (!row) return res.status(404).json({ error: 'Risultato manuale non trovato per questa gara' });
     if (isCx) _cxTutteCache.rows = null;
-    if (req.user?.role === 'admin' && !isCx && manual_id == null) scheduleSocialQueue();   // pubblicazione automatica dopo 90 s (le altre righe del podio arrivano a ruota)
+    if (req.user?.role === 'admin' && !isCx && manual_id == null && req.body.source !== 'pdf') scheduleSocialQueue();   // pubblicazione automatica dopo 90 s (le altre righe del podio arrivano a ruota)
     res.json({ ok: true, row });
   } catch (e) { res.status(500).json({ error: e.message }); }
 }
