@@ -297,6 +297,7 @@
   coperta.textContent = `html.n-cambio body{background:#f3f5f8!important}
     html.n-cambio #app main,html.n-cambio #navbar,html.n-cambio [data-n-vecchio]{visibility:hidden!important}
     html.n-cambio body::before{content:'';position:fixed;top:0;left:0;right:0;height:101px;background:#0e1b2d;z-index:2147483000;pointer-events:none}
+    html.n-cambio:has(#app > section[aria-labelledby="summary-title"]):not(.n-pagina-atleta) body::before{display:none}
     @media(max-width:760px){html.n-cambio body::before{height:68px}}`;
   document.head.appendChild(coperta);
   let pagina_ = '', attesa_ = 0;

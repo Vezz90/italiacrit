@@ -24,6 +24,9 @@
 
   function chiudi() {
     if (!attuale) return;
+    clearTimeout(attuale.attesa);
+    clearTimeout(attuale.scadenza);
+    document.documentElement.classList.remove('ics-attesa-profilo');
     attuale.vista?.smonta();
     attuale.ospite.remove();
     attuale = null;
@@ -68,23 +71,32 @@
   async function apri(i) {
     chiudi();
     const { ospite, radice } = window.ICSN.crea('n-atleta-pagina', [], 'Carico la scheda…');
-    const mia = attuale = { id: i, ospite, radice, vista: null };
+    const mia = attuale = { id: i, ospite, radice, vista: null, attesa: 0 };
+    ospite.style.display = 'none';
     radice.addEventListener('click', ev => window.ICSN.clic(ev, radice));
-    const gia = globalData.athletes[i], chi = gia ? `${gia.nome || ''} ${gia.cognome || ''}`.trim() : '';
-    radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('atleti')}<main class="wrap"><section class="hero senza-rank"><div class="ritratto"><span class="mono">…</span></div><div class="chi"><h1 translate="no"><b>${window.ICSN.e_(chi)}</b></h1><div class="squadra"><span translate="no">${window.ICSN.e_((gia && gia.team_attuale) || '')}</span></div><div class="anagrafe">Carico la scheda…</div></div></section></main>`;
+    mia.attesa = setTimeout(() => {
+      if (attuale === mia) document.documentElement.classList.add('ics-attesa-profilo');
+    }, 180);
     document.documentElement.classList.add('n-pagina-atleta');
     window.scrollTo(0, 0);
     try {
       // il sito in ciclocross scambia i suoi dati: la scheda parte dalla strada, la specialita si sceglie dentro
       if (globalData.meta?.disciplina === 'ciclocross' && window.cxSetMode) await window.cxSetMode('strada');
       window.ICSAtletaDati.dimentica();
-      const r = await window.ICSAtletaDati.scheda(i);
+      const r = await Promise.race([
+        window.ICSAtletaDati.scheda(i),
+        new Promise((_, reject) => { mia.scadenza = setTimeout(() => reject(new Error('Tempo di caricamento superato')), 20000); }),
+      ]);
       if (attuale !== mia) return;
       if (!r) throw new Error('atleta non trovato');
       const io = Object.assign(comandi(r.dati.id), { radice, ospite });
       radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('atleti')}${GUSCIO}<main class="wrap" id="pagina"></main>`;
       window.ICSN.caricaSeguiti().then(() => { if (attuale === mia) mia.vista?.ridisegna(); }).catch(() => {});
       mia.vista = window.ICSAtletaVista({ [r.dati.id]: r.dati }, r.dati.id, io);
+      clearTimeout(mia.attesa);
+      clearTimeout(mia.scadenza);
+      ospite.style.display = '';
+      document.documentElement.classList.remove('ics-attesa-profilo');
       // i titoli del sito arrivano dopo: l'amministratore li vede appena ci sono
       if (io.admin) setTimeout(() => { if (attuale === mia && !radice.activeElement) mia.vista.ridisegna(); }, 4000);
       r.completa?.(() => { if (attuale === mia) mia.vista.ridisegna(); }).catch(e => console.warn('[atleta] stagioni passate', e));
@@ -99,7 +111,10 @@
   function controlla() {
     const i = scheda();
     if (i !== fallita) fallita = '';
-    if (!i) return chiudi();
+    if (!i) {
+      document.documentElement.classList.remove('ics-attesa-profilo');
+      return chiudi();
+    }
     if (typeof globalData === 'undefined' || !globalData || !window.ICSAtletaVista || fallita === i) { if (attuale && attuale.id !== i) chiudi(); return; }
     const vero = (window._athAlias && !globalData.athletes[i] && window._athAlias[i]) || i;   // schede unite: il sito cambia indirizzo
     if (!attuale || (attuale.id !== i && attuale.id !== vero)) apri(vero);
