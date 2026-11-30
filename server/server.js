@@ -6424,7 +6424,11 @@ async function _submitManualResult(req, res) {
     const garaId = req.params.garaId;
     const { posizione, cognome, nome, team, tempo, km, media,
             nome_gara, data, categoria, genere, tipo, moltiplicatore,
-            campionato_regionale, campionato_italiano, regione, punti_override, atleta_id: atletaIdOverride, disciplina } = req.body || {};
+            campionato_regionale, campionato_italiano, regione, punti_override, atleta_id: atletaIdOverride, disciplina, manual_id } = req.body || {};
+    if (manual_id != null && req.user?.role !== 'admin') return res.status(403).json({ error: 'Accesso riservato agli amministratori' });
+    if (manual_id != null && (!Number.isInteger(manual_id) || manual_id < 1 || manual_id > 2147483647)) {
+      return res.status(400).json({ error: 'Modifica del risultato manuale non valida' });
+    }
     // ciclocross: la riga resta nel ciclocross (punti e classifiche del ciclocross), mai tra i risultati su strada.
     // Lo decide il server dal calendario del ciclocross, non il modulo: una gara di ciclocross resta tale anche se il body dice altro
     const cxCal = (await _cxCalendarIds([garaId])).has(cxLib.raceBaseId(garaId));
@@ -6536,8 +6540,11 @@ async function _submitManualResult(req, res) {
       punti_effettivi: puntiEffettiviFinal,
       edited_by: req.user.id,
       disciplina: isCx ? 'ciclocross' : 'strada',
+      manual_id,
     });
-    if (req.user && req.user.role === 'admin' && !isCx) scheduleSocialQueue();   // pubblicazione automatica dopo 90 s (le altre righe del podio arrivano a ruota)
+    if (!row) return res.status(404).json({ error: 'Risultato manuale non trovato per questa gara' });
+    if (isCx) _cxTutteCache.rows = null;
+    if (req.user?.role === 'admin' && !isCx && manual_id == null) scheduleSocialQueue();   // pubblicazione automatica dopo 90 s (le altre righe del podio arrivano a ruota)
     res.json({ ok: true, row });
   } catch (e) { res.status(500).json({ error: e.message }); }
 }
@@ -6714,8 +6721,24 @@ Rispondi SOLO con l'array JSON, niente altro testo prima o dopo, niente markdown
   }
 });
 
+app.delete('/api/admin/gara/:garaId/manual-arrival', requireAdmin, async (req, res) => {
+  const ids = req.body?.ids;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 2000 || ids.some(id => !Number.isInteger(id) || id < 1 || id > 2147483647)) {
+    return res.status(400).json({ error: 'Selezione dell’ordine d’arrivo non valida' });
+  }
+  try {
+    const removed = await queries.deleteManualArrival(req.params.garaId, [...new Set(ids)]);
+    _cxTutteCache.rows = null;
+    res.json({ ok: true, removed: removed.length });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.delete('/api/admin/manual-result/:id', requireAdmin, async (req, res) => {
-  try { await queries.deleteManualResult(req.params.id); res.json({ ok: true }); }
+  try {
+    await queries.deleteManualResult(req.params.id);
+    _cxTutteCache.rows = null;
+    res.json({ ok: true });
+  }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 

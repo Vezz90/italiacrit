@@ -24301,12 +24301,12 @@ function _mrPatchLocal(row) {
 // — così si possono aggiungere in fila tutti i componenti di un team senza
 // perdere il conto di chi è già stato inserito. La pagina si ricarica una
 // sola volta, quando si chiude la finestra.
-window.openManualResultForm = (garaId, posizione, forceAdd) => {
+window.openManualResultForm = (garaId, posizione, forceAdd, manualId) => {
   const user = authUser();
   if (!user || user.role !== 'admin') return;
   document.getElementById('modal-overlay')?.remove(); // idempotente: rimuove un'eventuale finestra già aperta prima di ridisegnarla
   const existing = (!forceAdd && posizione !== undefined && posizione !== null)
-    ? (globalData?.resultsRaw || []).find(r => r.gara_id === garaId && r.posizione === posizione)
+    ? (globalData?.resultsRaw || []).find(r => r.gara_id === garaId && (manualId ? Number(r._manualId) === Number(manualId) : r.posizione === posizione))
     : null;
   const sample = existing || (globalData?.resultsRaw || []).find(r => r.gara_id === garaId && r.posizione === posizione) || (globalData?.resultsRaw || []).find(r => r.gara_id === garaId);
   window._mrMeta = _mrDeriveMeta(garaId, sample);
@@ -24433,17 +24433,27 @@ window.submitManualResult = async (garaId) => {
   const tempo = (document.getElementById('mr-tempo')?.value || '').trim();
   const errEl = document.getElementById('mr-err');
   if (!posizione || posizione < 1) { errEl.textContent = 'Inserisci una posizione valida'; errEl.style.display = 'block'; return; }
-  if (!cognome) { errEl.textContent = 'Il cognome è obbligatorio'; errEl.style.display = 'block'; return; }
+  if (!cognome && !team) { errEl.textContent = 'Inserisci il cognome o la squadra'; errEl.style.display = 'block'; return; }
   if (window._mrMeta?.categoriaUnresolved && !window._mrMeta?.categoria) { errEl.textContent = 'Scegli prima la categoria di questo ordine d\'arrivo'; errEl.style.display = 'block'; return; }
   const btn = document.getElementById('mr-submit');
   btn.disabled = true; btn.textContent = 'Salvo…';
-  garaId = _mrEffectiveGaraId(garaId);
+  const editing = window._mrEditing;
+  const manualId = editing?._manual ? Number(editing._manualId) : null;
+  garaId = manualId ? editing.gara_id : _mrEffectiveGaraId(garaId);
   try {
     const meta = window._mrMeta || {};
+    const stessoNome = editing && cognome.toUpperCase() === String(editing.cognome || '').toUpperCase()
+      && nome.toUpperCase() === String(editing.nome || '').toUpperCase();
     const { row } = await apiCall(`/admin/gara/${encodeURIComponent(garaId)}/manual-result`, {
       method: 'POST',
-      body: { posizione, cognome, nome, team, tempo, ...meta },
+      body: { posizione, cognome, nome, team, tempo, ...meta, manual_id: manualId || undefined,
+        atleta_id: stessoNome ? editing.atleta_id : undefined, km: editing?.km, media: editing?.media,
+        punti_override: editing?.posizione === posizione ? editing.punti_effettivi : undefined },
     });
+    if (manualId) {
+      location.reload();
+      return;
+    }
     _mrPatchLocal(row);
     window._mrDirty = true;
     if (window._mrForceAdd && !window._mrEditing) {
@@ -25067,14 +25077,57 @@ window.submitManualResultBulk = async () => {
   else if (window._currentGaraId) _rerenderCurrentGaraPage();
 };
 
+window.openManualArrivalManager = garaId => {
+  if (authUser()?.role !== 'admin') return;
+  const rows = (globalData?.resultsRaw || []).filter(r => r.gara_id === garaId)
+    .sort((a, b) => a.posizione - b.posizione);
+  const ids = rows.filter(r => r._manual && r._manualId).map(r => Number(r._manualId));
+  if (!ids.length) return;
+  const cat = catLabel(getRankingFileCode(rows[0])) || rows[0].categoria || '';
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby', 'manual-arrival-title');
+  dialog.style.cssText = 'width:min(560px,94vw);max-height:85vh;overflow:auto;padding:20px;border:1px solid var(--border-subtle);border-radius:var(--r-md);background:var(--bg-card);color:var(--text-primary)';
+  dialog.innerHTML = `
+    <form method="dialog" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <h2 id="manual-arrival-title" style="margin:0;font-size:1.1rem">Modifica ordine d’arrivo</h2>
+      <button class="btn-share" aria-label="Chiudi">Chiudi</button>
+    </form>
+    ${cat ? `<p>${esc(cat)}</p>` : ''}
+    <ol style="padding:0;list-style:none">${rows.map((row, i) => `
+      <li style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border-subtle)">
+        <span>${esc(row.posizione)}° · ${esc([row.cognome, row.nome].filter(Boolean).join(' ') || row.team || '')}${row.tempo ? ' · ' + esc(row.tempo) : ''}</span>
+        ${row._manual && row._manualId ? `<button type="button" class="btn-share" data-row="${i}">Modifica</button>` : ''}
+      </li>`).join('')}</ol>
+    ${ids.length ? '<button type="button" class="btn-share" data-delete>Elimina ordine d’arrivo manuale</button>' : ''}
+    <p role="alert" data-error></p>`;
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+  dialog.addEventListener('click', async event => {
+    const button = event.target.closest('button');
+    if (button?.hasAttribute('data-row')) {
+      const row = rows[Number(button.dataset.row)];
+      dialog.close();
+      window.openManualResultForm(garaId, row.posizione, false, row._manualId);
+    }
+    if (!button?.hasAttribute('data-delete')) return;
+    if (!confirm(`Eliminare ${ids.length} risultati manuali${cat ? ' di ' + cat : ''}? I risultati ufficiali resteranno disponibili.`)) return;
+    button.disabled = true;
+    try {
+      await apiCall(`/admin/gara/${encodeURIComponent(garaId)}/manual-arrival`, { method: 'DELETE', body: { ids } });
+      location.reload();
+    } catch (e) {
+      dialog.querySelector('[data-error]').textContent = e.message;
+      button.disabled = false;
+    }
+  });
+  document.body.appendChild(dialog);
+  dialog.showModal();
+};
+
 window.deleteManualResult = async (id, garaId) => {
   if (!confirm('Rimuovere questo risultato aggiunto a mano?')) return;
   try {
     await apiCall(`/admin/manual-result/${id}`, { method: 'DELETE' });
-    if (globalData) globalData.resultsRaw = (globalData.resultsRaw || []).filter(r => r._manualId !== id);
-    document.getElementById('modal-overlay')?.remove();
-    showToast('🗑 Risultato rimosso');
-    if (window._currentGaraId) _rerenderCurrentGaraPage();
+    location.reload();
   } catch (e) { showToast('Errore: ' + e.message, 'error'); }
 };
 
@@ -27164,6 +27217,10 @@ async function renderGara(gara_id) {
         <button class="btn-share" onclick="window.triggerShareGara()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Condividi Risultati</button>
         ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">Aggiungi risultati</button>` : ''}
         ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">Da foto ordine d'arrivo</button><button class="admin-edit-btn gr-ab" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}')">Da PDF ordine d'arrivo</button>` : ''}
+        ${_isAdmin && results.length ? (() => {
+          const arrivi = new Map(results.filter(r => r._manual && r._manualId).map(r => [r.gara_id, catLabel(getRankingFileCode(r)) || r.categoria || '']));
+          return [...arrivi].map(([id, cat]) => `<button class="admin-edit-btn gr-ab" onclick="window.openManualArrivalManager('${escJs(id)}')">Modifica ordine d’arrivo${arrivi.size > 1 && cat ? ' · ' + esc(cat) : ''}</button>`).join('');
+        })() : ''}
         ${_isAdmin ? `<span class="gr-adm-lbl">Admin</span>` : ''}
         ${adminEditBtn('gara', primaryGaraId)}
         ${_isAdmin && results.length ? `<button class="admin-edit-btn gr-ab gr-fb" onclick="window.adminFbPublish('${escJs(primaryGaraId)}')">Pubblica su Facebook</button>` : ''}

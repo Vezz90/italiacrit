@@ -935,8 +935,15 @@ const queries = {
   upsertManualResult: ({ gara_id, posizione, cognome, nome, atleta_id, team, team_id, tempo,
                           nome_gara, data, categoria, genere, tipo, moltiplicatore,
                           campionato_regionale, campionato_italiano, regione, km, media,
-                          punti_base, punti_effettivi, edited_by, disciplina }) =>
-    one(
+                          punti_base, punti_effettivi, edited_by, disciplina, manual_id }) =>
+    one(manual_id ? `
+      UPDATE manual_results SET
+        posizione = $2, cognome = $3, nome = $4, atleta_id = $5, team = $6, team_id = $7, tempo = $8,
+        nome_gara = $9, data = $10, categoria = $11, genere = $12, tipo = $13, moltiplicatore = $14,
+        campionato_regionale = $15, campionato_italiano = $16, regione = $17, km = $18, media = $19,
+        punti_base = $20, punti_effettivi = $21, edited_by = $22, disciplina = $23, updated_at = NOW()
+      WHERE gara_id = $1 AND id = $24
+      RETURNING *` :
       `INSERT INTO manual_results
          (gara_id, posizione, cognome, nome, atleta_id, team, team_id, tempo,
           nome_gara, data, categoria, genere, tipo, moltiplicatore,
@@ -953,7 +960,7 @@ const queries = {
       [gara_id, posizione, cognome, nome, atleta_id, team, team_id, tempo,
        nome_gara, data, categoria, genere, tipo, moltiplicatore,
        campionato_regionale, campionato_italiano, regione, km, media,
-       punti_base, punti_effettivi, edited_by, disciplina === 'ciclocross' ? 'ciclocross' : 'strada']
+       punti_base, punti_effettivi, edited_by, disciplina === 'ciclocross' ? 'ciclocross' : 'strada', ...(manual_id ? [manual_id] : [])]
     ),
 
   getManualResults: (gara_id) =>
@@ -970,6 +977,9 @@ const queries = {
 
   deleteManualResult: (id) =>
     run(`DELETE FROM manual_results WHERE id = $1`, [id]),
+
+  deleteManualArrival: (garaId, ids) =>
+    all(`DELETE FROM manual_results WHERE gara_id = $1 AND id = ANY($2::integer[]) RETURNING id`, [garaId, ids]),
 
   // Race photos
   insertRacePhoto: ({ gara_id, user_id, display_name, filename, caption, photographer, status, atleta_ids }) =>
