@@ -1254,10 +1254,10 @@ function _cxSelectManualRows(legacy, cross, calIds) {
   return [...righe.values()];
 }
 let _cxFirmaManuali = '';
-async function _cxRigheManuali(cal, res) {
+async function _cxRigheManuali(cal, res, { aggiornaFirma = true } = {}) {
   const [cross, legacy] = await Promise.all([queries.getCxManualResults(), queries.getAllManualResults()]);
   const manuali = _cxSelectManualRows(legacy, cross, new Set(cal.map(cxLib.calendarId)));
-  _cxFirmaManuali = (manuali || []).map(m => `${m.id}:${m.updated_at}`).join('|');
+  if (aggiornaFirma) _cxFirmaManuali = manuali.map(m => `${m.id}:${m.updated_at}`).join('|');
   if (!manuali || !manuali.length) return res;
   const perCalId = new Map((cal || []).map(g => [`${cxLib.slug(g.nome)}_${g.data}`, g]));
   const esistenti = new Set((res || []).map(r => `${r.gara}|${r.cat}`));
@@ -14423,8 +14423,47 @@ async function _teamArchiveIndex() {
   })().catch(e => { _teamArch.busy = null; console.warn('[team-archivio] indice:', e.message); return {}; });
   return _teamArch.busy;
 }
+function _localCxRace(id) {
+  const season = cxLib.seasonOfRace(id);
+  if (!/^\d{4}-\d{2}$/.test(season)) return null;
+  const cal = readDataJson(`ciclocross/${season}/calendar.json`) || [];
+  return cal.find(g => cxLib.calendarId(g) === cxLib.raceBaseId(id)) || null;
+}
+
+async function _cxRacePageMeta(id, race) {
+  const category = id.match(/_(ELI|JUN|AL|ES1|ES2)_([MF])$/);
+  const group = category && { ELI: 'Elite - Under 23', JUN: 'Juniores', AL: 'Allievi', ES1: 'Esordienti 1° anno', ES2: 'Esordienti 2° anno' }[category[1]];
+  const label = group ? `${group}${category[2] === 'F' ? ' Donne' : ''}` : '';
+  const title = `${race.nome}${label ? ' - ' + label : ''} | Ciclocross | ICS`;
+  const desc = [label, 'Ciclocross', race.data, race.luogo].filter(Boolean).join(' · ');
+  const fallback = {
+    title, desc, canonical: `${SITE_URL}/gara/${encodeURIComponent(id)}`, ogImage: DEFAULT_OG_IMG,
+    visibleSummary: _visibleSummary(race.nome, desc, ''),
+  };
+  const season = cxLib.seasonOfRace(id);
+  const official = (readDataJson(`ciclocross/${season}/results.json`) || []).filter(r => r.gara === race.fci_id);
+  const finish = (res) => {
+    const rowsForRace = cxLib.buildCx([race], res).rows;
+    const resultId = category ? id : rowsForRace[0]?.gara_id;
+    const list = rowsForRace.filter(r => r.gara_id === resultId)
+      .sort((a, b) => a.posizione - b.posizione).slice(0, 10);
+    if (!list.length) return fallback;
+    const rows = list.map(r => `<li value="${r.posizione}">${_ogHtmlEsc(`${r.cognome} ${r.nome}`.trim())}${r.tempo ? ' · ' + _ogHtmlEsc(r.tempo) : ''}</li>`).join('');
+    return { ...fallback, visibleSummary: _visibleSummary(race.nome, desc, `<h2>Ordine d’arrivo</h2><ol style="padding-inline-start:2rem">${rows}</ol>`) };
+  };
+  let timer;
+  const slow = new Promise(resolve => { timer = setTimeout(() => resolve(finish(official)), 3000); });
+  try {
+    return await Promise.race([_cxRigheManuali([race], official, { aggiornaFirma: false }).then(finish).catch(() => finish(official)), slow]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function _getHeadMetaFor(type, id) {
   if (type === 'gara') {
+    const raceCx = _localCxRace(id);
+    if (raceCx) return _cxRacePageMeta(id, raceCx);
     const proM = id.match(/^PRO_(.+)_(\d{4})$/);
     if (proM && supabase) {
       const { data: r } = await supabase.from('pro_races').select('*').eq('pcs_race_slug', proM[1]).eq('season', parseInt(proM[2], 10)).maybeSingle();
