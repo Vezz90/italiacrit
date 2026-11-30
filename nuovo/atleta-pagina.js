@@ -18,6 +18,9 @@
   colori.textContent = `#n-atleta-pagina #ath-forma{--bg-card:#fff;--bg-elevated:#f1f4f8;--border-subtle:#e3e8ef;--border-active:#e0135c;--text-primary:#101b2e;--text-secondary:#5b6a80;
     --text-muted:#8a97ab;--red-hot:#e0135c;--red-deep:#e0135c;--green:#12803c;--danger:#c0182f;--font-body:"Source Sans 3",sans-serif;--font-heading:"Source Sans 3",sans-serif;color:#101b2e;font-family:"Source Sans 3",sans-serif}`;
   document.head.appendChild(colori);
+  const riepilogo = document.createElement('style');
+  riepilogo.textContent = 'html.n-pagina-atleta #app > section[aria-labelledby="summary-title"]{display:none!important}';
+  document.head.appendChild(riepilogo);
 
   function chiudi() {
     if (!attuale) return;

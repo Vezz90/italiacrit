@@ -13,7 +13,12 @@
   const una = (chiave, fn) => { if (!memo.has(chiave)) { const p = fn(); memo.set(chiave, p); p.catch(() => memo.delete(chiave)); } return memo.get(chiave); };
   // file dei dati: letti qui, senza passare dalla memoria del sito (che in ciclocross li rifiuta e ricorda il vuoto)
   const file = p => una(p, async () => { const r = await fetch('/' + p); if (r.status === 404) return null; if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); });
-  const api = p => una('api:' + p, () => apiCall('/' + p));
+  const api = p => una('api:' + p, async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    try { return await apiCall('/' + p, { signal: controller.signal }); }
+    finally { clearTimeout(timer); }
+  });
   const prova = (p, vuoto) => p.catch(() => vuoto);
   const slug = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   const eur = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -461,7 +466,11 @@
     const codiceCat = valida(getRankingFileCode(athleteHomeCat(i) || a.categoria)) || valida(a.categoria);
     // le richieste partono insieme: chi arriva dopo le trova gia in viaggio
     for (const p of [pcsGrezzi(i), carriere(), cross(), prova(api('ciclismo-media/atleta/' + encodeURIComponent(i)), null), prova(api('regional-champions'), null), prova(api('pcs-team-history/' + encodeURIComponent(i)), null)]) p.catch(() => {});
-    const [ov, info] = await Promise.all([prova(api('admin/override/entity/atleta/' + encodeURIComponent(i)), {}).then(v => v?.overrides || {}), ciclismo(i)]);
+    const [ov, info, classifica] = await Promise.all([
+      prova(api('admin/override/entity/atleta/' + encodeURIComponent(i)), {}).then(v => v?.overrides || {}),
+      ciclismo(i),
+      codiceCat ? prova(S.classifica(codiceCat), []) : [],
+    ]);
     const m = String(info.data_nascita || '').match(/^(\d{1,2}) (\w+) (\d{4})/);
     const iso = m && MESI.includes(m[2].toLowerCase()) ? `${m[3]}-${String(MESI.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}` : '';
     const social = Object.fromEntries(['instagram', 'facebook', 'strava', 'website'].map(k => [k, String(ov[k + '_url'] || '')]).filter(x => x[1].startsWith('https://')));
@@ -469,16 +478,17 @@
       classe: ov.anno_nascita || iso.slice(0, 4), social, pcs: ov.pcs_slug || '', discipline: {} };
 
     const mieDi = x => (S.G.athletes[x]?.risultati || []).filter(r => r.tipo !== 'pista').map(r => rigaStrada(S, r));
-    const classifica = codiceCat ? await prova(S.classifica(codiceCat), []) : [];
     const s = blocco(i, classifica.map(x => ({ ...x })), mieDi);
     let anniStrada = new Map();
+    let gareExtra = null;
     if (s) {
       const anno = s.ris[0]?.[0].slice(0, 4) || String(_loadedSeasonYear());
       // la squadra in testata e quella della scheda del sito: un risultato in nazionale inserito a mano non la cambia
       const club = ov.team || a.team_attuale;
       if (club) { s.team = club; s.team_id = ov.team_id || a.team_id || slug(club); }
       s.codice = codiceCat;
-      s.extra = await altreGare(S, i, anno, s.ris);
+      s.extra = [];
+      gareExtra = altreGare(S, i, anno, s.ris).catch(() => []);
       anniStrada = new Map([[anno, s], ...await anniPassati(i, anno)]);
     } else {   // fuori classifica quest'anno: tutte le stagioni che ha, compresi i risultati di quest'anno
       anniStrada = await anniPassati(i, '9999');
@@ -541,11 +551,14 @@
           avvisa();
         }
       };
+      const extraPronti = gareExtra?.then(righe => { s.extra = righe; avvisa(); });
       await Promise.all([
         grafici(),
-        galleria(out).then(() => avvisa()).catch(e => console.warn('[atleta] foto', e)),
         titoli(S, i).then(t => { out.titoli = t; avvisa(); }).catch(e => console.warn('[atleta] titoli', e)),
-        video(S, out).catch(e => console.warn('[atleta] video', e))
+        Promise.resolve(extraPronti).then(() => Promise.all([
+          galleria(out).then(() => avvisa()).catch(e => console.warn('[atleta] foto', e)),
+          video(S, out).catch(e => console.warn('[atleta] video', e)),
+        ])),
       ]);
       await immagini(out).catch(() => {});
       avvisa();
