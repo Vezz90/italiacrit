@@ -1,19 +1,29 @@
 {
  "gruppi_fuori_classifica": {
+  "GENERALE '40": 50,
   "Master 3à Fascia": 12,
   "Master 1à fascia": 11,
+  "EWS-W3-W4-W5-W6-W7": 8,
   "Master 2à Fascia": 7,
+  "MASTER DONNE": 5,
+  "MASTER FASCIA 2": 4,
+  "MASTER FASCIA 3": 4,
   "DONNE MASTER": 2,
-  "Master 4à fascia": 2
+  "Master 4à fascia": 2,
+  "MASTER FASCIA 1": 1,
+  "MASTER FASCIA 4": 1
  },
  "gruppi_non_riconosciuti": {
   "55-59 M": 11,
   "70-74 M": 8,
+  "50-54 M": 8,
   "60-64 M": 8,
   "65-69 M": 5,
   "55-59 W": 3,
   "60-64 W": 3,
+  "50-54 W": 3,
   "45-49 W": 2,
+  "35-39 W": 2,
   "40-44 W": 1,
   "80+": 1,
   "65-69 W": 1
