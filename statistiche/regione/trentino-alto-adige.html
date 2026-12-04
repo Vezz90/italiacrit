@@ -271,9 +271,9 @@
 <script>
 /* Gli script della pagina provengono dallo stesso dominio dell’HTML. */
 (function () {
-  var L = ['app.js?v=1162', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=20', 'elenchi.js?v=5', 'almanacco.js?v=15', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=39', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1163', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=20', 'elenchi.js?v=5', 'almanacco.js?v=15', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=39', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (nel pannello /admin solo la testata). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
-  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=11', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=10', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=10', 'nuovo/classifica-vista.js?v=9', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=13', 'nuovo/atleta-vista.js?v=10', 'nuovo/atleta-pagina.js?v=11', 'nuovo/home-dati.js?v=10', 'nuovo/home-pagina.js?v=9'];
+  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=11', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=10', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=10', 'nuovo/classifica-vista.js?v=10', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=13', 'nuovo/atleta-vista.js?v=10', 'nuovo/atleta-pagina.js?v=11', 'nuovo/home-dati.js?v=10', 'nuovo/home-pagina.js?v=10'];
   var vecchia = false;
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
@@ -282,7 +282,7 @@
   } catch (e) { /* senza memoria del browser resta accesa la nuova */ }
   try {
     // anche nel pannello admin: il contenuto resta quello di sempre, la testata e quella nuova (cornice.js)
-    if (!vecchia) { window.ICS_NUOVO_V = 9; L = L.concat(N);
+    if (!vecchia) { window.ICS_NUOVO_V = 10; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       document.documentElement.classList.add('n-cambio', 'ics-attesa-pagina');
       setTimeout(function () { if (!window.ICSN) erroreCaricamento(); }, 20000);

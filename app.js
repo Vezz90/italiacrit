@@ -17619,6 +17619,9 @@ function buildProfileMedia(risultati, photosMap, videos, opts = {}) {
         const rrOwn = (globalData && globalData.resultsRaw || []).find(x => x.gara_id === p.gara_id && x.atleta_id === aid);
         const rr = rrOwn || (globalData && globalData.resultsRaw || []).find(x => x.gara_id === p.gara_id);
         if (!_catOk(rr, p.gara_id, aid)) { if (p.id) seenTag.delete(p.id); continue; }
+        // pagina squadra (05/12/2026): le foto d'arrivo esterne (ciclismo.info, xpix) solo se il corridore ha vinto quella gara,
+        // altrimenti mostrano il vincitore di un'altra squadra; le foto caricate sul sito restano
+        if (opts.esterneSoloVittorie && p.source && Number(rrOwn && rrOwn.posizione) !== 1) { if (p.id) seenTag.delete(p.id); continue; }
         winPhotos.push({
           tagged: true,
           photo: p,

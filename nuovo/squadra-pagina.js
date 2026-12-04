@@ -154,7 +154,7 @@
     const righe = g.righe.filter(r => r.data && r.posizione && (!codice || codiceDi(r) === codice));
     const ids = [...new Set(righe.map(r => r.atleta_id).filter(Boolean))];
     const t = document.createElement('template');
-    t.innerHTML = buildProfileMedia(righe, mappa, globalData.videos, { grouped: true, showAthleteName: true, year: y, catCode: codice || undefined, atletaIds: ids });
+    t.innerHTML = buildProfileMedia(righe, mappa, globalData.videos, { grouped: true, showAthleteName: true, year: y, catCode: codice || undefined, atletaIds: ids, esterneSoloVittorie: true });
     const gare = [...t.content.querySelectorAll('.pm-race')].map(n => {
       const testo = n.querySelector('.pm-race-name').textContent.trim(), quando = n.querySelector('.pm-race-meta').textContent.split('·')[0].trim();
       return [...n.querySelectorAll('.pm-thumb img')].map(i => ({ src: i.getAttribute('src'), gara: testo, quando }));
