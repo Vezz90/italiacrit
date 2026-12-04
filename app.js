@@ -13001,9 +13001,10 @@ window.adminNav = async function(section) {
           const n = d.nuovi || 0;
           setPending('ov-np', n); setBadge('badge-novita-profili', n);
         }).catch(() => {});
-        fetch(`${API_BASE}/admin/omonimi`, { headers: { Authorization: `Bearer ${authToken()}` } }).then(r => r.json()).then(d => {
-          const n = (d.items || []).filter(i => !i.decisione && i.verdetto !== 'stessa').length;
-          setPending('ov-omo', n); setBadge('badge-omonimi', n);
+        // solo il numero (l'elenco completo lo chiede la sezione Omonimi): se l'analisi non e ancora pronta, «…»
+        fetch(`${API_BASE}/admin/omonimi/conteggio`, { headers: { Authorization: `Bearer ${authToken()}` } }).then(r => r.json()).then(d => {
+          if (d.n == null) { const el = document.getElementById('ov-omo'); if (el) el.textContent = '…'; return; }
+          setPending('ov-omo', d.n); setBadge('badge-omonimi', d.n);
         }).catch(() => {});
       } catch(e) { /* ignora */ }
       break;

@@ -4005,8 +4005,17 @@ async function omoFetchAll(table, select, order, extra) {
   }
   return out;
 }
-async function omoBuild() {
-  if (_omoCache && Date.now() - _omoCache.at < 10 * 60 * 1000) return _omoCache.items;
+// L'analisi legge ~20.000 schede e i risultati dei gruppi a blocchi: decine di letture del database in fila.
+// (05/12/2026) Una sola analisi alla volta; il risultato vale 6 ore e, scaduto, si usa ancora mentre si rifa
+// in sottofondo: prima ogni apertura della dashboard dopo 10 minuti la rifaceva da capo e rallentava tutto il sito.
+let _omoInCorso = null;
+function omoBuild() {
+  if (_omoCache && Date.now() - _omoCache.at < 6 * 3600 * 1000) return Promise.resolve(_omoCache.items);
+  if (!_omoInCorso) _omoInCorso = omoCalcola().finally(() => { _omoInCorso = null; });
+  if (_omoCache) { _omoInCorso.catch(() => {}); return Promise.resolve(_omoCache.items); }
+  return _omoInCorso;
+}
+async function omoCalcola() {
   const ath = await omoFetchAll('ciclismo_athletes', 'ciclismo_id, atleta_id, nome_completo', 'ciclismo_id');
   const gruppi = new Map();
   for (const a of ath) {
@@ -4038,6 +4047,15 @@ const omoKey = it => it.schede.map(s => s.cid).sort().join(',');
 const omoRiscontriKey = it => require('crypto').createHash('sha256')
   .update(JSON.stringify(it.coppie))
   .digest('hex');
+
+// solo il numero da verificare, per la dashboard: non aspetta l'analisi (se non e pronta la avvia e risponde null)
+app.get('/api/admin/omonimi/conteggio', requireAdmin, async (req, res) => {
+  try {
+    if (!_omoCache) { omoBuild().catch(() => {}); return res.json({ n: null }); }
+    const items = await omoBuild(), dec = await kvRead('omonimi_decisioni', {});
+    res.json({ n: items.filter(it => !(dec[it.id]?.key === omoKey(it)) && it.verdetto !== 'stessa').length });
+  } catch (e) { res.status(500).json({ error: 'non disponibile' }); }
+});
 
 app.get('/api/admin/omonimi', requireAdmin, async (req, res) => {
   try {
