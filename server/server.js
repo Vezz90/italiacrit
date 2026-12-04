@@ -3915,18 +3915,25 @@ async function omoBuild() {
   return items;
 }
 const omoKey = it => it.schede.map(s => s.cid).sort().join(',');
+const omoRiscontriKey = it => require('crypto').createHash('sha256')
+  .update(JSON.stringify(it.coppie))
+  .digest('hex');
 
 app.get('/api/admin/omonimi', requireAdmin, async (req, res) => {
   try {
     const [items, dec] = await Promise.all([omoBuild(), kvRead('omonimi_decisioni', {})]);
-    const out = items.map(it => ({ ...it, decisione: dec[it.id] && dec[it.id].key === omoKey(it) ? dec[it.id] : null }));
+    const out = items.map(it => {
+      const decisione = dec[it.id]?.key === omoKey(it) ? dec[it.id] : null;
+      const decisioneDaRivedere = decisione?.esito === 'stessa' && it.verdetto === 'diverse'
+        && decisione.riscontri !== omoRiscontriKey(it);
+      return { ...it, decisione, decisioneDaRivedere };
+    });
     res.json({ items: out });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// "Stessa persona": toglie il profilo dalla coda (si ripresenta solo se
-// compare una scheda nuova). Con id = "*" lo fa per tutti i profili che
-// l'analisi dà per certi e non ancora decisi.
+// Conserva i riscontri esaminati. Il profilo torna in coda se cambiano le
+// schede o se emergono contraddizioni diverse da quelle già esaminate.
 app.post('/api/admin/omonimi/:id/stessa', requireAdmin, async (req, res) => {
   try {
     const items = await omoBuild();
@@ -3936,7 +3943,10 @@ app.post('/api/admin/omonimi/:id/stessa', requireAdmin, async (req, res) => {
     let n = 0;
     for (const it of items) {
       if (tutti ? (it.verdetto !== 'stessa' || (dec[it.id] && dec[it.id].key === omoKey(it))) : it.id !== req.params.id) continue;
-      dec[it.id] = { key: omoKey(it), esito: 'stessa', by: req.user.id, at: adesso, auto: tutti };
+      dec[it.id] = {
+        key: omoKey(it), esito: 'stessa', by: req.user.id, at: adesso, auto: tutti,
+        riscontri: !tutti && it.verdetto === 'diverse' ? omoRiscontriKey(it) : undefined,
+      };
       n++;
     }
     if (!n && !tutti) return res.status(404).json({ error: 'Profilo non trovato' });

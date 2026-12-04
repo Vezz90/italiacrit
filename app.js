@@ -14066,7 +14066,7 @@ window.adminNav = async function(section) {
         const H = () => ({ Authorization: `Bearer ${authToken()}`, 'Content-Type': 'application/json' });
         const S = window._omo = { items: [], tab: 'guarda', q: '', n: 60 };
         const VERD = { stessa: ['Stessa persona', '#22c55e'], dubbio: ['Dubbio', '#e67e22'], diverse: ['Persone diverse', '#ef4444'] };
-        const decisioneDaRivedere = it => it.decisione?.esito === 'stessa' && it.verdetto === 'diverse';
+        const decisioneDaRivedere = it => it.decisioneDaRivedere ?? (it.decisione?.esito === 'stessa' && it.verdetto === 'diverse');
         const grp = it => (decisioneDaRivedere(it) ? 'guarda' : it.decisione ? 'decisi' : it.verdetto === 'stessa' ? 'stessa' : 'guarda');
         const tabs = () => {
           const c = { guarda: 0, stessa: 0, decisi: 0 };
@@ -14086,7 +14086,8 @@ window.adminNav = async function(section) {
             <span style="color:var(--text-muted)">${s.gare ? `${s.da}${s.a !== s.da ? '–' + s.a : ''} · ${s.gare} gare · ${esc((s.cats || []).join(', '))} · ${esc((s.teams || []).join(' / '))}` : 'nessuna gara'}</span>
           </label>`;
         const card = it => {
-          const [vt, vc] = VERD[it.verdetto];
+          const confermato = it.decisione?.esito === 'stessa' && !decisioneDaRivedere(it);
+          const [vt, vc] = VERD[confermato ? 'stessa' : it.verdetto];
           const sep = new Set((it.gruppi || []).slice(1).flat());
           const prove = [...new Set(it.coppie.flatMap(c => c.motivi))].slice(0, 5);
           const anni = it.schede.map(s => s.anno).filter(Boolean);
@@ -14098,6 +14099,7 @@ window.adminNav = async function(section) {
             ${it.schede.map(s => scheda(it, s, sep.has(s.cid))).join('')}
             ${prove.length ? `<ul style="margin:8px 0 0 18px;padding:0;font-size:.78rem;color:var(--text-muted)">${prove.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+              ${decisioneDaRivedere(it) ? `<button class="btn-approve" onclick="window._omoAct('${escJs(it.id)}','stessa')" style="padding:6px 14px;font-size:.8rem">Conferma dopo verifica</button>` : ''}
               ${it.decisione
                 ? `<button class="btn-reject" onclick="window._omoAct('${escJs(it.id)}','riapri')" style="padding:6px 14px;font-size:.8rem">Riapri</button>`
                 : `<button class="btn-approve" onclick="window._omoAct('${escJs(it.id)}','stessa')" style="padding:6px 14px;font-size:.8rem">✓ Stessa persona</button>
