@@ -1375,19 +1375,36 @@ function _dataBase() {
   _dataBaseP = (async () => {
     if (!/(^|\.)italiacyclingstats\.com$/.test(location.hostname)) return '';
     const T = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
-    const meta = url => fetch(url, { cache: 'no-store', signal: T(8000) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    const [dom, ren] = await Promise.all([meta('data/meta.json'), meta(`${RENDER_BASE}/data/meta.json`)]);
+    const meta = (url, ms) => fetch(url, { cache: 'no-store', signal: T(ms) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    // Render addormentato o in riavvio: non si aspetta oltre 3 s per sceglierlo (prima 8 s)
+    const [dom, ren] = await Promise.all([meta('data/meta.json', 8000), meta(`${RENDER_BASE}/data/meta.json`, 3000)]);
     if (!ren || !ren.last_update) return '';
     if (dom && dom.last_update && Date.parse(dom.last_update) - Date.parse(ren.last_update) > 90 * 60e3) return '';   // Render e indietro: meglio il dominio
     return `${RENDER_BASE}/`;
   })();
   return _dataBaseP;
 }
-// come fetch('data/...'), ma dalla sorgente piu veloce; se fallisce ripiega sul dominio
+// come fetch('data/...'), ma dalla sorgente piu veloce. (05/12/2026) Da Render i file non avevano un tempo massimo:
+// con Render lento (riavvio, pubblicazione, server occupato) la schermata di caricamento restava anche 2 minuti.
+// Ora, se Render non ha consegnato il file intero entro 4 s, lo si chiede anche al dominio e vale la prima copia
+// completa (l'altra si interrompe); se Render da errore si passa subito al dominio.
 async function _dataFetch(path, init) {
   const base = await _dataBase();
-  if (base) { try { const r = await fetch(base + path, init); if (r.ok) return r; } catch (_) { /* ripiego sul dominio */ } }
-  return fetch(path, init);
+  if (!base) return fetch(path, init);
+  const intero = (url, ctrl) => fetch(url, { ...(init || {}), signal: ctrl.signal }).then(async r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const b = await r.blob();
+    return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers });
+  });
+  const cRender = new AbortController(), cDominio = new AbortController();
+  return new Promise((ok, ko) => {
+    let fatto = false, dominio = false, errori = 0;
+    const vinci = (r, perdente) => { if (fatto) return; fatto = true; clearTimeout(attesa); perdente.abort(); ok(r); };
+    const sbaglia = e => { if (++errori === 2 && !fatto) { fatto = true; ko(e); } };
+    const chiediDominio = () => { if (dominio || fatto) return; dominio = true; intero(path, cDominio).then(r => vinci(r, cRender), sbaglia); };
+    const attesa = setTimeout(chiediDominio, 4000);
+    intero(base + path, cRender).then(r => vinci(r, cDominio), e => { chiediDominio(); sbaglia(e); });
+  });
 }
 
 async function loadJson(path) {
