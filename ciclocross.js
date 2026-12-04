@@ -42,9 +42,26 @@
   // dal server, una volta sola per tutte le stagioni e in parallelo ai file: nomi alternativi delle squadre (decisi dall'admin)
   // e ordini d'arrivo inseriti a mano. Se il server tarda (Render appena ripartito) si prosegue senza, al massimo dopo 2,5 s
   let _extra = null;
+  // Collegamenti strada-ciclocross (nomi alternativi delle squadre): non si aspetta il server oltre 2,5 s, ma non si perdono.
+  // Si parte dall'ultimo elenco ricevuto (memoria del browser); quando arriva quello vero lo si salva e, se e diverso,
+  // si rifanno i dati del ciclocross. Prima un server lento lasciava l'elenco vuoto fino alla chiusura della pagina.
+  const ALIAS_KEY = 'ics-cx-aliases';
+  function aliasSalvati() { try { return JSON.parse(localStorage.getItem(ALIAS_KEY) || 'null') || {}; } catch (e) { return {}; } }
   function extra() {
     const api = typeof API_BASE !== 'undefined' ? API_BASE : '/api', entro = (p, vuoto) => Promise.race([p, new Promise(r => setTimeout(() => r(vuoto), 2500))]).catch(() => vuoto);
-    return _extra || (_extra = Promise.all([entro(getJson(`${api}/data/team-aliases`), {}), entro(getJson(`${api}/data/manual-results-cx`), [])]));
+    if (_extra) return _extra;
+    const vero = getJson(`${api}/data/team-aliases`);
+    const usati = entro(vero, aliasSalvati());
+    vero.then(a => {
+      if (!a || typeof a !== 'object') return;
+      try { localStorage.setItem(ALIAS_KEY, JSON.stringify(a)); } catch (e) { /* memoria piena o bloccata */ }
+      usati.then(u => {
+        if (JSON.stringify(u) === JSON.stringify(a)) return;
+        for (const k of Object.keys(cxStore)) cxStore[k].aliases = a;   // arrivati in ritardo: si rifanno i collegamenti
+        if (window.CX && window.CX.rebuild) { window.CX.rebuild(); if (mode === 'ciclocross' && !document.querySelector('input:focus, select:focus, textarea:focus')) route(); }
+      });
+    }).catch(() => {});
+    return (_extra = Promise.all([usati, entro(getJson(`${api}/data/manual-results-cx`), [])]));
   }
   async function loadSeason(key) {
     if (cxStore[key]) return cxStore[key];
@@ -126,6 +143,7 @@
   function storia() {
     if (_storia) return Promise.resolve(_storia);
     return _storiaAttesa || (_storiaAttesa = (async () => {
+      await loadIndex();   // senza l'elenco delle stagioni lo storico veniva vuoto e restava vuoto (squadre «senza risultati»)
       const dati = await Promise.all(seasons().map(k => loadSeason(k).catch(() => null)));
       // da qui in poi nessuna attesa: build() usa le variabili del modulo, che alla fine vengono rimesse com'erano
       const tieni = { cxData, cxRank, cxAth, cxTeams, cxGd };
@@ -137,7 +155,8 @@
         lista.push({ key: d.key, anno: annoDi(d.key), label: label(d.key), gd, rank: cxRank });
       }
       ({ cxData, cxRank, cxAth, cxTeams, cxGd } = tieni); syncGlobals();
-      _storia = lista; return lista;
+      if (lista.length && base) _storia = lista;   // uno storico vuoto o fatto senza i dati della strada non si ricorda: si rifa alla prossima richiesta
+      return lista;
     })().finally(() => { _storiaAttesa = null; }));
   }
   const stagioneDi = (y) => (_storia || []).find(s => s.label === String(y) || s.key === String(y) || s.anno === String(y));
