@@ -197,6 +197,29 @@ window.openFacebookVideoModal = (url, title) => {
 // ── TOAST ─────────────────────────────────────────────────────
 // Notifica leggera in basso a destra, sparisce da sola dopo 3s.
 // type: 'success' (verde) | 'info' (blu) | 'error' (rosso)
+function confermaModificaArchivio(messaggio, azione) {
+  const pannello = document.createElement('dialog');
+  pannello.setAttribute('aria-labelledby', 'conferma-archivio-titolo');
+  pannello.style.cssText = 'max-width:min(440px,90vw);border:1px solid var(--border-subtle);border-radius:12px;padding:20px;background:var(--bg-card);color:var(--text-primary)';
+  pannello.innerHTML = `<form method="dialog">
+      <h2 id="conferma-archivio-titolo" style="margin-top:0">Conferma modifica</h2>
+      <p>${esc(messaggio)}</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="tab-btn" value="annulla" autofocus>Annulla</button>
+        <button class="btn-approve" value="conferma">${esc(azione)}</button>
+      </div>
+    </form>`;
+  return new Promise(resolve => {
+    pannello.addEventListener('close', () => {
+      const confermato = pannello.returnValue === 'conferma';
+      pannello.remove();
+      resolve(confermato);
+    }, { once: true });
+    document.body.appendChild(pannello);
+    pannello.showModal();
+  });
+}
+
 function showToast(msg, type = 'success') {
   const colors = { success: '#16a34a', info: '#2563eb', error: '#dc2626' };
   const t = document.createElement('div');
@@ -13632,13 +13655,16 @@ window.adminNav = async function(section) {
                   <div style="display:flex;gap:8px">
                     <button class="btn-approve" onclick="window._tlAction(${t.id},'confirm')" style="padding:7px 16px;font-size:.82rem">✓ Conferma</button>
                     <button class="btn-reject"  onclick="window._tlAction(${t.id},'reject')"  style="padding:7px 14px;font-size:.82rem">✗ Rifiuta</button>
-                  </div>` : `<div style="font-size:.78rem;color:var(--text-muted)">${status === 'confirmed' ? '✓ confermato' : '✗ rifiutato'}</div>`}
+                  </div>` : status === 'confirmed'
+                    ? `<button class="btn-reject" onclick="window._tlAction(${t.id},'reject')" style="padding:7px 14px;font-size:.82rem">Revoca collegamento</button>`
+                    : `<button class="btn-approve" onclick="window._tlAction(${t.id},'confirm')" style="padding:7px 14px;font-size:.82rem">Ripristina collegamento</button>`}
                 </div>
               `).join('')}
               </div>`;
           }
         };
         window._tlAction = async (id, action) => {
+          if (_tl.status === 'confirmed' && action === 'reject' && !await confermaModificaArchivio('Revocare questo collegamento nello storico pubblico?', 'Revoca collegamento')) return;
           const card = document.getElementById(`tl-card-${id}`);
           if (card) { card.style.opacity = '.4'; card.style.pointerEvents = 'none'; }
           try {
@@ -13649,7 +13675,9 @@ window.adminNav = async function(section) {
             // niente ricarica: la scheda decisa sparisce, la ricerca e la posizione nella pagina restano com'erano
             _tl.items = _tl.items.filter(t => t.id !== id);
             if (card) card.remove();
-            const badge = document.getElementById('badge-team-lineage'); if (badge) badge.textContent = _tl.items.length || '';
+            _teamLineageCache = _teamLineagePromise = null;
+            const badge = document.getElementById('badge-team-lineage');
+            if (badge && _tl.status === 'pending') badge.textContent = _tl.items.length || '';
             const cnt = document.getElementById('tl-count');
             if (cnt) cnt.textContent = _tl.q ? `${document.querySelectorAll('#admin-tl-body [id^="tl-card-"]').length} su ${_tl.items.length}` : `${_tl.items.length} collegament${_tl.items.length !== 1 ? 'i' : 'o'}`;
             if (!document.querySelector('#admin-tl-body [id^="tl-card-"]')) window._tlRender();
@@ -14038,7 +14066,8 @@ window.adminNav = async function(section) {
         const H = () => ({ Authorization: `Bearer ${authToken()}`, 'Content-Type': 'application/json' });
         const S = window._omo = { items: [], tab: 'guarda', q: '', n: 60 };
         const VERD = { stessa: ['Stessa persona', '#22c55e'], dubbio: ['Dubbio', '#e67e22'], diverse: ['Persone diverse', '#ef4444'] };
-        const grp = it => (it.decisione ? 'decisi' : it.verdetto === 'stessa' ? 'stessa' : 'guarda');
+        const decisioneDaRivedere = it => it.decisione?.esito === 'stessa' && it.verdetto === 'diverse';
+        const grp = it => (decisioneDaRivedere(it) ? 'guarda' : it.decisione ? 'decisi' : it.verdetto === 'stessa' ? 'stessa' : 'guarda');
         const tabs = () => {
           const c = { guarda: 0, stessa: 0, decisi: 0 };
           S.items.forEach(i => c[grp(i)]++);
@@ -14064,7 +14093,7 @@ window.adminNav = async function(section) {
           return `<div id="omo-${esc(it.id)}" style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:10px;padding:14px 18px">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;justify-content:space-between">
               <a href="#/atleta/${encodeURIComponent(it.id)}" target="_blank" style="font-weight:700;color:inherit;text-decoration:none">${esc(it.nome || it.id)}</a>
-              <span style="font-size:.74rem;font-weight:700;color:${vc}">${vt}${it.decisione ? ' · deciso' : ''} · ${it.schede.length} schede</span>
+              <span style="font-size:.74rem;font-weight:700;color:${vc}">${vt}${decisioneDaRivedere(it) ? ' · conferma da rivedere' : it.decisione ? ' · deciso' : ''} · ${it.schede.length} schede</span>
             </div>
             ${it.schede.map(s => scheda(it, s, sep.has(s.cid))).join('')}
             ${prove.length ? `<ul style="margin:8px 0 0 18px;padding:0;font-size:.78rem;color:var(--text-muted)">${prove.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
@@ -14084,7 +14113,7 @@ window.adminNav = async function(section) {
           const q = S.q.trim().toLowerCase();
           const L = S.items.filter(i => grp(i) === S.tab && (!q || (i.nome || '').toLowerCase().includes(q) || i.id.toLowerCase().includes(q)));
           const bulk = S.tab === 'stessa' && L.length && !q
-            ? `<div style="margin-bottom:12px"><button class="btn-approve" onclick="window._omoAct('*','stessa')" style="padding:8px 18px;font-size:.84rem">✓ Conferma tutti i ${L.length} come stessa persona</button><span style="margin-left:10px;font-size:.78rem;color:var(--text-muted)">In tutti compaiono gare in comune con lo stesso piazzamento oppure stagioni che si susseguono senza contraddizioni.</span></div>` : '';
+            ? `<div style="margin-bottom:12px"><button class="btn-approve" onclick="window._omoAct('*','stessa')" style="padding:8px 18px;font-size:.84rem">✓ Conferma tutti i ${L.length} come stessa persona</button><span style="margin-left:10px;font-size:.78rem;color:var(--text-muted)">Ogni coppia di schede ha riscontri su piazzamenti o anni di nascita compatibili.</span></div>` : '';
           body.innerHTML = !L.length
             ? `<div style="color:var(--text-muted);padding:24px 0">${S.tab === 'guarda' ? '✅ Niente da guardare.' : 'Nessun profilo.'}</div>`
             : `${bulk}<div style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px">${L.length} profil${L.length === 1 ? 'o' : 'i'}</div>
@@ -14112,17 +14141,23 @@ window.adminNav = async function(section) {
         window._omoDividi = async (id) => {
           const cids = [...document.querySelectorAll('.omo-ck')].filter(c => c.dataset.id === id && c.checked).map(c => c.value);
           const anno = parseInt(document.getElementById('omo-y-' + id).value, 10);
-          if (!cids.length) return alert('Spunta le schede da separare.');
-          if (!anno) return alert('Scrivi l\'anno di nascita della persona separata.');
-          if (!confirm(`Separare ${cids.length} ${cids.length === 1 ? 'scheda' : 'schede'} di ${id} come nuova persona (${id}_${anno})?`)) return;
+          if (!cids.length) return showToast('Spunta le schede da separare.', 'error');
+          if (!anno) return showToast('Scrivi l\'anno di nascita della persona separata.', 'error');
+          if (!await confermaModificaArchivio(`Creare ${id}_${anno} con le schede ${cids.join(', ')}?`, 'Conferma separazione')) return;
           try {
             const r = await fetch(`${API_BASE}/admin/omonimi/${encodeURIComponent(id)}/dividi`, { method: 'POST', headers: H(), body: JSON.stringify({ cids, anno }) });
             const d = await r.json();
             if (!r.ok) throw new Error(d.error || 'Errore');
             const rim = Object.entries(d.rimaste || {}).map(([t, n]) => `${t}: ${n}`).join(', ');
-            alert(`Creata ${d.nuovo}.` + (rim ? `\nSul profilo originale restano righe da controllare a mano (${rim}).` : ''));
+            showToast(`Creato il profilo ${d.nuovo}.`);
             await window._omoLoad();
-          } catch (e) { alert('Errore: ' + e.message); }
+            if (rim) {
+              const nota = document.createElement('p');
+              nota.setAttribute('role', 'status');
+              nota.textContent = `Sul profilo originale restano righe da controllare (${rim}).`;
+              document.getElementById('admin-omo-body')?.prepend(nota);
+            }
+          } catch (e) { showToast('Errore: ' + e.message, 'error'); }
         };
         await window._omoLoad();
       })();
@@ -18124,6 +18159,15 @@ async function _alboSeries(nome, g, luogo, band) {
   return null;
 }
 // edizioni della serie nel formato usato dall'albo (una riga per edizione, con i podi di ogni categoria)
+function _nomeGaraStorica(id, nome) {
+  // Edizioni del 2011 verificate con i resoconti della gara e della squadra.
+  switch (String(id).replace(/^CIC_/, '')) {
+    case '9945': return '21° Memorial Paride Bresciani'; // tuttobiciweb.it/article/42983
+    case '9260': return '12° Memorial Marco Ruboni'; // tuttobiciweb.it/article/41130
+    default: return nome;
+  }
+}
+
 function _alboEditionsFromSeries(s, skipYears) {
   const catName = c => (typeof _ciclismoCatLabel === 'function' ? _ciclismoCatLabel(c) : c);
   const catOrder = c => (typeof _CICLISMO_CAT_ORDER !== 'undefined' && _CICLISMO_CAT_ORDER[c] != null ? _CICLISMO_CAT_ORDER[c] : 99);
@@ -18139,8 +18183,9 @@ function _alboEditionsFromSeries(s, skipYears) {
       podio.push({ posizione: r.posizione, cognome: parts[0] || '', nome: parts.slice(1).join(' '), team: r.team, atleta_id: r.atleta_id, cat: c });
     }
     const w = podio[0] || {};
-    out.push({ year: String(e.y), gara_id: 'CIC_' + e.id, data: e.d || '', nome: e.n || '', historic: true, partial: cats.some(c => byCat[c].length < 3), _cats: new Set(cats),
-      href: `#/gara/CIC_${e.id}${_slugify(`${e.n || ''} ${e.y}`) ? '-' + _slugify(`${e.n || ''} ${e.y}`) : ''}`,
+    const nome = _nomeGaraStorica(e.id, e.n || '');
+    out.push({ year: String(e.y), gara_id: 'CIC_' + e.id, data: e.d || '', nome, historic: true, partial: cats.some(c => byCat[c].length < 3), _cats: new Set(cats),
+      href: `#/gara/CIC_${e.id}${_slugify(`${nome} ${e.y}`) ? '-' + _slugify(`${nome} ${e.y}`) : ''}`,
       winner: { cognome: w.cognome || '', nome: w.nome || '', team: w.team || '', atleta_id: w.atleta_id || '' }, podio });
   }
   // Un albo per categoria: ogni edizione ha solo i podi della sua categoria (Esordienti 1°/2° anno restano insieme, con l'etichetta)
@@ -21390,10 +21435,11 @@ async function renderGaraStorica(ciclismoGaraId) {
   } catch { /* nessuna foto caricata, non bloccare */ }
 
   const first = rows[0];
+  const nomeGara = _nomeGaraStorica(garaKey, first.nome_gara);
   const cats = [...new Set(rows.map(r => r.categoria).filter(Boolean))];
   const luogo = [first.regione, first.luogo].filter(Boolean).join(' · ');
 
-  setPageMeta(first.nome_gara, [luogo, fmtDateShort(first.data)].filter(Boolean).join(' · '));
+  setPageMeta(nomeGara, [luogo, fmtDateShort(first.data)].filter(Boolean).join(' · '));
 
   const rowsHtml = rows
     .slice()
@@ -21611,7 +21657,7 @@ async function renderGaraStorica(ciclismoGaraId) {
   setPage(`
     <div class="hx-wrap gara-wrap">
     <div class="race-header">
-      <div class="race-name-display">${esc(first.nome_gara)}</div>
+      <div class="race-name-display">${esc(nomeGara)}</div>
       <div class="race-meta-row">
         <span>${fmtDate(first.data)}</span>
         ${isPro ? `<span class="race-meta-sep">|</span><span><b>PRO · ${esc(payload?.race?.classe || '')}</b></span>` : (cats.length === 1 ? `<span class="race-meta-sep">|</span><span>${esc(String(cats[0]).replace(/_/g, ' '))}</span>` : '')}
@@ -21659,7 +21705,7 @@ async function renderGaraStorica(ciclismoGaraId) {
     </div>
   `);
   if (isRel) _loadGaraComments(garaKey);
-  if (!isPro) _injectRaceAlboDoro(garaKey, { nomeGara: first.nome_gara, luogo: first.luogo || '', gender: /^DONNE/i.test(String(cats[0] || '')) ? 'F' : 'M', band: _ALBO_BAND_OF[String(cats[0] || '').toUpperCase()] || 'ELI' });
+  if (!isPro) _injectRaceAlboDoro(garaKey, { nomeGara, luogo: first.luogo || '', gender: /^DONNE/i.test(String(cats[0] || '')) ? 'F' : 'M', band: _ALBO_BAND_OF[String(cats[0] || '').toUpperCase()] || 'ELI' });
 
   // (I risultati PCS sono già stati uniti a "rows" più sopra, per riempire
   // eventuali buchi nel podio — niente chiamata separata a _loadGaraPcsExt,
@@ -21668,7 +21714,7 @@ async function renderGaraStorica(ciclismoGaraId) {
   // Payload di condivisione — niente punti/tempo (dati che non abbiamo per
   // le gare storiche), stessa forma usata da renderGara (_mkShare).
   window._shareGaraData = {
-    _id: garaKey, name: first.nome_gara, date: fmtDate(first.data),
+    _id: garaKey, name: nomeGara, date: fmtDate(first.data),
     cat: cats.length === 1 ? String(cats[0]).replace(/_/g, ' ') : '',
     mult: 1, tipo: '', region: first.regione || '', luogo: first.luogo || '',
     photo_url: heroPhotoObj ? heroPhotoObj.src : '',

@@ -3850,11 +3850,11 @@ app.get('/api/admin/team-lineage', requireAdmin, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/admin/team-lineage/:id/confirm', requireAdmin, async (req, res) => {
-  try { await queries.reviewTeamLineage(parseInt(req.params.id, 10), 'confirmed', req.user.id); res.json({ ok: true }); }
+  try { await queries.reviewTeamLineage(parseInt(req.params.id, 10), 'confirmed', req.user.id); _teamLineageCache = null; res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.post('/api/admin/team-lineage/:id/reject', requireAdmin, async (req, res) => {
-  try { await queries.reviewTeamLineage(parseInt(req.params.id, 10), 'rejected', req.user.id); res.json({ ok: true }); }
+  try { await queries.reviewTeamLineage(parseInt(req.params.id, 10), 'rejected', req.user.id); _teamLineageCache = null; res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 

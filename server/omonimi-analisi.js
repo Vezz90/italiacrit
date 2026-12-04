@@ -4,8 +4,7 @@
 // Solo funzioni pure: i dati li carica chi chiama (server.js o gli script).
 //
 // Indizi usati, tutti ricavati dai risultati:
-//  - stessa gara (data + nome) presente in due schede → persone diverse: una
-//    persona non compare due volte nella stessa classifica;
+//  - piazzamenti diversi nella stessa classifica (data, gara e categoria);
 //  - anno di nascita di ciclismo.info (±1 = stessa persona, come deciso);
 //  - età stimata dalla categoria del primo anno di gare;
 //  - le stagioni si susseguono senza sovrapposizione e la categoria non scende;
@@ -23,12 +22,25 @@ function riassumiScheda(cid, results, anno) {
   const rowFirst = results.find(r => +r.stagione === first);
   const teams = {};
   const teamBySeason = {};
+  const rankBySeason = new Map();
   for (const r of results) {
     teams[r.team] = (teams[r.team] || 0) + 1;
     (teamBySeason[r.stagione] = teamBySeason[r.stagione] || new Set()).add(norm(r.team));
+    if (r.stagione) {
+      if (!rankBySeason.has(r.stagione)) rankBySeason.set(r.stagione, new Set());
+      rankBySeason.get(r.stagione).add(RANK[r.categoria] || 0);
+    }
   }
-  const races = new Set(results.map(r => (r.data || r.stagione) + '|' + norm(r.nome_gara)));
-  const pos = new Map(results.map(r => [(r.data || r.stagione) + '|' + norm(r.nome_gara), r.posizione]));
+  const pos = new Map();
+  for (const r of results) {
+    const nome = norm(r.nome_gara);
+    const cat = norm(r.categoria);
+    const piazzamento = Number(r.posizione);
+    if (!r.data || !nome || !cat || !Number.isInteger(piazzamento) || piazzamento < 1) continue;
+    const key = JSON.stringify([r.data, nome, cat]);
+    if (!pos.has(key)) pos.set(key, piazzamento);
+    else if (pos.get(key) !== piazzamento) pos.set(key, null);
+  }
   const days = new Set(results.map(r => r.data).filter(Boolean));
   const cats = [...new Set(results.map(r => r.categoria))];
   const maxRank = Math.max(0, ...results.map(r => RANK[r.categoria] || 0));
@@ -37,12 +49,12 @@ function riassumiScheda(cid, results, anno) {
     cid, anno: anno || null, gare: results.length, da: first, a: last, cats,
     teams: Object.entries(teams).sort((x, y) => y[1] - x[1]).slice(0, 3).map(x => x[0]),
     stimaNascita: first && rowFirst && AGE[rowFirst.categoria] ? first - AGE[rowFirst.categoria] : null,
-    _races: races, _pos: pos, _days: days, _teamBySeason: teamBySeason, _minRank: minRank, _maxRank: maxRank,
+    _pos: pos, _days: days, _teamBySeason: teamBySeason, _rankBySeason: rankBySeason, _minRank: minRank, _maxRank: maxRank,
     _firstRank: rowFirst ? (RANK[rowFirst.categoria] || 0) : 0,
   };
 }
 
-// Confronto fra due schede: punteggio > 0 = stessa persona, < 0 = diverse.
+// Conserva il punteggio degli indizi per il pannello e valuta a parte i riscontri diretti.
 function confronta(A, B) {
   let score = 0; const motivi = [];
   const add = (p, t) => { score += p; motivi.push({ p, t }); };
@@ -51,21 +63,35 @@ function confronta(A, B) {
   // stessa riga duplicata (la federazione ha due schede per la stessa persona);
   // se è diverso sono due persone nella stessa classifica.
   let uguali = 0, diversi = 0;
-  for (const k of A._races) if (B._races.has(k)) { if (A._pos.get(k) === B._pos.get(k)) uguali++; else diversi++; }
+  for (const [k, posA] of A._pos) {
+    const posB = B._pos.get(k);
+    if (posA == null || posB == null) continue;
+    if (posA === posB) uguali++;
+    else diversi++;
+  }
   if (diversi) add(-6, `${diversi} ${diversi === 1 ? 'gara compare' : 'gare compaiono'} in entrambe le schede con piazzamenti diversi: sono due persone nella stessa classifica`);
   if (uguali) add(Math.min(4, uguali + 1), `${uguali} ${uguali === 1 ? 'gara compare' : 'gare compaiono'} in entrambe le schede con lo stesso piazzamento: è la stessa persona con due schede`);
   const comuni = uguali + diversi;
-  if (!comuni && A.gare && B.gare) add(1, 'nessuna gara in comune');
 
   let stessoGiorno = 0; for (const d of A._days) if (B._days.has(d)) stessoGiorno++;
   if (stessoGiorno && !comuni) add(-2, `${stessoGiorno} ${stessoGiorno === 1 ? 'giorno' : 'giorni'} con gare diverse nelle due schede`);
 
-  if (A.anno && B.anno) {
-    const d = Math.abs(A.anno - B.anno);
+  const anniNoti = !!(A.anno && B.anno);
+  const d = anniNoti ? Math.abs(A.anno - B.anno) : null;
+  if (anniNoti) {
     if (d === 0) add(2, `stesso anno di nascita (${A.anno})`);
     else if (d === 1) add(1, `anni di nascita ${A.anno} e ${B.anno}, differenza di un anno`);
     else add(-4, `anni di nascita ${A.anno} e ${B.anno}`);
   }
+
+  const stagioniDiscordanti = [];
+  for (const [season, rankA] of A._rankBySeason) {
+    const rankB = B._rankBySeason.get(season);
+    if (rankA.size === 1 && rankB?.size === 1 && !rankA.has(0) && !rankB.has(0) && !rankA.has([...rankB][0])) {
+      stagioniDiscordanti.push(season);
+    }
+  }
+  if (stagioniDiscordanti.length) add(-3, `categorie di età diverse nella stessa stagione (${stagioniDiscordanti.join(', ')})`);
 
   if (A.gare && B.gare) {
     if (A.stimaNascita && B.stimaNascita) {
@@ -88,35 +114,35 @@ function confronta(A, B) {
     }
     if (team) add(2, 'stessa squadra in stagioni vicine');
   }
-  return { score, motivi };
+  const contraddizione = diversi > 0 || (anniNoti && d > 1);
+  const riscontro = uguali > 0 || (anniNoti && d <= 1);
+  return { score, motivi, contraddizione, riscontro };
 }
 
-// schede: array di riassumiScheda(). Restituisce verdetto del gruppo e
-// suddivisione suggerita (componenti connesse delle coppie non "diverse").
+// Suggerisce un gruppo solo se tutte le coppie al suo interno si confermano.
 function valutaGruppo(schede) {
   const coppie = [];
   const con = schede.filter(s => s.gare);
   for (let i = 0; i < schede.length; i++) for (let j = i + 1; j < schede.length; j++) {
     const A = schede[i], B = schede[j];
-    if (!A.gare && !B.gare) continue;
-    const r = confronta(A, B);
-    coppie.push({ a: A.cid, b: B.cid, score: r.score, motivi: r.motivi });
+    coppie.push({ a: A.cid, b: B.cid, ...confronta(A, B) });
   }
-  const diversa = c => c.score <= -3;
-  const stessa = c => c.score >= 2;
-  // componenti: unisco le schede NON dimostrabilmente diverse
-  const parent = new Map(schede.map(s => [s.cid, s.cid]));
-  const find = x => { while (parent.get(x) !== x) x = parent.get(x); return x; };
-  for (const c of coppie) if (!diversa(c)) parent.set(find(c.a), find(c.b));
-  const comp = {};
-  for (const s of schede) (comp[find(s.cid)] = comp[find(s.cid)] || []).push(s.cid);
-  const gruppi = Object.values(comp);
-  let verdetto;
-  if (!coppie.length) verdetto = 'stessa';
-  else if (coppie.every(stessa)) verdetto = 'stessa';
-  else if (coppie.some(diversa)) verdetto = 'diverse';
-  else verdetto = 'dubbio';
-  return { verdetto, coppie, gruppi: gruppi.length > 1 ? gruppi : null, conGare: con.length };
+  const diversa = c => c.contraddizione || (!c.riscontro && c.score <= -3);
+  const stessa = c => !c.contraddizione && c.riscontro && c.score >= 0;
+  const verdetto = coppie.some(diversa) ? 'diverse' : coppie.length && coppie.every(stessa) ? 'stessa' : 'dubbio';
+  // Il pannello separa una sola persona per volta. Preseleziona le schede
+  // soltanto se ogni coppia ha un riscontro diretto e risultano due persone.
+  let gruppi = null;
+  if (verdetto === 'diverse' && coppie.every(c => c.contraddizione || stessa(c))) {
+    const prima = new Set([schede[0].cid, ...coppie.filter(c => c.a === schede[0].cid && stessa(c)).map(c => c.b)]);
+    if (coppie.every(c => prima.has(c.a) === prima.has(c.b) ? stessa(c) : c.contraddizione)) {
+      const separate = [schede.filter(s => prima.has(s.cid)), schede.filter(s => !prima.has(s.cid))];
+      const ultima = g => Math.max(...g.map(s => s.anno || 0));
+      separate.sort((a, b) => ultima(b) - ultima(a) || Math.max(...b.map(s => s.a || 0)) - Math.max(...a.map(s => s.a || 0)));
+      gruppi = separate.map(g => g.map(s => s.cid));
+    }
+  }
+  return { verdetto, coppie, gruppi, conGare: con.length };
 }
 
 module.exports = { riassumiScheda, confronta, valutaGruppo };
