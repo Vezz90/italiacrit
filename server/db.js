@@ -531,6 +531,26 @@ async function migrate() {
     )`,
     `CREATE UNIQUE INDEX IF NOT EXISTS media_claims_un_pending ON media_claims (user_id) WHERE status = 'pending'`,
     `ALTER TABLE media_claims ENABLE ROW LEVEL SECURITY`,
+    // 05/12/2026: 11 tabelle erano leggibili e modificabili da chiunque con la chiave pubblica di Supabase (analisi in
+    // _locale/documentazione/supabase-11-tabelle.md). Il server le usa come proprietario (postgres) o con la chiave
+    // segreta (service_role): entrambi passano oltre l'RLS, quindi per il sito non cambia nulla. Si chiude l'accesso
+    // pubblico (anon, authenticated) anche alle sequenze collegate e alle tabelle future.
+    `DO $$
+     DECLARE t text; s record;
+     BEGIN
+       FOREACH t IN ARRAY ARRAY['ai_usage','dim_daily','funnel_events','ga_storico','page_daily','profile_changes',
+                                'regional_champion_titles','site_daily','user_pages','user_presence','visit_hashes'] LOOP
+         IF to_regclass('public.' || t) IS NULL THEN CONTINUE; END IF;
+         EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+         EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', t);
+         FOR s IN SELECT c.relname FROM pg_depend d JOIN pg_class c ON c.oid = d.objid AND c.relkind = 'S'
+                  WHERE d.refobjid = format('public.%I', t)::regclass LOOP
+           EXECUTE format('REVOKE ALL ON SEQUENCE public.%I FROM anon, authenticated', s.relname);
+         END LOOP;
+       END LOOP;
+     END $$`,
+    `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated`,
+    `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated`,
   ];
   for (const sql of migrations) {
     try { await run(sql); } catch (e) { console.warn('[migrate]', e.message); }
