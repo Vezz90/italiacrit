@@ -12945,29 +12945,23 @@ window.adminNav = async function(section) {
       try {
         const _failed = new Set();   // contatori che non si sono caricati: si mostra "!" invece di uno 0 che inganna
         const _safe = (id, p, fb) => p.catch(() => { _failed.add(id); return fb; });
-        const [photos, xpixQ, vidPend, ytQ, icQ, pendProf, usersD, socialQ, tlPend, alboRev, alboMan] = await Promise.all([
-          _safe('ov-foto-pending', apiCall('/admin/race-photos/pending'), {photos:[]}),
-          _safe('ov-xpix', apiCall('/admin/xpix/queue'), {queue:[]}),
-          _safe('ov-video-pending', apiCall('/admin/videos/pending'), {videos:[]}),
-          _safe('ov-yt', apiCall('/admin/youtube/queue'), {queue:[]}),
-          _safe('ov-ic', apiCall('/admin/ic/queue'), {queue:[]}),
-          fetch(`${API_BASE}/admin/pending`, { headers: { Authorization: `Bearer ${authToken()}` } }).then(r=>r.json()).catch(()=>({pending:[]})),
-          fetch(`${API_BASE}/admin/users`,   { headers: { Authorization: `Bearer ${authToken()}` } }).then(r=>r.json()).catch(()=>({users:[]})),
-          apiCall('/admin/social/queue').catch(()=>({queue:[]})),
-          fetch(`${API_BASE}/admin/team-lineage?status=pending`, { headers: { Authorization: `Bearer ${authToken()}` } }).then(r=>r.json()).catch(()=>({items:[]})),
+        // tutti i contatori in una sola richiesta piccola (vedi /api/admin/riepilogo); null = non riuscito → «!»
+        const [R, alboRev, alboMan] = await Promise.all([
+          apiCall('/admin/riepilogo').catch(() => ({})),
           _dataFetch('data/albo/review.json').then(r => r.ok ? r.json() : []).catch(() => []),
           fetch(`${API_BASE}/data/albo-manual`).then(r => r.json()).catch(() => ({ merges: [], distinct: [] })),
         ]);
+        const n_ = (id, v) => { if (v == null) { _failed.add(id); return 0; } return v; };
         const setPending = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; const c = document.getElementById('card-' + id); if (c) c.classList.toggle('adm-todo-on', Number(n) > 0); };
-        const fotoPend    = (photos.photos||[]).length;
-        const xpixPend    = (xpixQ.queue||[]).filter(q=>q.status==='pending').length;
-        const vidPend2    = (vidPend.videos||[]).length;
-        const ytPend      = (ytQ.queue||[]).filter(q=>q.status==='pending').length;
-        const icPend      = (icQ.queue||[]).filter(q=>q.status==='pending').length;
-        const profPend    = (pendProf.pending||[]).length;
-        const utentiCount = (usersD.users||[]).length;
-        const socialPend  = (socialQ.queue||[]).filter(q=>q.status==='pending').length;
-        const tlPendCount = (tlPend.items||[]).length;
+        const fotoPend    = n_('ov-foto-pending', R.foto);
+        const xpixPend    = n_('ov-xpix', R.xpix);
+        const vidPend2    = n_('ov-video-pending', R.video);
+        const ytPend      = n_('ov-yt', R.yt);
+        const icPend      = n_('ov-ic', R.ic);
+        const profPend    = R.profili || 0;
+        const utentiCount = R.utenti || 0;
+        const socialPend  = R.social || 0;
+        const tlPendCount = R.storico || 0;
         const sameAr = (x, y) => x.g === y.g && (x.band || '') === (y.band || '') && ((x.a === y.a && x.b === y.b) || (x.a === y.b && x.b === y.a));
         const alboPend = (alboRev || []).filter(x => !(alboMan.merges || []).some(m => sameAr(m, x)) && !(alboMan.distinct || []).some(m => sameAr(m, x))).length;
         setPending('ov-foto-pending', fotoPend);

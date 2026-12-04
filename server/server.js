@@ -3885,9 +3885,10 @@ app.get('/api/admin/users/:id/pagine', requireAdmin, async (req, res) => {
 
 app.get('/api/admin/users', requireAdmin, async (req, res) => {
   try {
-    const [users, fotoKeys, covers, dettagli, presenze] = await Promise.all([
-      queries.getAllUsers(),
-      queries.getPhotoOverrideKeys().catch(() => []),
+    const users = await queries.getAllUsers();
+    const schede = [...new Set(users.flatMap(u => [((u.athlete_links || [])[0] || {}).atleta_id, ((u.team_links || [])[0] || {}).team_id]).filter(Boolean))];
+    const [fotoKeys, covers, dettagli, presenze] = await Promise.all([
+      queries.getPhotoOverrideKeysFor(schede).catch(() => []),
       queries.getMediaCoverByUser().catch(() => []),
       queries.getUserDetailsFilledIds().catch(() => []),
       queries.getPresenceAll().catch(() => []),
@@ -4521,6 +4522,26 @@ app.get('/api/race-photos', async (req, res) => {
 app.get('/api/race-photos/:gara_id', async (req, res) => {
   try { res.json({ photos: await queries.getApprovedRacePhotos(req.params.gara_id) }); }
   catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Contatori della dashboard in una sola risposta piccola (05/12/2026): prima la dashboard faceva una richiesta per
+// coda e scaricava le code intere (xpix ~1,2 MB, storico squadre ~0,4 MB) solo per contarle, tutte insieme mentre
+// il sito caricava i suoi dati: pannello lento e server occupato. null = conteggio non riuscito.
+app.get('/api/admin/riepilogo', requireAdmin, async (req, res) => {
+  const conta = (p, f) => Promise.resolve().then(p).then(f).catch(e => { console.warn('[riepilogo]', e.message); return null; });
+  const inAttesa = l => (l || []).filter(q => q.status === 'pending').length;
+  const [foto, xpix, video, yt, ic, profili, utenti, social, storico] = await Promise.all([
+    conta(() => queries.getPendingRacePhotos(), l => (l || []).length),
+    conta(() => readXpixQueue(), inAttesa),
+    conta(() => readPendingVideos(), l => (l || []).length),
+    conta(() => readYTQueue(), inAttesa),
+    conta(() => readICQueue(), inAttesa),
+    conta(() => queries.getPendingProfiles(), l => (l || []).length),
+    conta(() => queries.getAllUsers(), l => (l || []).length),
+    conta(() => readSocialQueue(), inAttesa),
+    conta(() => queries.getTeamLineageByStatus('pending'), l => (l || []).length),
+  ]);
+  res.json({ foto, xpix, video, yt, ic, profili, utenti, social, storico });
 });
 
 app.get('/api/admin/race-photos/pending', requireAdmin, async (req, res) => {

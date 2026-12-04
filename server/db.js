@@ -1004,6 +1004,10 @@ const queries = {
   // Per la barra di completamento nella lista utenti
   getPhotoOverrideKeys: () =>
     all(`SELECT entity_type, entity_id FROM entity_overrides WHERE field = 'photo_url' AND COALESCE(new_value, '') <> ''`),
+  // solo le schede indicate (la lista utenti ne ha poche): prima si leggevano le foto di tutto il sito
+  getPhotoOverrideKeysFor: (ids) => (ids && ids.length
+    ? all(`SELECT entity_type, entity_id FROM entity_overrides WHERE field = 'photo_url' AND COALESCE(new_value, '') <> '' AND entity_id = ANY($1)`, [ids])
+    : Promise.resolve([])),
   getMediaCoverByUser: () =>
     all(`SELECT user_id, cover_url FROM media_profiles`),
   getUserDetailsFilledIds: () =>
