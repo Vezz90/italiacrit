@@ -127,11 +127,18 @@ function paginaStatistiche(p,d){
     scheda_('Mese per mese',perMese,regioni.length?'larga':'tutta')+(regioni.length?scheda_('Dove ha corso',`<div class="dist regioni">${regioni.map(([n,x])=>`<span title="${esc(bello(n))}">${esc(bello(n))}</span><i><u style="width:${x.g/M*100}%"></u></i><b>${x.g}</b>`).join('')}</div>`,'','gare per regione'):'')+
     (cx?'':scheda_('Chilometri e velocità',strada,'tutta'));
 }
+const recordDisponibili=stagioni=>disciplina==='strada'&&stagioni.length>0&&stagioni.every(s=>s.record);
+function notaRecord(){return '<p class="nota">Vittorie e podi usano gli stessi risultati dei Record di sempre. I risultati del profilo includono anche piazzamenti fuori da quel conteggio.</p>'}
 function paginaCarriera(p){
   const anni=Object.keys(p.discipline[disciplina]).sort(),st=anni.map(y=>{const s=p.discipline[disciplina][y];return{y,s,c:quanti(gareDi(s))}});
-  const tot=quanti(st.flatMap(x=>gareDi(x.s)));
+  const tot=quanti(st.flatMap(x=>gareDi(x.s))), tutteVittorie=tot.v;
+  const record=recordDisponibili(st.map(x=>x.s));
+  if(record){
+    for(const x of st){x.c.v=x.s.record.w;x.c.p=x.s.record.pd}
+    tot.v=st.reduce((n,x)=>n+x.c.v,0);tot.p=st.reduce((n,x)=>n+x.c.p,0);
+  }
   const quale=memoria.leggi('ics-prova-anno')||'v',opz=[['v','Vittorie'],['p','Podi'],['d','Nei primi 10'],['g','Gare']];
-  const riepilogo=`<dl class="righe">${[['Vittorie',tot.v],['Podi',tot.p],['Nei primi 10',tot.d],['Gare',tot.g],['Stagioni',anni.length]].map(([n,v])=>`<dt>${n}</dt><dd class="grande">${num(v)}</dd>`).join('')}</dl>`;
+  const riepilogo=`<dl class="righe">${[['Vittorie',tot.v],...(record&&tutteVittorie!==tot.v?[['Vittorie nei risultati del profilo',tutteVittorie]]:[]),['Podi',tot.p],['Nei primi 10',tot.d],['Gare',tot.g],['Stagioni',anni.length]].map(([n,v])=>`<dt>${n}</dt><dd class="grande">${num(v)}</dd>`).join('')}</dl>${record?notaRecord():''}`;
   const perAnno=`<div class="scelte">${opz.map(([k,n])=>`<button data-anno="${k}" aria-pressed="${k===quale}">${n}</button>`).join('')}</div>${colonne(st.map(x=>[x.y,x.c[quale]]))}`;
   const squadre=`<ul class="squadre">${st.slice().reverse().map(({y,s,c})=>`<li><b>${y}</b>${s.fotoTeam?`<img src="${esc(s.fotoTeam)}" alt="">`:`<span class="logo">${esc((s.team||'?').replace(/[^A-Za-zÀ-ÿ ]/g,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase())}</span>`}<div><strong>${esc(bello(s.team))||'—'}</strong><small>${c.g} ${c.g===1?'gara':'gare'}${s.categoria?' · '+s.categoria:''}</small></div></li>`).join('')}</ul>`;
   const tabella_=`<div class="largo-scorri"><table class="carriera"><thead><tr><th>Anno</th><th class="cat">Categoria</th><th class="dx">Gare</th><th class="dx">Vinte</th><th class="dx">Podi</th><th class="dx">Nei 10</th><th class="dx">Class.</th><th class="dx">Punti</th></tr></thead><tbody>${st.slice().reverse().map(({y,s,c})=>`<tr class="${y===stagione?'io':''}"><td><button class="link" data-vai="${y}">${y}</button></td><td class="cat">${s.categoria||p.categoria}</td><td class="dx">${c.g}</td><td class="dx">${c.v}</td><td class="dx">${c.p}</td><td class="dx">${c.d}</td><td class="dx"><b>${s.pos?s.pos+'°':'—'}</b></td><td class="dx">${s.punti==null?'—':num(s.punti)}</td></tr>`).join('')}</tbody><tfoot><tr><td><b>Totale</b></td><td class="cat"></td><td class="dx"><b>${tot.g}</b></td><td class="dx"><b>${tot.v}</b></td><td class="dx"><b>${tot.p}</b></td><td class="dx"><b>${tot.d}</b></td><td></td><td></td></tr></tfoot></table></div>`;
@@ -141,11 +148,13 @@ function paginaCarriera(p){
 }
 function paginaAlbo(p){
   const tutte=Object.keys(p.discipline[disciplina]).sort().reverse().map(y=>[y,gareDi(p.discipline[disciplina][y]).filter(r=>r[2]===1)]).filter(x=>x[1].length),n=tutte.reduce((s,x)=>s+x[1].length,0);
+  const stagioni=Object.values(p.discipline[disciplina]),record=recordDisponibili(stagioni);
+  const totale=record?stagioni.reduce((s,x)=>s+x.record.w,0):n;
   const miei=p.titoli.filter(t=>(disciplina==='ciclocross')===(t.prova==='CICLOCROSS'));
   const conta_=(tipo,medaglie)=>miei.filter(t=>t.tipo===tipo&&(medaglie||t.pos===1||!t.medaglia)).length;
-  const bacheca=`<div class="bacheca">${[['wc','Mondiali',conta_('wc',true),'medaglie'],['eu','Europei',conta_('eu',true),'medaglie'],['it','Italiani',conta_('it'),'titoli'],['reg','Regionali',conta_('reg'),'titoli'],['vin','Vittorie',n,'in carriera']].map(([k,nome,v,sotto])=>`<div class="${v?'':'zero'}"><span class="titolo t-${k}"><i></i></span><span class="num">${v}</span><b>${nome}</b><small>${sotto}</small></div>`).join('')}</div>`;
+  const bacheca=`<div class="bacheca">${[['wc','Mondiali',conta_('wc',true),'medaglie'],['eu','Europei',conta_('eu',true),'medaglie'],['it','Italiani',conta_('it'),'titoli'],['reg','Regionali',conta_('reg'),'titoli'],['vin','Vittorie',totale,record?'nei record ICS':'in carriera']].map(([k,nome,v,sotto])=>`<div class="${v?'':'zero'}"><span class="titolo t-${k}"><i></i></span><span class="num">${v}</span><b>${nome}</b><small>${sotto}</small></div>`).join('')}</div>`;
   const vittorie=tutte.length?tutte.map(([y,l],i)=>`<details ${i<2?'open':''}><summary><b>${y}</b><span>${l.length} ${l.length===1?'vittoria':'vittorie'}</span></summary><ol class="vinte">${l.map(r=>`<li><time>${data(r[0])}</time><span>${esc(bello2(r[1]))}</span><small>${[molt(r),kmDi(r)?dec(kmDi(r))+' km':'',mediaDi(r)?dec(mediaDi(r))+' km/h':''].filter(Boolean).join(' · ')}</small></li>`).join('')}</ol></details>`).join(''):`<p class="vuoto">Nessuna vittoria registrata nel ${NOMI[disciplina].toLowerCase()}.</p>`;
-  return scheda_('Bacheca',bacheca,'tutta')+albo(p)+scheda_('Tutte le vittorie',vittorie,'tutta',n?String(n):'');
+  return scheda_('Bacheca',bacheca,'tutta')+albo(p)+scheda_(record&&totale!==n?'Vittorie nei risultati del profilo':'Tutte le vittorie',(record&&totale!==n?notaRecord():'')+vittorie,'tutta',n?String(n):'');
 }
 function schedaAndamento(p,d,a){
   if(d.inArrivo)return `<section class="card"><div class="testa"><h2>Andamento in classifica</h2></div><p class="vuoto">Sto ricostruendo la classifica del ${stagione}: comparirà qui da sola tra poco.</p></section>`;

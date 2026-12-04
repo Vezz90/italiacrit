@@ -31,15 +31,44 @@
   const inSel = c => st.cat != null ? c === st.cat : (st.sex === 'M' ? MEN : WOMEN_NOW).includes(c);
   const selLabel = () => `${st.sex === 'M' ? 'Uomini' : 'Donne'}${st.cat != null ? ' · ' + SHORT[st.cat] : ''}`;
 
+  const ANNO_ICS = 2026;
+  const indiceStagioni = () => loadJson('data/seasons/index.json');
+  const classificaStagione = (anno, codice) => loadJson(`data/seasons/${anno}/rankings/${codice}.json`);
+  const piazzamenti = r => ({
+    w: Number(r.p1 ?? r.vittorie) || 0,
+    pd: (Number(r.p1 ?? r.vittorie) || 0) + (Number(r.p2) || 0) + (Number(r.p3) || 0),
+  });
+
+  // Sul profilo usa lo stesso archivio e gli stessi file stagionali dei Record di sempre.
+  async function recordAtleta(id, archivio, anni, categorie, sesso) {
+    const indice = anni.some(y => Number(y) >= ANNO_ICS) ? await indiceStagioni() : null;
+    const perAnno = {};
+    for (const y of anni) {
+      if (Number(y) >= ANNO_ICS || !archivio?.cats?.length) continue;
+      const righe = (archivio.a[id]?.s || []).filter(r => String(r[0]) === y);
+      perAnno[y] = righe.reduce((v, r) => ({ w: v.w + (Number(r[5]) || 0), pd: v.pd + (Number(r[6]) || 0) }), { w: 0, pd: 0 });
+    }
+    await Promise.all(anni.filter(y => indice?.seasons?.some(n => String(n) === y) && Number(y) >= ANNO_ICS).map(async y => {
+      const note = categorie[y] || [];
+      const codici = note.length ? note : Object.keys(CODE_CI).filter(c => c.endsWith('_' + sesso));
+      const dati = await Promise.all(codici.map(c => classificaStagione(y, c)));
+      // Un file indisponibile non equivale a zero vittorie.
+      if (dati.some(righe => !Array.isArray(righe))) return;
+      const mie = dati.flatMap(righe => righe.filter(r => r.atleta_id === id).map(piazzamenti));
+      perAnno[y] = mie.reduce((v, r) => ({ w: v.w + r.w, pd: v.pd + r.pd }), { w: 0, pd: 0 });
+    }));
+    return perAnno;
+  }
+
   // Stagioni dal 2026 in poi: classifiche del sito (punti del regolamento ICS), per atleti e squadre. Si aggiungono da sole a ogni stagione archiviata.
   async function loadModern() {
     if (st.modern) return st.modern;
     const out = { ath: [], teams: [] };
-    let idx = null; try { idx = await loadJson('data/seasons/index.json'); } catch (_) {}
-    const seasons = (idx && idx.seasons ? idx.seasons : []).map(Number).filter(y => y >= 2026);
+    let idx = null; try { idx = await indiceStagioni(); } catch (_) {}
+    const seasons = (idx && idx.seasons ? idx.seasons : []).map(Number).filter(y => y >= ANNO_ICS);
     await Promise.all(seasons.flatMap(y => Object.entries(CODE_CI).map(async ([code, ci]) => {
       const live = idx && +idx.current === y;
-      try { ((await loadJson(`data/seasons/${y}/rankings/${code}.json`)) || []).forEach(r => out.ath.push({ id: r.atleta_id, n: `${r.cognome || ''} ${r.nome || ''}`.trim(), y, c: ci, p: r.punti || 0, w: r.p1 != null ? r.p1 : (r.vittorie || 0), pd: (r.p1 || 0) + (r.p2 || 0) + (r.p3 || 0), live })); } catch (_) {}
+      try { ((await classificaStagione(y, code)) || []).forEach(r => out.ath.push({ id: r.atleta_id, n: `${r.cognome || ''} ${r.nome || ''}`.trim(), y, c: ci, p: r.punti || 0, ...piazzamenti(r), live })); } catch (_) {}
       try { ((await loadJson(`data/seasons/${y}/team_rankings/${code}.json`)) || []).slice(0, 10).forEach(t => out.teams.push({ team: t.team_nome, y, c: ci, p: t.punti || 0, live })); } catch (_) {}
     })));
     st.modern = out;
@@ -236,7 +265,7 @@
     const none = '<div class="am-none">Nessuna stagione ancora archiviata.</div>';
     // una sola scheda per ogni record: dentro, i due gruppi di anni (senza nominare la fonte)
     const grp = (label, html) => `<div class="am-yr">${label}</div>${html}`;
-    return `<section class="am-sec"><div class="hx-ph"><h2>Record di sempre</h2><small>Vittorie e podi sommano tutte le stagioni, dal ${d.from} a oggi</small></div>
+    return `<section class="am-sec"><div class="hx-ph"><h2>Record di sempre</h2><small>Vittorie e podi dall’archivio su strada e dalle classifiche ICS, dal ${d.from} a oggi</small></div>
       <div class="am-recs">
         <div class="hx-panel"><h3>Più vittorie</h3>${list(topW, r => `${r.w} vitt.`)}</div>
         <div class="hx-panel"><h3>Più podi</h3>${list(topP, r => `${r.p} podi`)}</div>
@@ -399,4 +428,5 @@
   }
 
   window.renderAlmanacco = render;
+  window.ICSRecordStrada = { atleta: recordAtleta };
 })();

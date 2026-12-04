@@ -568,7 +568,11 @@
   }
 
   // ---------- apertura e chiusura ----------
-  const squadraAperta = () => { const m = (location.pathname + location.hash).match(/\/team\/([^/?#]+)/); return m ? decodeURIComponent(m[1]) : ''; };
+  const squadraAperta = () => {
+    const percorso = location.hash.startsWith('#/') ? location.hash.slice(1).split('?')[0] : location.pathname;
+    const m = percorso.match(/^\/team\/([^/?#]+)\/?$/);
+    return m && !/^[MF]$/.test(m[1]) ? decodeURIComponent(m[1]) : '';
+  };
   function crea() {
     ({ ospite, radice } = window.ICSN.crea('n-squadra-pagina', [], 'Carico la squadra…'));
     radice.addEventListener('click', clic);

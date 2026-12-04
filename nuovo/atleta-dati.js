@@ -565,8 +565,21 @@
         }
       };
       const extraPronti = gareExtra?.then(righe => { s.extra = righe; avvisa(); });
+      const anni = Object.keys(out.discipline.strada || {});
+      const categorie = {};
+      if (s && codiceCat) {
+        const anno = s.ris[0]?.[0].slice(0, 4) || String(_loadedSeasonYear());
+        categorie[anno] = [...new Set([codiceCat, ...(a.risultati || [])
+          .filter(r => r.tipo !== 'pista' && r.data?.startsWith(anno))
+          .map(r => valida(getRankingFileCode(r))).filter(Boolean)])];
+      }
+      const record = anni.length && window.ICSRecordStrada
+        ? carriere().then(C => window.ICSRecordStrada.atleta(i, C, anni, categorie, out.genere))
+          .then(perAnno => { for (const anno of Object.keys(perAnno)) out.discipline.strada[anno].record = perAnno[anno]; avvisa(); })
+          .catch(e => console.warn('[atleta] record', e))
+        : null;
       await Promise.all([
-        grafici(),
+        grafici(), record,
         titoli(S, i).then(t => { out.titoli = t; avvisa(); }).catch(e => console.warn('[atleta] titoli', e)),
         Promise.resolve(extraPronti).then(() => Promise.all([
           galleria(out).then(() => avvisa()).catch(e => console.warn('[atleta] foto', e)),
