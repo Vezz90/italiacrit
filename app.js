@@ -24611,15 +24611,16 @@ function _mrAutoMatchAthlete(rawCognome, rawNome, rawTeam, meta, atleti = global
   const needleTeam = _mrWordSet(rawTeam);
   let best = null;
   for (const [id, a] of Object.entries(atleti)) {
-    if (meta.genere && a.genere && a.genere !== meta.genere) continue;
-    if (meta.categoria && a.categoria && a.categoria !== meta.categoria) continue;
+    // categoria e sesso non escludono: servono a scegliere tra gli omonimi. Prima un'atleta «a cavallo» tra due stagioni
+    // (es. Juniores nel ciclocross 2026/27, Allieva su strada) risultava «Nessun atleta trovato» pur avendo il profilo.
     const haystack = _mrWordList(`${a.cognome || ''} ${a.nome || ''}`);
     if (!_mrIsWordSubset(needle, haystack)) continue;
     const teamMatch = needleTeam.size && [..._mrWordSet(a.team_attuale)].some(w => needleTeam.has(w));
+    const extra = (meta.categoria && a.categoria === meta.categoria ? 50 : 0) + (!meta.genere || !a.genere || a.genere === meta.genere ? 30 : 0);
     // Preferisci il match con più parole in comune (il più "specifico") e a
     // parità il team che combacia — così tra più omonimi possibili si sceglie
     // quello davvero coerente con la riga letta dalla foto.
-    const score = haystack.length + (teamMatch ? 100 : 0);
+    const score = haystack.length + (teamMatch ? 100 : 0) + extra;
     if (!best || score > best.score) best = { id, cognome: a.cognome || '', nome: a.nome || '', team: a.team_attuale || '', score };
   }
   return best;
