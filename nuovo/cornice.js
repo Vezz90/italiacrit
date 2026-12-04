@@ -5,6 +5,26 @@
   const LENTE = '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
   const VOCI = [['Home', ''], ['Risultati', 'risultati'], ['Classifiche', 'classifica'], ['Albo d’oro', 'albo'], ['Atleti', 'atleti'], ['Squadre', 'team'], ['Gare', 'gare'], ['Calendario', 'calendario'], ['Statistiche', 'statistiche'], ['Comparatore', 'comparatore'], ['Media', 'media']];
 
+  const STILE_CONTO = `
+    .conto-admin{position:relative}
+    .conto-admin summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+    .conto-admin summary::-webkit-details-marker{display:none}
+    .conto-admin summary::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-top:-3px}
+    .conto-admin[open] summary::after{transform:rotate(225deg);margin-top:3px}
+    .conto-admin-links{position:absolute;z-index:5;inset:calc(100% + 6px) 0 auto auto;min-width:174px;padding:4px;background:var(--navy);border:1px solid #53627a;border-radius:8px;box-shadow:0 6px 18px #0004}
+    .conto-admin-links a{display:block;color:#fff;padding:8px 10px;border-radius:5px;white-space:nowrap;font-weight:600}
+    .conto-admin-links a:hover,.conto-admin-links a:focus-visible{background:#304058}
+    @media(max-width:760px){header.aperto #conto .conto-admin summary.entra{display:flex}}
+  `;
+
+  function collegamentoConto(u) {
+    if (u.role === 'admin') {
+      return `<details class="conto-admin"><summary class="entra">Amministratore</summary><div class="conto-admin-links"><a href="#/admin">Pannello admin</a><a href="#/profilo">Il mio profilo</a></div></details>`;
+    }
+    const nome = u.display_name?.split(' ')[0] || u.nome || u.name || 'Il mio profilo';
+    return `<a class="entra" href="#/profilo">${e_(nome)}</a>`;
+  }
+
   function testata(attiva) {
     const u = typeof authUser === 'function' ? authUser() : null;
     return `<header><div class="wrap"><div class="riga1">
@@ -12,7 +32,7 @@
       <button class="cerca" data-sito="cerca">Cerca atleta, squadra, gara… ${LENTE}</button>
       <button class="ico primo" data-sito="cerca" aria-label="Cerca">${LENTE}</button>
       <select class="lingua" aria-label="Lingua" translate="no">${['it', 'en', 'es', 'fr', 'de', 'pt', 'nl'].map(l => `<option value="${l}" ${l === (window.ICSLingua?.() || 'it') ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select>
-      <div id="conto">${u ? `<button class="entra con-numero" data-sito="notifiche" aria-label="Notifiche">🔔<span class="nome-tasto">Notifiche</span><span class="non-letti" data-da="notif-badge" hidden></span></button><a class="entra con-numero" href="#/messaggi" aria-label="Messaggi">✉️<span class="nome-tasto">Messaggi</span><span class="non-letti" data-da="msg-badge" hidden></span></a>${u.role === 'admin' ? `<a class="entra" href="#/admin">Admin</a>` : ''}<a class="entra" href="#/profilo">${e_(u.display_name?.split(' ')[0] || u.nome || u.name || 'Il mio profilo')}</a>` : '<a class="entra" href="#/login">Accedi</a><a class="iscrivi" href="#/register">Registrati</a>'}</div>
+      <div id="conto">${u ? `<button class="entra con-numero" data-sito="notifiche" aria-label="Notifiche">🔔<span class="nome-tasto">Notifiche</span><span class="non-letti" data-da="notif-badge" hidden></span></button><a class="entra con-numero" href="#/messaggi" aria-label="Messaggi">✉️<span class="nome-tasto">Messaggi</span><span class="non-letti" data-da="msg-badge" hidden></span></a>${collegamentoConto(u)}` : '<a class="entra" href="#/login">Accedi</a><a class="iscrivi" href="#/register">Registrati</a>'}</div>
       <button class="ico apri-menu" aria-label="Menu" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
       <nav>${VOCI.map(([n, p]) => `<a href="#/${p}" class="${p === attiva ? 'on' : ''}">${n}</a>`).join('')}</nav>
     </div></header>`;
@@ -21,6 +41,8 @@
   // clic sulla testata e sulla barra dei filtri; vero se gia gestito
   function clic(ev, radice) {
     const q = s => ev.target.closest ? ev.target.closest(s) : null;
+    const conto = radice.querySelector('.conto-admin[open]');
+    if (conto && (!q('.conto-admin') || q('.conto-admin-links a'))) conto.open = false;
     if (q('[data-sito="cerca"]')) {   // la ricerca e quella del sito; si apre dopo che questo clic e finito
       setTimeout(() => { document.body.classList.add('hv2-search'); const i = document.getElementById('m-search'); if (i) i.focus(); }, 30);
       return true;
@@ -135,7 +157,7 @@
   function crea(idOspite, fogli, attesa) {
     const ospite = document.createElement('div'); ospite.id = idOspite; ospite.dataset.nPer = chiave();
     const radice = ospite.attachShadow({ mode: 'open' });
-    radice.innerHTML = '<style>[data-vai-a]{cursor:pointer}tr[data-vai-a]:hover>td,li[data-vai-a]:hover{background:#fde8f0}[data-vai-a]:hover td.nome,li[data-vai-a]:hover b,table td a[href*="/gara/"]:hover{color:#e0135c}.comandi-admin{display:flex;gap:8px;flex-wrap:wrap}.comandi-admin button{border:1px solid #e3e8ef;border-radius:8px;padding:6px 12px;background:#fff;font-weight:700;cursor:pointer}.comandi-admin button:hover{border-color:#e0135c;color:#e0135c}table.tutti tbody tr:has(a[href*="/gara/"]){cursor:pointer}table.tutti tbody tr:has(a[href*="/gara/"]):hover>td{background:#fde8f0}.radice{visibility:hidden}.con-numero{position:relative}.non-letti{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e0135c;color:#fff;font:700 11px/18px "Source Sans 3",sans-serif;text-align:center}.non-letti[hidden]{display:none}header select.lingua{cursor:pointer}</style>' + ['/nuovo/modello.css', '/nuovo/squadra-pagina.css', ...fogli].map(f => `<link rel="stylesheet" href="${f}${window.ICS_NUOVO_V ? '?v=' + window.ICS_NUOVO_V : ''}">`).join('') + `<div class="radice"><div id="corpo"><p class="attesa">${e_(attesa)}</p></div></div>`;
+    radice.innerHTML = '<style>[data-vai-a]{cursor:pointer}tr[data-vai-a]:hover>td,li[data-vai-a]:hover{background:#fde8f0}[data-vai-a]:hover td.nome,li[data-vai-a]:hover b,table td a[href*="/gara/"]:hover{color:#e0135c}.comandi-admin{display:flex;gap:8px;flex-wrap:wrap}.comandi-admin button{border:1px solid #e3e8ef;border-radius:8px;padding:6px 12px;background:#fff;font-weight:700;cursor:pointer}.comandi-admin button:hover{border-color:#e0135c;color:#e0135c}table.tutti tbody tr:has(a[href*="/gara/"]){cursor:pointer}table.tutti tbody tr:has(a[href*="/gara/"]):hover>td{background:#fde8f0}.radice{visibility:hidden}.con-numero{position:relative}.non-letti{position:absolute;top:-6px;right:-6px;min-width:18px;padding:0 5px;border-radius:9px;background:#e0135c;color:#fff;font:700 11px/18px "Source Sans 3",sans-serif;text-align:center}.non-letti[hidden]{display:none}header select.lingua{cursor:pointer}' + STILE_CONTO + '</style>' + ['/nuovo/modello.css', '/nuovo/squadra-pagina.css', ...fogli].map(f => `<link rel="stylesheet" href="${f}${window.ICS_NUOVO_V ? '?v=' + window.ICS_NUOVO_V : ''}">`).join('') + `<div class="radice"><div id="corpo"><p class="attesa">${e_(attesa)}</p></div></div>`;
     document.body.insertBefore(ospite, document.body.firstChild);
     radice.addEventListener('change', ev => { if (ev.target.matches?.('select.lingua')) window.setLang(ev.target.value); });
     radici.add(radice);
