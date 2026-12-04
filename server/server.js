@@ -125,7 +125,7 @@ async function sendNotification({ user_id, type = 'info', title, body = '', data
     catch (e) { console.error('[notify] DB error:', e.message); }
   }
   if (email_to && email_subject) {
-    const baseHtml = email_html || `<p>${body.replace(/\n/g,'<br/>')}</p>`;
+    const baseHtml = email_html || `<p>${_escHtml(body).replace(/\r?\n/g, '<br/>')}</p>`; // testo semplice: va filtrato
     const footer = `
       <hr style="margin:30px 0;border:none;border-top:1px solid #eee"/>
       <p style="font-size:11px;color:#999;text-align:center">
@@ -161,7 +161,18 @@ async function verifyGoogleCredential(credential) {
   if (!googleClient) throw new Error('Login con Google non configurato sul server');
   const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: GOOGLE_CLIENT_ID });
   const payload = ticket.getPayload();
-  return { googleId: payload.sub, email: payload.email, name: payload.name || '' };
+  return { googleId: payload.sub, email: payload.email, name: payload.name || '', emailVerified: payload.email_verified === true };
+}
+
+// Cosa fare quando un accesso Google trova un account con la stessa email ma senza quel Google:
+// 'rifiuta-email' Google non garantisce l'email · 'rifiuta-altro' account già legato a un altro Google ·
+// 'aggancia' email già verificata (o account senza password) · 'recupera' email mai verificata con
+// password: il proprietario vero entra, la password messa da altri si toglie e le sessioni si chiudono.
+function _sceltaAggancioGoogle(account, googleId, emailVerificataDaGoogle) {
+  if (!emailVerificataDaGoogle) return 'rifiuta-email';
+  if (account.google_id && account.google_id !== googleId) return 'rifiuta-altro';
+  if (account.email_verificata_il || !account.password) return 'aggancia';
+  return 'recupera';
 }
 
 // ── Web Push (notifiche PWA) ────────────────────────────────────────────────
@@ -235,6 +246,19 @@ function notifyProfileContention(kind, profileName, user, ownerName) {
   return sendPushToAdmins({
     title: `⚠️ Richiesta su ${etichetta} già collegato`,
     body: `${chi} chiede «${profileName || '?'}»${ownerName ? `, già di ${ownerName}` : ''}`,
+    url: '/#/admin?tab=utenti-pending',
+  }).catch(e => console.warn('[profili] avviso admin:', e.message));
+}
+
+// Ogni nuova richiesta di collegamento (atleta, squadra, familiare, profilo media) arriva
+// all'admin: dal 29/11/2026 nessuna si attiva da sola.
+function notifyProfileRequest(kind, profileName, user, ownerName) {
+  if (ownerName) return notifyProfileContention(kind, profileName, user, ownerName);
+  const chi = (user && (user.display_name || user.email)) || 'Un utente';
+  const etichetta = { athlete: 'atleta', team: 'squadra', family: 'familiare', media: 'profilo media' }[kind] || 'profilo';
+  return sendPushToAdmins({
+    title: `🆕 Richiesta di collegamento (${etichetta})`,
+    body: `${chi} chiede «${profileName || '?'}»`,
     url: '/#/admin?tab=utenti-pending',
   }).catch(e => console.warn('[profili] avviso admin:', e.message));
 }
@@ -798,15 +822,45 @@ app.use(express.static(FRONTEND_DIR, {
 
 // ── Auth middleware ───────────────────────────────────────────────────────────
 
+// Il token da solo non basta: ruolo e versione della sessione si leggono dal database
+// (cache di 60 s, svuotata subito quando cambiano). Alzando users.sessione_ver tutti i
+// token emessi prima smettono di valere; i token vecchi senza "sv" valgono come versione 0.
+const _authCache = new Map(); // id → { stato, scade }
+const AUTH_CACHE_MS = 60 * 1000;
+function _authDimentica(id) { _authCache.delete(Number(id)); }
+async function _statoAccount(id) {
+  const k = Number(id), ora = Date.now();
+  const c = _authCache.get(k);
+  if (c && c.scade > ora) return c.stato;
+  const stato = await queries.getAuthState(k);
+  _authCache.set(k, { stato, scade: ora + AUTH_CACHE_MS });
+  return stato;
+}
+setInterval(() => { const ora = Date.now(); for (const [k, c] of _authCache) if (c.scade <= ora) _authCache.delete(k); }, 10 * 60 * 1000).unref();
+// Il token vale solo se l'account esiste ancora e la versione coincide; il ruolo è quello attuale.
+function _sessioneValida(payload, stato) {
+  if (!payload || !stato) return null;
+  if ((Number(payload.sv) || 0) !== (Number(stato.sessione_ver) || 0)) return null;
+  return { ...payload, role: stato.role };
+}
+async function _utenteDaToken(token) {
+  let payload;
+  try { payload = jwt.verify(token, JWT_SECRET); } catch { return null; }
+  if (!payload || !payload.id) return null;
+  return _sessioneValida(payload, await _statoAccount(payload.id));
+}
+
 function requireAuth(req, res, next) {
   const auth = req.headers.authorization;
   if (!auth?.startsWith('Bearer ')) return res.status(401).json({ error: 'Non autenticato' });
-  try {
-    req.user = jwt.verify(auth.slice(7), JWT_SECRET);
+  _utenteDaToken(auth.slice(7)).then((u) => {
+    if (!u) return res.status(401).json({ error: 'Token non valido o scaduto' });
+    req.user = u;
     next();
-  } catch {
-    res.status(401).json({ error: 'Token non valido o scaduto' });
-  }
+  }, (e) => {
+    console.warn('[auth] stato account non leggibile:', e.message);
+    res.status(503).json({ error: 'Servizio momentaneamente non disponibile, riprova' });
+  });
 }
 
 function requireAdmin(req, res, next) {
@@ -828,7 +882,7 @@ function requireAdminOrLocal(req, res, next) {
 
 function makeToken(user) {
   return jwt.sign(
-    { id: user.id, email: user.email, role: user.role, display_name: user.display_name },
+    { id: user.id, email: user.email, role: user.role, display_name: user.display_name, sv: Number(user.sessione_ver) || 0 },
     JWT_SECRET,
     { expiresIn: JWT_EXPIRES }
   );
@@ -2636,7 +2690,48 @@ const _AUTH_LIMITI = {
   forgot:   [['ip', 20, _ORA], ['email', 5, _ORA]],
   reset:    [['ip', 20, _ORA]],
   google:   [['ip', 60, 15 * _MIN]],
+  verifica: [['ip', 30, _ORA]],
 };
+
+// ── Verifica dell'email ─────────────────────────────────────────────────────
+// Token monouso in kv_store come il reset password; si consuma solo con il POST
+// (aprire il link, anche da un'anteprima automatica, non lo esaurisce).
+const EMAIL_VERIFICA_MS = 48 * _ORA;
+async function _inviaVerificaEmail(user) {
+  if (!supabase || !user?.id || !user.email) return false;
+  const token = require('crypto').randomBytes(32).toString('hex');
+  const { error } = await supabase.from('kv_store').upsert({
+    key: `emailverify_${token}`,
+    value: { user_id: user.id, email: user.email, expiresAt: Date.now() + EMAIL_VERIFICA_MS },
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw error;
+  const url = `${SITE_URL}/verifica-email?token=${token}`;
+  sendEmail({
+    to: user.email,
+    subject: 'Conferma la tua email — Italia Cycling Stats',
+    html: `<p>Benvenuto su Italia Cycling Stats.</p>
+<p>Per confermare che questo indirizzo è tuo apri il link qui sotto:</p>
+<p><a href="${url}" style="display:inline-block;padding:12px 22px;background:#e0135c;color:#fff;text-decoration:none;border-radius:8px;font-weight:600">Conferma email</a></p>
+<p>Il link scade tra 48 ore. Se non ti sei iscritto tu, ignora questa email.</p>`,
+    text: `Conferma la tua email: ${url} (scade tra 48 ore; ignora se non ti sei iscritto tu)`,
+  }).catch(e => console.warn('[verifica-email] invio fallito:', e.message));
+  return true;
+}
+// Legge e cancella in un colpo solo: due richieste uguali non possono usarlo entrambe.
+async function _consumaToken(key) {
+  const { data, error } = await supabase.from('kv_store').delete().eq('key', key).select('value');
+  if (error) throw error;
+  const v = data && data[0] && data[0].value;
+  if (!v || Date.now() > v.expiresAt) return null;
+  return v;
+}
+// Dopo un recupero dell'account i link di reset chiesti prima non devono più funzionare.
+async function _annullaResetPassword(userId) {
+  if (!supabase) return;
+  const { error } = await supabase.from('kv_store').delete().like('key', 'pwreset_%').eq('value->>user_id', String(userId));
+  if (error) console.warn('[reset] annullamento link:', error.message);
+}
 function authLimit(nome) {
   return (req, res, next) => {
     const ip = _clientIp(req);
@@ -2669,8 +2764,10 @@ app.post('/api/auth/register', authLimit('register'), async (req, res) => {
       password:     hash,
       role,
       display_name: display_name?.trim() || email.split('@')[0],
+      email_verificata: false,
     });
-    res.status(201).json({ token: makeToken(user), user });
+    const verifica_inviata = await _inviaVerificaEmail(user).catch((e) => { console.warn('[verifica-email]', e.message); return false; });
+    res.status(201).json({ token: makeToken(user), user, verifica_inviata });
   } catch (e) {
     res.status(500).json({ error: 'Errore durante la registrazione' });
   }
@@ -2707,17 +2804,26 @@ app.post('/api/auth/google', authLimit('google'), async (req, res) => {
   try {
     const { credential } = req.body || {};
     if (!credential) return res.status(400).json({ error: 'Credenziale Google mancante' });
-    const { googleId, email, name } = await verifyGoogleCredential(credential);
+    const { googleId, email, name, emailVerified } = await verifyGoogleCredential(credential);
 
     let user = await queries.getUserByGoogleId(googleId);
     if (!user) {
       const byEmail = await queries.getUserByEmail(email);
       if (byEmail) {
-        await queries.linkGoogleId(byEmail.id, googleId);
+        const scelta = _sceltaAggancioGoogle(byEmail, googleId, emailVerified);
+        if (scelta === 'rifiuta-email') return res.status(401).json({ error: 'Google non conferma l\'email di questo account: accedi con email e password.' });
+        if (scelta === 'rifiuta-altro') return res.status(409).json({ error: 'Questo account è già collegato a un altro account Google.' });
+        const fatto = scelta === 'recupera'
+          ? await queries.recoverAccountWithGoogle(byEmail.id, googleId)
+          : await queries.linkGoogleId(byEmail.id, googleId);
+        if (!fatto) return res.status(409).json({ error: 'Questo account è già collegato a un altro account Google.' });
+        _authDimentica(byEmail.id);
+        if (scelta === 'recupera') await _annullaResetPassword(byEmail.id);
         user = byEmail;
       }
     }
     if (!user) {
+      if (!emailVerified) return res.status(401).json({ error: 'Google non conferma l\'email di questo account: iscriviti con email e password.' });
       return res.json({ needsRegistration: true, email, name });
     }
 
@@ -2737,7 +2843,8 @@ app.post('/api/auth/google/register', authLimit('google'), async (req, res) => {
     if (!credential) return res.status(400).json({ error: 'Credenziale Google mancante' });
     if (!ALLOWED_ROLES.includes(role)) return res.status(400).json({ error: 'Tipo utente non valido' });
 
-    const { googleId, email, name } = await verifyGoogleCredential(credential);
+    const { googleId, email, name, emailVerified } = await verifyGoogleCredential(credential);
+    if (!emailVerified) return res.status(401).json({ error: 'Google non conferma l\'email di questo account: iscriviti con email e password.' });
 
     const existingByGoogle = await queries.getUserByGoogleId(googleId);
     if (existingByGoogle) return res.status(409).json({ error: 'Account Google già registrato' });
@@ -2750,6 +2857,7 @@ app.post('/api/auth/google/register', authLimit('google'), async (req, res) => {
       google_id:    googleId,
       role,
       display_name: display_name?.trim() || name || email.split('@')[0],
+      email_verificata: true,
     });
     res.status(201).json({ token: makeToken(user), user });
   } catch (e) {
@@ -2800,15 +2908,36 @@ app.post('/api/auth/reset-password', authLimit('reset'), async (req, res) => {
     if (!token || !password) return res.status(400).json({ error: 'Dati mancanti' });
     if (password.length < 6) return res.status(400).json({ error: 'Password minimo 6 caratteri' });
     if (!supabase) return res.status(500).json({ error: 'Servizio non disponibile' });
-    const key = `pwreset_${token}`;
-    const { data } = await supabase.from('kv_store').select('value').eq('key', key).single();
-    if (!data?.value || Date.now() > data.value.expiresAt)
-      return res.status(400).json({ error: 'Link non valido o scaduto — richiedine uno nuovo' });
+    const v = await _consumaToken(`pwreset_${String(token).slice(0, 128)}`); // monouso, anche con due richieste insieme
+    if (!v) return res.status(400).json({ error: 'Link non valido o scaduto — richiedine uno nuovo' });
     const hash = bcrypt.hashSync(password, 10);
-    await queries.updatePassword(data.value.user_id, hash);
-    await supabase.from('kv_store').delete().eq('key', key); // monouso
+    await queries.updatePassword(v.user_id, hash); // chiude anche le altre sessioni
+    _authDimentica(v.user_id);
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/auth/verify-email', authLimit('verifica'), async (req, res) => {
+  try {
+    const { token } = req.body || {};
+    if (!token || !supabase) return res.status(400).json({ error: 'Link non valido o scaduto' });
+    const v = await _consumaToken(`emailverify_${String(token).slice(0, 128)}`);
+    if (!v) return res.status(400).json({ error: 'Link non valido o scaduto: dal tuo profilo puoi chiederne uno nuovo.' });
+    const ok = await queries.markEmailVerified(v.user_id, v.email);
+    if (!ok) return res.status(400).json({ error: 'L\'email dell\'account è cambiata: chiedi un nuovo link dal profilo.' });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: 'Verifica non riuscita' }); }
+});
+
+// Nuovo link di verifica: al massimo 3 all'ora per account; risposta uguale in ogni caso.
+app.post('/api/auth/resend-verification', requireAuth, authLimit('verifica'), async (req, res) => {
+  try {
+    const generic = { ok: true, message: 'Se l\'email non è ancora confermata, riceverai a breve un nuovo link.' };
+    if (!_authHitOk(`reinvio|utente|${req.user.id}`, 3, _ORA)) return res.status(429).json({ error: 'Troppe richieste: riprova più tardi.' });
+    const user = await queries.getUserById(req.user.id);
+    if (user && !user.email_verificata) await _inviaVerificaEmail(user);
+    res.json(generic);
+  } catch (e) { res.status(500).json({ error: 'Invio non riuscito, riprova più tardi' }); }
 });
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
@@ -2936,18 +3065,19 @@ app.post('/api/profile/link-athlete', requireAuth, async (req, res) => {
     genere = genere === 'F' ? 'F' : 'M';
 
     const existing = await queries.getAthleteProfile(req.user.id);
-    if (existing) return res.status(409).json({ error: 'Profilo già presente' });
+    if (existing && existing.status !== 'rejected') return res.status(409).json({ error: 'Profilo già presente' });
+    if (existing) await queries.deleteRejectedAthleteProfile(req.user.id); // si può ripresentare
 
-    // Non risulta fra gli atleti scrapati dalla FCI: gli si crea comunque un
-    // atleta_id vero e proprio (roster manuale, 0 punti finché non compaiono
-    // risultati reali) invece di lasciarlo in sospeso in attesa che lo
-    // scraper lo trovi da solo — visibile subito, nessuna approvazione admin.
+    // Non risulta fra gli atleti scrapati dalla FCI: gli si crea un atleta_id vero
+    // e proprio (roster manuale, 0 punti finché non compaiono risultati reali).
+    // Dal 29/11/2026 resta nascosto (manual_athletes.in_attesa) finché l'admin non
+    // approva la richiesta: prima diventava pubblico subito.
     // Bug reale corretto qui (osservato su "Di Deo Elena"): senza genere e
     // categoria espliciti l'atleta finiva con genere M di default (sbagliato
     // per ogni donna) e categoria NULL (invisibile ovunque si filtri per
     // categoria); senza risoluzione del nome team in un team_id reale,
     // restava un'etichetta libera non collegata alla pagina squadra vera.
-    let generatedId = false;
+    let manual = null;
     if (!atleta_id && (first_name || last_name)) {
       atleta_id = await _uniqueManualAthleteId(last_name, first_name);
       // team_id arriva già risolto se l'utente ha scelto la squadra dalla
@@ -2955,47 +3085,33 @@ app.post('/api/profile/link-athlete', requireAuth, async (req, res) => {
       // fuzzy-match sul testo libero resta solo come fallback per chi ha
       // scritto il nome a mano senza selezionarlo dai suggerimenti.
       const teamMatch = !team_id && team ? _findExistingTeam(team, _buildTeamIndex(), genere) : null;
-      await queries.createManualAthlete({
+      manual = {
         atleta_id, cognome: (last_name || '').toUpperCase(), nome: (first_name || '').toUpperCase(),
         team_id: team_id || teamMatch?.tid || null, team: teamMatch?.nome || team || null,
         categoria: _categoriaFromBirthYear(birth_year, genere), genere,
-        created_by: req.user.id, source: 'self',
-      });
-      generatedId = true;
-      // Anno di nascita in entity_overrides (stesso meccanismo delle
-      // modifiche admin): manual_athletes non ha una colonna dedicata, e
-      // senza questo la pagina pubblica dell'atleta non mostrava ne' il
-      // "Classe AAAA" ne' aveva alcuna data di nascita da mostrare — bug
-      // reale osservato dopo il fix precedente (Di Deo Elena).
-      if (birth_year) {
-        await queries.setEntityOverride({
-          entity_type: 'atleta', entity_id: atleta_id, field: 'anno_nascita',
-          new_value: String(parseInt(birth_year)), edited_by: req.user.id,
-        }).catch(() => {});
-      }
+        created_by: req.user.id,
+      };
     }
 
-    // Diretto per il primo che lo chiede; se l'atleta ha gia' un account collegato, resta
-    // in attesa e arriva l'avviso all'admin (niente furto di profilo).
-    let status = 'active';
-    if (atleta_id && !generatedId) {
-      const gia = await queries.getActiveAthleteOwners(atleta_id, req.user.id);
-      if (gia.length) {
-        status = 'pending';
-        notifyProfileContention('athlete', `${first_name || ''} ${last_name || ''}`.trim() || atleta_id, req.user, gia[0].display_name);
-      }
-    }
-    await queries.createAthleteProfile({
-      user_id: req.user.id,
-      atleta_id: atleta_id || null,
-      fci_code: fci_code || null,
-      first_name: first_name || null,
-      last_name: last_name || null,
-      team: team || null,
-      birth_year: birth_year || null,
-      status,
+    // Sempre in attesa: decide l'admin dalla sezione «Profili in attesa».
+    const by = parseInt(birth_year, 10);
+    await queries.createAthleteRequest({
+      profile: {
+        user_id: req.user.id,
+        atleta_id: atleta_id || null,
+        fci_code: fci_code || null,
+        first_name: first_name || null,
+        last_name: last_name || null,
+        team: team || null,
+        birth_year: by || null,
+      },
+      // Anno di nascita in entity_overrides (manual_athletes non ha la colonna):
+      // serve alla pagina pubblica dopo l'approvazione (caso Di Deo Elena).
+      manual, birthYear: manual && by ? by : null,
     });
-    res.status(201).json({ ok: true, status, atleta_id: atleta_id || null, generated: generatedId });
+    const gia = atleta_id && !manual ? await queries.getActiveAthleteOwners(atleta_id, req.user.id).catch(() => []) : [];
+    notifyProfileRequest('athlete', `${first_name || ''} ${last_name || ''}`.trim() || atleta_id, req.user, gia[0]?.display_name);
+    res.status(201).json({ ok: true, status: 'pending', atleta_id: atleta_id || null, generated: !!manual });
   } catch (e) {
     res.status(500).json({ error: 'Errore durante il collegamento' });
   }
@@ -3355,24 +3471,19 @@ app.post('/api/profile/link-team', requireAuth, async (req, res) => {
     const { team_id, team_name } = req.body;
 
     const existing = await queries.getTeamProfile(req.user.id);
-    if (existing) return res.status(409).json({ error: 'Profilo già presente' });
+    if (existing && existing.status !== 'rejected') return res.status(409).json({ error: 'Profilo già presente' });
+    if (existing) await queries.deleteRejectedTeamProfile(req.user.id); // si può ripresentare
 
-    // Diretto per il primo; se la squadra ha gia' un account attivo resta in attesa + avviso all'admin.
-    let status = team_id ? 'active' : 'pending';
-    if (team_id) {
-      const gia = await queries.getActiveTeamOwners(team_id, req.user.id);
-      if (gia.length) {
-        status = 'pending';
-        notifyProfileContention('team', team_name || team_id, req.user, gia[0].display_name);
-      }
-    }
+    // Sempre in attesa (dal 29/11/2026): decide l'admin.
     await queries.createTeamProfile({
       user_id: req.user.id,
       team_id: team_id || null,
       team_name: team_name || null,
-      status,
+      status: 'pending',
     });
-    res.status(201).json({ ok: true, status });
+    const gia = team_id ? await queries.getActiveTeamOwners(team_id, req.user.id).catch(() => []) : [];
+    notifyProfileRequest('team', team_name || team_id, req.user, gia[0]?.display_name);
+    res.status(201).json({ ok: true, status: 'pending' });
   } catch (e) {
     res.status(500).json({ error: 'Errore durante il collegamento' });
   }
@@ -3385,16 +3496,18 @@ app.post('/api/profile/link-family', requireAuth, async (req, res) => {
     const { linked_atleta_id } = req.body;
     if (!linked_atleta_id) return res.status(400).json({ error: 'atleta_id obbligatorio' });
 
-    // Prima restava sempre "in attesa" di approvazione admin anche quando
-    // l'atleta_id collegato era già valido — inutile: attivo subito, come
-    // già succede per atleta/team quando trovano una corrispondenza.
+    // Dal 29/11/2026 di nuovo in attesa: chiunque poteva dichiararsi parente di
+    // chiunque (anche di un minore). Decide l'admin.
+    const gia = (await queries.getFamilyLinks(req.user.id)).find(l => l.linked_atleta_id === linked_atleta_id && l.status !== 'rejected');
+    if (gia) return res.status(409).json({ error: 'Hai già chiesto questo collegamento', status: gia.status });
     await queries.createFamilyLink({
       user_id: req.user.id,
       linked_atleta_id,
       relation: req.user.role,
-      status: 'active',
+      status: 'pending',
     });
-    res.status(201).json({ ok: true, status: 'active' });
+    notifyProfileRequest('family', String(linked_atleta_id).replace(/_/g, ' '), req.user);
+    res.status(201).json({ ok: true, status: 'pending' });
   } catch (e) {
     res.status(500).json({ error: 'Errore durante il collegamento' });
   }
@@ -3575,18 +3688,25 @@ function _logProfileChange(req, c) {
 app.get('/api/profile/completion', requireAuth, async (req, res) => {
   try {
     const { id, role } = req.user;
-    let entity = null;
+    let entity = null, collegamento = null; // collegamento: stato della richiesta (pending/rejected)
     if (role === 'atleta') {
       const p = await queries.getAthleteProfile(id);
-      if (p?.atleta_id) entity = { type: 'atleta', id: p.atleta_id, name: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.atleta_id.replace(/_/g, ' ') };
+      if (p && p.status !== 'active') collegamento = p.status;
+      else if (p?.atleta_id) entity = { type: 'atleta', id: p.atleta_id, name: `${p.first_name || ''} ${p.last_name || ''}`.trim() || p.atleta_id.replace(/_/g, ' ') };
     } else if (role === 'team') {
       const p = await queries.getTeamProfile(id);
-      if (p?.team_id) entity = { type: 'team', id: p.team_id, name: p.team_name || p.team_id };
+      if (p && p.status !== 'active') collegamento = p.status;
+      else if (p?.team_id) entity = { type: 'team', id: p.team_id, name: p.team_name || p.team_id };
     } else if (role === 'media') {
       const p = await queries.getMediaProfileByUser(id);
       if (p) entity = { type: 'media', id: String(p.id), name: p.display_name, photo_url: p.cover_url || null };
+      else if (await queries.getPendingMediaClaimByUser(id).catch(() => null)) collegamento = 'pending';
+    } else if (role === 'genitore' || role === 'parente') {
+      const links = await queries.getFamilyLinks(id).catch(() => []);
+      if (links.some(l => l.status === 'pending')) collegamento = 'pending';
     }
-    if (!entity) return res.json({ role, entity: null, needs_photo: false });
+    // Finché l'admin non approva, niente foto della scheda (il server la rifiuterebbe).
+    if (!entity) return res.json({ role, entity: null, needs_photo: false, collegamento });
     if (entity.type !== 'media') entity.photo_url = await getEntityPhoto(entity.type, entity.id);
     res.json({ role, entity, needs_photo: !entity.photo_url });
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -4066,6 +4186,7 @@ async function _adminSetUserRole(req, res) {
     if (userId === req.user.id) return res.status(400).json({ error: 'Non puoi modificare il tuo stesso ruolo' });
     const updated = await queries.updateUserRole(userId, role);
     if (!updated) return res.status(404).json({ error: 'Utente non trovato' });
+    _authDimentica(userId); // il nuovo ruolo vale subito, anche per i token già emessi
     res.json({ ok: true, user: updated });
   } catch (e) { res.status(500).json({ error: e.message }); }
 }
@@ -4109,6 +4230,7 @@ app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
     if (!userId) return res.status(400).json({ error: 'ID utente non valido' });
     if (userId === req.user.id) return res.status(400).json({ error: 'Non puoi eliminare il tuo stesso account' });
     await queries.deleteUser(userId);
+    _authDimentica(userId);
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -4118,26 +4240,42 @@ app.get('/api/admin/pending', requireAdmin, async (req, res) => {
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// Si decidono solo richieste ancora in attesa: 404 se già decisa o inesistente
+// (un doppio clic o due schede aperte non cambiano una decisione già presa).
 app.post('/api/admin/approve', requireAdmin, async (req, res) => {
   try {
-    const { type, id } = req.body;
-    if      (type === 'athlete') await queries.approveAthleteProfile(id);
-    else if (type === 'team')    await queries.approveTeamProfile(id);
-    else if (type === 'family')  await queries.approveFamilyLink(id);
-    else if (type === 'media')   await queries.approveMediaProfile(id);
+    const { type } = req.body || {};
+    const id = parseInt(req.body?.id, 10);
+    if (!id) return res.status(400).json({ error: 'ID non valido' });
+    let fatto;
+    if      (type === 'athlete')     fatto = await queries.approveAthleteProfile(id);
+    else if (type === 'team')        fatto = await queries.approveTeamProfile(id);
+    else if (type === 'family')      fatto = await queries.approveFamilyLink(id);
+    else if (type === 'media')       fatto = await queries.approveMediaProfile(id);
+    else if (type === 'media_claim') fatto = await queries.approveMediaClaim(id);
     else return res.status(400).json({ error: 'Tipo non valido' });
+    if (!fatto) return res.status(404).json({ error: 'Richiesta già decisa o non trovata' });
+    if (type === 'athlete') { _manualAthletesCache = null; _manualAthletesTs = 0; } // l'atleta creato a mano diventa pubblico
     res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) {
+    if (/già/.test(e.message)) return res.status(409).json({ error: e.message });
+    res.status(500).json({ error: e.message });
+  }
 });
 
 app.post('/api/admin/reject', requireAdmin, async (req, res) => {
   try {
-    const { type, id } = req.body;
-    if      (type === 'athlete') await queries.rejectAthleteProfile(id);
-    else if (type === 'team')    await queries.rejectTeamProfile(id);
-    else if (type === 'family')  await queries.rejectFamilyLink(id);
-    else if (type === 'media')   await queries.rejectMediaProfile(id);
+    const { type } = req.body || {};
+    const id = parseInt(req.body?.id, 10);
+    if (!id) return res.status(400).json({ error: 'ID non valido' });
+    let fatto;
+    if      (type === 'athlete')     fatto = await queries.rejectAthleteProfile(id);
+    else if (type === 'team')        fatto = await queries.rejectTeamProfile(id);
+    else if (type === 'family')      fatto = await queries.rejectFamilyLink(id);
+    else if (type === 'media')       fatto = await queries.rejectMediaProfile(id);
+    else if (type === 'media_claim') fatto = await queries.rejectMediaClaim(id);
     else return res.status(400).json({ error: 'Tipo non valido' });
+    if (!fatto) return res.status(404).json({ error: 'Richiesta già decisa o non trovata' });
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -4860,7 +4998,7 @@ app.post('/api/push/subscribe', _pushLimiter, async (req, res) => {
     let userId = null;
     const auth = req.headers.authorization;
     if (auth?.startsWith('Bearer ')) {
-      try { userId = jwt.verify(auth.slice(7), JWT_SECRET).id; } catch {}
+      try { userId = (await _utenteDaToken(auth.slice(7)))?.id || null; } catch {}
     }
     await rawQuery(
       `INSERT INTO push_subscriptions (endpoint, p256dh, auth, user_id)
@@ -10830,19 +10968,26 @@ app.get('/api/media/profiles/unclaimed', requireAuth, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Rivendica un profilo media già esistente (scrapato). Va approvato dall'admin.
+// Rivendica un profilo media già esistente (scrapato). Dal 29/11/2026 resta una
+// richiesta (media_claims): la proprietà passa solo quando l'admin approva.
 app.post('/api/media/profile/:id/claim', requireAuth, async (req, res) => {
   try {
     if (req.user.role !== 'media') return res.status(403).json({ error: 'Solo per account Media/Fotografo' });
+    const id = parseInt(req.params.id, 10);
+    if (!id) return res.status(400).json({ error: 'Profilo non valido' });
     const existing = await queries.getMediaProfileByUser(req.user.id);
     if (existing) return res.status(409).json({ error: 'Hai già un profilo media collegato' });
-    const claimed = await queries.claimMediaProfile(parseInt(req.params.id, 10), req.user.id);
-    if (!claimed) {
-      const p = await queries.getMediaProfileOwner(parseInt(req.params.id, 10)).catch(() => null);
-      if (p && p.user_id) notifyProfileContention('media', p.display_name, req.user, p.owner_name);
+    const inAttesa = await queries.getPendingMediaClaimByUser(req.user.id);
+    if (inAttesa) return res.status(409).json({ error: `Hai già chiesto «${inAttesa.display_name}»: la richiesta è in attesa di verifica.`, status: 'pending' });
+    const p = await queries.getMediaProfileOwner(id).catch(() => null);
+    if (!p) return res.status(404).json({ error: 'Profilo non trovato' });
+    if (p.user_id) {
+      notifyProfileContention('media', p.display_name, req.user, p.owner_name);
       return res.status(409).json({ error: 'Profilo già collegato a un altro account: ho avvisato l\'amministratore.' });
     }
-    res.json({ ok: true, profile: claimed });
+    const claim = await queries.createMediaClaim(id, req.user.id);
+    notifyProfileRequest('media', p.display_name, req.user);
+    res.json({ ok: true, status: 'pending', claim_id: claim.id, profile: { id: p.id, display_name: p.display_name, status: 'pending' } });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -11970,9 +12115,34 @@ app.post('/api/admin/media/seed-xpix', requireAdmin, async (req, res) => {
 
 // ── Messaging API ─────────────────────────────────────────────────────────────
 
+// Dal 29/11/2026 i nuovi messaggi sono sospesi finché non ci sono regole (blocco,
+// segnalazione, tutela dei minori). Si riaprono solo con MESSAGGI_ATTIVI=1.
+// Le conversazioni esistenti restano leggibili.
+const MESSAGGI_ATTIVI = process.env.MESSAGGI_ATTIVI === '1';
+function _messaggiSospesi(res) {
+  if (MESSAGGI_ATTIVI) return false;
+  res.status(403).json({ error: 'I messaggi sono sospesi per ora.', sospesi: true });
+  return true;
+}
+// Testo dell'utente dentro l'HTML dell'email di avviso.
+function _escHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function _emailMessaggio(senderLabel, body) {
+  return `
+          <h2 style="color:#2563eb;margin-top:0">✉ Nuovo messaggio</h2>
+          <p>Hai ricevuto un messaggio da <strong>${_escHtml(senderLabel)}</strong>:</p>
+          <blockquote style="border-left:3px solid #2563eb;margin:16px 0;padding:8px 16px;background:#f0f4ff;border-radius:0 6px 6px 0">
+            ${_escHtml(body).replace(/\r?\n/g, '<br/>')}
+          </blockquote>`;
+}
+
+app.get('/api/messages/stato', requireAuth, (req, res) => res.json({ attivi: MESSAGGI_ATTIVI }));
+
 // Ricerca utenti registrati per display_name (per avviare conversazione da inbox)
 app.get('/api/users/search', requireAuth, async (req, res) => {
   try {
+    if (_messaggiSospesi(res)) return;
     const q = (req.query.q || '').trim();
     if (q.length < 2) return res.json({ users: [] });
     const rows = await rawQuery(
@@ -12029,6 +12199,7 @@ app.get('/api/messages/conversations', requireAuth, async (req, res) => {
 // Avvia (o trova) conversazione + invia primo messaggio
 app.post('/api/messages/conversations', requireAuth, async (req, res) => {
   try {
+    if (_messaggiSospesi(res)) return;
     const { other_user_id, body } = req.body;
     if (!other_user_id) return res.status(400).json({ error: 'other_user_id mancante' });
     if (other_user_id === req.user.id) return res.status(400).json({ error: 'Non puoi scrivere a te stesso' });
@@ -12049,12 +12220,7 @@ app.post('/api/messages/conversations', requireAuth, async (req, res) => {
         data:          { conversation_id: conv.id, sender_id: req.user.id, sender_name: senderLabel },
         email_to:      recipient?.email,
         email_subject: `[ItaliacritResultati] Nuovo messaggio da ${senderLabel}`,
-        email_html: `
-          <h2 style="color:#2563eb;margin-top:0">✉ Nuovo messaggio</h2>
-          <p>Hai ricevuto un messaggio da <strong>${senderLabel}</strong>:</p>
-          <blockquote style="border-left:3px solid #2563eb;margin:16px 0;padding:8px 16px;background:#f0f4ff;border-radius:0 6px 6px 0">
-            ${body.trim().replace(/\n/g,'<br/>')}
-          </blockquote>`,
+        email_html: _emailMessaggio(senderLabel, body.trim()),
       });
     }
     res.json({ ok: true, conversation_id: conv.id, message: msg });
@@ -12085,6 +12251,7 @@ app.post('/api/messages/conversations/:id/send', requireAuth, async (req, res) =
     if (conv.user_a !== req.user.id && conv.user_b !== req.user.id) {
       return res.status(403).json({ error: 'Accesso negato' });
     }
+    if (_messaggiSospesi(res)) return;
     const body = (req.body.body || '').trim();
     if (!body) return res.status(400).json({ error: 'Messaggio vuoto' });
 
@@ -12103,12 +12270,7 @@ app.post('/api/messages/conversations/:id/send', requireAuth, async (req, res) =
       data:          { conversation_id: conv.id, sender_id: req.user.id, sender_name: senderLabel },
       email_to:      recipient?.email,
       email_subject: `[ItaliacritResultati] Nuovo messaggio da ${senderLabel}`,
-      email_html: `
-        <h2 style="color:#2563eb;margin-top:0">✉ Nuovo messaggio</h2>
-        <p>Hai ricevuto un messaggio da <strong>${senderLabel}</strong>:</p>
-        <blockquote style="border-left:3px solid #2563eb;margin:16px 0;padding:8px 16px;background:#f0f4ff;border-radius:0 6px 6px 0">
-          ${body.replace(/\n/g,'<br/>')}
-        </blockquote>`,
+      email_html: _emailMessaggio(senderLabel, body),
     });
 
     res.json({ ok: true, message: msg });
@@ -14586,7 +14748,7 @@ async function _getHeadMetaFor(type, id) {
     }
     if (!ath && supabase) {
       // atleta aggiunto a mano (roster team o auto-iscrizione)
-      const man = await queries.getManualAthlete(id).catch(() => null);
+      const man = await queries.getPublicManualAthlete(id).catch(() => null); // non quelli in attesa
       if (man) ath = { cognome: _titleWords(man.cognome), nome: _titleWords(man.nome), team_attuale: man.team || '', categoria: man.categoria };
     }
     if (!ath) {

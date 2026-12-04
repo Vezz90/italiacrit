@@ -508,10 +508,48 @@ async function migrate() {
       n      INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (day, event)
     )`,
+    // ── Fase 0 sicurezza (29/11/2026) ──
+    // Email verificata e versione della sessione: alzando sessione_ver tutti i token
+    // emessi prima smettono di valere (reset password, recupero dell'account con Google).
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verificata_il TIMESTAMPTZ`,
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS sessione_ver INTEGER NOT NULL DEFAULT 0`,
+    // Solo gli indirizzi Gmail agganciati a Google si considerano verificati: per gli
+    // altri domini il vecchio flusso non controllava email_verified.
+    `UPDATE users SET email_verificata_il = COALESCE(last_login, created_at)
+       WHERE email_verificata_il IS NULL AND google_id IS NOT NULL
+         AND (LOWER(email) LIKE '%@gmail.com' OR LOWER(email) LIKE '%@googlemail.com')`,
+    // Atleta creato a mano da chi si iscrive: resta nascosto finché l'admin approva la richiesta.
+    `ALTER TABLE manual_athletes ADD COLUMN IF NOT EXISTS in_attesa BOOLEAN NOT NULL DEFAULT FALSE`,
+    // Richiesta di gestire un profilo media già esistente: la proprietà passa solo all'approvazione.
+    `CREATE TABLE IF NOT EXISTS media_claims (
+      id               SERIAL PRIMARY KEY,
+      media_profile_id INTEGER NOT NULL REFERENCES media_profiles(id) ON DELETE CASCADE,
+      user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      status           TEXT NOT NULL DEFAULT 'pending',
+      created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      decided_at       TIMESTAMPTZ
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS media_claims_un_pending ON media_claims (user_id) WHERE status = 'pending'`,
+    `ALTER TABLE media_claims ENABLE ROW LEVEL SECURITY`,
   ];
   for (const sql of migrations) {
     try { await run(sql); } catch (e) { console.warn('[migrate]', e.message); }
   }
+}
+
+// Più istruzioni nella stessa transazione: fn riceve q(sql, params) → rows.
+async function tx(fn) {
+  if (!pool) throw new Error(DB_MISSING_ERR);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const out = await fn(async (sql, params = []) => (await client.query(sql, params)).rows);
+    await client.query('COMMIT');
+    return out;
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw e;
+  } finally { client.release(); }
 }
 
 async function init() {
@@ -557,23 +595,49 @@ const queries = {
     one(`SELECT * FROM users WHERE google_id = $1`, [googleId]),
 
   getUserById: (id) =>
-    one(`SELECT id, email, role, display_name, created_at, last_login FROM users WHERE id = $1`, [id]),
+    one(`SELECT id, email, role, display_name, created_at, last_login,
+                (email_verificata_il IS NOT NULL) AS email_verificata, sessione_ver
+           FROM users WHERE id = $1`, [id]),
 
-  createUser: ({ email, password, role, display_name, google_id }) =>
+  // Solo ciò che serve a requireAuth: ruolo attuale e versione della sessione.
+  getAuthState: (id) =>
+    one(`SELECT id, role, sessione_ver FROM users WHERE id = $1`, [id]),
+
+  createUser: ({ email, password, role, display_name, google_id, email_verificata }) =>
     one(
-      `INSERT INTO users (email, password, role, display_name, google_id)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id, email, role, display_name, created_at`,
-      [email, password || null, role, display_name, google_id || null]
+      `INSERT INTO users (email, password, role, display_name, google_id, email_verificata_il)
+       VALUES ($1, $2, $3, $4, $5, CASE WHEN $6::boolean THEN NOW() END)
+       RETURNING id, email, role, display_name, created_at,
+                 (email_verificata_il IS NOT NULL) AS email_verificata, sessione_ver`,
+      [email, password || null, role, display_name, google_id || null, !!email_verificata]
     ),
 
+  // Il link ricevuto per email conferma l'indirizzo, solo se è ancora quello dell'account.
+  markEmailVerified: (id, email) =>
+    one(`UPDATE users SET email_verificata_il = COALESCE(email_verificata_il, NOW())
+          WHERE id = $1 AND LOWER(email) = LOWER($2) RETURNING id`, [id, email]),
+
+  // Google conferma un'email registrata con password ma mai verificata: chi l'aveva
+  // registrata perde l'accesso (password tolta, sessioni precedenti annullate).
+  recoverAccountWithGoogle: (id, googleId) =>
+    one(`UPDATE users SET google_id = $2, password = NULL, email_verificata_il = NOW(),
+                sessione_ver = sessione_ver + 1
+          WHERE id = $1 AND (google_id IS NULL OR google_id = $2)
+          RETURNING id`, [id, googleId]),
+
+  // Aggancia Google solo se l'account non ne ha già un altro.
   linkGoogleId: (id, googleId) =>
-    run(`UPDATE users SET google_id = $2 WHERE id = $1`, [id, googleId]),
+    one(`UPDATE users SET google_id = $2, email_verificata_il = COALESCE(email_verificata_il, NOW())
+          WHERE id = $1 AND (google_id IS NULL OR google_id = $2) RETURNING id`, [id, googleId]),
 
   updateLastLogin: (id) =>
     run(`UPDATE users SET last_login = NOW() WHERE id = $1`, [id]),
 
+  // Nuova password dal link di reset: vale anche come verifica dell'email e chiude le altre sessioni.
   updatePassword: (id, passwordHash) =>
-    run(`UPDATE users SET password = $2 WHERE id = $1`, [id, passwordHash]),
+    one(`UPDATE users SET password = $2, sessione_ver = sessione_ver + 1,
+                email_verificata_il = COALESCE(email_verificata_il, NOW())
+          WHERE id = $1 RETURNING id`, [id, passwordHash]),
 
   updateUserRole: (id, role) =>
     one(
@@ -634,11 +698,39 @@ const queries = {
       [user_id, atleta_id, fci_code, first_name, last_name, team, birth_year, status]
     ),
 
-  approveAthleteProfile: (id) =>
-    run(`UPDATE athlete_profiles SET status = 'active' WHERE id = $1`, [id]),
+  // Si decide solo una richiesta ancora in attesa (null = già decisa o inesistente).
+  // Approvando, l'atleta creato a mano da quella richiesta diventa pubblico.
+  approveAthleteProfile: (id) => tx(async (q) => {
+    const [p] = await q(`UPDATE athlete_profiles SET status = 'active' WHERE id = $1 AND status = 'pending' RETURNING *`, [id]);
+    if (p && p.atleta_id) await q(`UPDATE manual_athletes SET in_attesa = FALSE WHERE atleta_id = $1 AND created_by = $2 AND in_attesa`, [p.atleta_id, p.user_id]);
+    return p || null;
+  }),
 
   rejectAthleteProfile: (id) =>
-    run(`UPDATE athlete_profiles SET status = 'rejected' WHERE id = $1`, [id]),
+    one(`UPDATE athlete_profiles SET status = 'rejected' WHERE id = $1 AND status = 'pending' RETURNING *`, [id]),
+
+  // Una richiesta rifiutata si può ripresentare: la vecchia riga si toglie.
+  deleteRejectedAthleteProfile: (user_id) =>
+    run(`DELETE FROM athlete_profiles WHERE user_id = $1 AND status = 'rejected'`, [user_id]),
+
+  // Richiesta atleta (ed eventuale atleta creato a mano, nascosto) nella stessa transazione.
+  createAthleteRequest: ({ profile, manual, birthYear }) => tx(async (q) => {
+    if (manual) {
+      await q(`INSERT INTO manual_athletes (atleta_id, cognome, nome, team_id, team, categoria, genere, created_by, source, in_attesa)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'self', TRUE)`,
+        [manual.atleta_id, manual.cognome, manual.nome, manual.team_id || null, manual.team || null, manual.categoria || null, manual.genere || 'M', manual.created_by]);
+      if (birthYear) {
+        await q(`INSERT INTO entity_overrides (entity_type, entity_id, field, new_value, edited_by)
+                 VALUES ('atleta', $1, 'anno_nascita', $2, $3)
+                 ON CONFLICT (entity_type, entity_id, field) DO UPDATE SET new_value = $2, edited_by = $3, created_at = NOW()`,
+          [manual.atleta_id, String(birthYear), manual.created_by]);
+      }
+    }
+    const [row] = await q(`INSERT INTO athlete_profiles (user_id, atleta_id, fci_code, first_name, last_name, team, birth_year, status)
+                           VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending') RETURNING *`,
+      [profile.user_id, profile.atleta_id, profile.fci_code, profile.first_name, profile.last_name, profile.team, profile.birth_year]);
+    return row;
+  }),
 
   // Team profiles
   getTeamProfile: (user_id) =>
@@ -651,18 +743,26 @@ const queries = {
     ),
 
   approveTeamProfile: (id) =>
-    run(`UPDATE team_profiles SET status = 'active' WHERE id = $1`, [id]),
+    one(`UPDATE team_profiles SET status = 'active' WHERE id = $1 AND status = 'pending' RETURNING *`, [id]),
 
   rejectTeamProfile: (id) =>
-    run(`UPDATE team_profiles SET status = 'rejected' WHERE id = $1`, [id]),
+    one(`UPDATE team_profiles SET status = 'rejected' WHERE id = $1 AND status = 'pending' RETURNING *`, [id]),
+
+  deleteRejectedTeamProfile: (user_id) =>
+    run(`DELETE FROM team_profiles WHERE user_id = $1 AND status = 'rejected'`, [user_id]),
 
   // Atleti aggiunti manualmente (roster team o auto-registrazione) — vedi
   // migrazione manual_athletes sopra.
+  // Anche quelli in attesa (serve a non riusare lo stesso ID).
   getManualAthlete: (atleta_id) =>
     one(`SELECT * FROM manual_athletes WHERE atleta_id = $1`, [atleta_id]),
 
+  // Solo quelli pubblici (anteprime, schede).
+  getPublicManualAthlete: (atleta_id) =>
+    one(`SELECT * FROM manual_athletes WHERE atleta_id = $1 AND NOT in_attesa`, [atleta_id]),
+
   getAllManualAthletes: () =>
-    all(`SELECT * FROM manual_athletes ORDER BY created_at DESC`),
+    all(`SELECT * FROM manual_athletes WHERE NOT in_attesa ORDER BY created_at DESC`),
 
   createManualAthlete: ({ atleta_id, cognome, nome, team_id, team, categoria, genere, created_by, source }) =>
     one(
@@ -697,10 +797,32 @@ const queries = {
     all(`SELECT * FROM family_links WHERE user_id = $1`, [user_id]),
 
   approveFamilyLink: (id) =>
-    run(`UPDATE family_links SET status = 'active' WHERE id = $1`, [id]),
+    one(`UPDATE family_links SET status = 'active' WHERE id = $1 AND status = 'pending' RETURNING *`, [id]),
 
   rejectFamilyLink: (id) =>
-    run(`UPDATE family_links SET status = 'rejected' WHERE id = $1`, [id]),
+    one(`UPDATE family_links SET status = 'rejected' WHERE id = $1 AND status = 'pending' RETURNING *`, [id]),
+
+  // Rivendicazione di un profilo media esistente (vedi media_claims).
+  createMediaClaim: (media_profile_id, user_id) =>
+    one(`INSERT INTO media_claims (media_profile_id, user_id) VALUES ($1, $2) RETURNING *`, [media_profile_id, user_id]),
+
+  getPendingMediaClaimByUser: (user_id) =>
+    one(`SELECT c.*, mp.display_name FROM media_claims c JOIN media_profiles mp ON mp.id = c.media_profile_id
+          WHERE c.user_id = $1 AND c.status = 'pending'`, [user_id]),
+
+  // La proprietà passa solo se il profilo è ancora libero e l'utente non ne ha già uno.
+  approveMediaClaim: (id) => tx(async (q) => {
+    const [c] = await q(`UPDATE media_claims SET status = 'active', decided_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING *`, [id]);
+    if (!c) return null;
+    const [gia] = await q(`SELECT id FROM media_profiles WHERE user_id = $1`, [c.user_id]);
+    if (gia) throw new Error('L\'utente ha già un profilo media');
+    const [p] = await q(`UPDATE media_profiles SET user_id = $2, status = 'active' WHERE id = $1 AND user_id IS NULL RETURNING id`, [c.media_profile_id, c.user_id]);
+    if (!p) throw new Error('Profilo media già collegato a un altro account');
+    return c;
+  }),
+
+  rejectMediaClaim: (id) =>
+    one(`UPDATE media_claims SET status = 'rejected', decided_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING *`, [id]),
 
   // Admin
   getAllUsers: async () => {
@@ -724,29 +846,49 @@ const queries = {
     }));
   },
 
+  // Richieste in attesa con ciò che serve a decidere: ruolo, email verificata e quanti
+  // altri account chiedono (o hanno già) la stessa scheda.
   getPendingProfiles: () =>
     all(`
       SELECT * FROM (
         SELECT 'athlete' as type, ap.id, ap.user_id, ap.atleta_id,
-               (ap.first_name || ' ' || ap.last_name) as name,
-               ap.fci_code, ap.status, ap.created_at, u.email
+               (COALESCE(ap.first_name, '') || ' ' || COALESCE(ap.last_name, '')) as name,
+               ap.fci_code, ap.status, ap.created_at, u.email, u.role, u.display_name,
+               (u.email_verificata_il IS NOT NULL) AS email_verificata,
+               (SELECT COUNT(*)::int FROM athlete_profiles x WHERE x.atleta_id = ap.atleta_id AND x.id <> ap.id AND x.status IN ('active','pending')) AS altri,
+               EXISTS (SELECT 1 FROM manual_athletes m WHERE m.atleta_id = ap.atleta_id AND m.in_attesa) AS atleta_nuovo
         FROM athlete_profiles ap JOIN users u ON u.id = ap.user_id
         WHERE ap.status = 'pending'
         UNION ALL
         SELECT 'team' as type, tp.id, tp.user_id, tp.team_id, tp.team_name as name,
-               NULL as fci_code, tp.status, tp.created_at, u.email
+               NULL as fci_code, tp.status, tp.created_at, u.email, u.role, u.display_name,
+               (u.email_verificata_il IS NOT NULL),
+               (SELECT COUNT(*)::int FROM team_profiles x WHERE x.team_id = tp.team_id AND x.id <> tp.id AND x.status IN ('active','pending')),
+               FALSE
         FROM team_profiles tp JOIN users u ON u.id = tp.user_id
         WHERE tp.status = 'pending'
         UNION ALL
         SELECT 'family' as type, fl.id, fl.user_id, fl.linked_atleta_id as atleta_id,
-               fl.relation as name, NULL as fci_code, fl.status, fl.created_at, u.email
+               fl.relation as name, NULL as fci_code, fl.status, fl.created_at, u.email, u.role, u.display_name,
+               (u.email_verificata_il IS NOT NULL),
+               (SELECT COUNT(*)::int FROM family_links x WHERE x.linked_atleta_id = fl.linked_atleta_id AND x.id <> fl.id AND x.status IN ('active','pending')),
+               FALSE
         FROM family_links fl JOIN users u ON u.id = fl.user_id
         WHERE fl.status = 'pending'
         UNION ALL
         SELECT 'media' as type, mp.id, mp.user_id, NULL as atleta_id,
-               mp.display_name as name, NULL as fci_code, mp.status, mp.created_at, u.email
+               mp.display_name as name, NULL as fci_code, mp.status, mp.created_at, u.email, u.role, u.display_name,
+               (u.email_verificata_il IS NOT NULL), 0, FALSE
         FROM media_profiles mp JOIN users u ON u.id = mp.user_id
         WHERE mp.status = 'pending'
+        UNION ALL
+        SELECT 'media_claim' as type, c.id, c.user_id, NULL as atleta_id,
+               mp.display_name as name, NULL as fci_code, c.status, c.created_at, u.email, u.role, u.display_name,
+               (u.email_verificata_il IS NOT NULL),
+               (SELECT COUNT(*)::int FROM media_claims x WHERE x.media_profile_id = c.media_profile_id AND x.id <> c.id AND x.status = 'pending'),
+               FALSE
+        FROM media_claims c JOIN users u ON u.id = c.user_id JOIN media_profiles mp ON mp.id = c.media_profile_id
+        WHERE c.status = 'pending'
       ) sub ORDER BY created_at DESC
     `),
 
@@ -1133,10 +1275,10 @@ const queries = {
     run(`UPDATE media_profiles SET cover_url = $2 WHERE id = $1`, [id, cover_url]),
 
   approveMediaProfile: (id) =>
-    run(`UPDATE media_profiles SET status = 'active' WHERE id = $1`, [id]),
+    one(`UPDATE media_profiles SET status = 'active' WHERE id = $1 RETURNING id`, [id]),
 
   rejectMediaProfile: (id) =>
-    run(`UPDATE media_profiles SET status = 'rejected' WHERE id = $1`, [id]),
+    one(`UPDATE media_profiles SET status = 'rejected' WHERE id = $1 RETURNING id`, [id]),
 
   updateMediaProfile: ({ id, display_name, bio, website, instagram, facebook, media_type }) =>
     run(`UPDATE media_profiles SET display_name=$2, bio=$3, website=$4, instagram=$5, facebook=$6, media_type=$7 WHERE id=$1`,
@@ -1428,4 +1570,4 @@ const queries = {
     : run(`UPDATE race_comments SET deleted=true WHERE id=$1 AND user_id=$2`, [id, user_id]),
 };
 
-module.exports = { queries, init, rawQuery: (sql, params) => pool.query(sql, params) };
+module.exports = { queries, init, tx, rawQuery: (sql, params) => pool.query(sql, params) };

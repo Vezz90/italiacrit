@@ -925,9 +925,29 @@ async function refreshMsgCount() {
 }
 
 // ── INBOX & MESSAGING ─────────────────────────────────────────────────────────
+// Dal 29/11/2026 il server può tenere sospesi i nuovi messaggi: se lo sono, la posta
+// resta leggibile ma senza ricerca utenti, casella di testo, allegati e tasti «Contatta».
+let _msgStatoP = null;
+function _messaggiAttivi() {
+  if (!authUser()) return Promise.resolve(false);
+  if (!_msgStatoP) _msgStatoP = apiCall('/messages/stato')
+    .then(d => (window._msgAttivi = !!(d && d.attivi)))
+    .catch(() => { _msgStatoP = null; return false; });
+  return _msgStatoP;
+}
+const _MSG_SOSPESI_HTML = '<div class="msg-sospesi" style="padding:12px 14px;font-size:.82rem;color:var(--text-muted);border-top:1px solid var(--border-subtle)">I messaggi sono sospesi per ora: puoi leggere le conversazioni, non inviarne di nuovi.</div>';
+function _msgApplicaSospesi() {
+  if (window._msgAttivi === true) return;
+  document.querySelectorAll('.msg-new-search, .msg-input-area').forEach(el => {
+    if (el.classList.contains('msg-input-area') && !el.nextElementSibling?.classList?.contains('msg-sospesi')) el.insertAdjacentHTML('afterend', _MSG_SOSPESI_HTML);
+    el.remove();
+  });
+}
+
 async function renderInbox(activeConvId) {
   const user = authUser();
   if (!user) { window.location.hash = '#/login'; return; }
+  await _messaggiAttivi();
 
   setPage(`<div class="loading-bar"></div>`);
 
@@ -983,6 +1003,7 @@ async function renderInbox(activeConvId) {
             <div class="msg-user-results" id="msg-user-results" style="display:none"></div>
           </div>
           <div class="msg-conv-list" id="msg-conv-list">${convListHtml}</div>
+          ${window._msgAttivi === true ? '' : _MSG_SOSPESI_HTML}
         </div>
         <div class="msg-thread-panel" id="msg-thread-panel">
           <div class="msg-thread-empty" id="msg-thread-empty">
@@ -991,6 +1012,7 @@ async function renderInbox(activeConvId) {
         </div>
       </div>
     </div>`);
+  _msgApplicaSospesi();
 
   if (activeConvId) {
     await _msgLoadThread(activeConvId);
@@ -1113,6 +1135,7 @@ async function _msgLoadThread(convId) {
         </button>
       </div>`;
 
+    _msgApplicaSospesi();
     // Scroll all fondo
     const body = document.getElementById('msg-thread-body');
     if (body) body.scrollTop = body.scrollHeight;
@@ -5289,6 +5312,7 @@ function route() {
   if (match('/privacy')) return renderPrivacy();
   if (match('/login')) return renderLogin();
   if (match('/reset-password')) return renderResetPassword();
+  if (match('/verifica-email')) return renderVerificaEmail();
   if (match('/register')) return renderRegister();
   if (match('/completa-profilo')) return renderCompletaProfilo();
   if (match('/profilo')) return renderMyProfile();
@@ -13521,7 +13545,7 @@ window.adminNav = async function(section) {
       main.innerHTML = `
         <div class="admin-page-header">
           <h1 class="admin-page-title">📥 Profili in attesa</h1>
-          <p class="admin-page-sub">Richieste di collegamento atleta, team o familiare in attesa di approvazione.</p>
+          <p class="admin-page-sub">Richieste di collegamento atleta, team, familiare o profilo media. Dal 29/11/2026 nessuna si attiva da sola: decidi tu.</p>
         </div>
         <div id="admin-pending-body"><div class="admin-loading">Caricamento…</div></div>`;
       (async () => {
@@ -13538,7 +13562,16 @@ window.adminNav = async function(section) {
               body.innerHTML = `<div style="color:var(--text-muted);padding:24px 0">✅ Nessun profilo in attesa di approvazione.</div>`;
               return;
             }
-            const typeLabel = { athlete: '🏅 Atleta', team: '🚴 Team', family: '👨‍👩‍👦 Familiare' };
+            const typeLabel = { athlete: '🏅 Atleta', team: '🚴 Team', family: '👨‍👩‍👦 Familiare', media: '📷 Media', media_claim: '📷 Profilo media esistente' };
+            // Ciò che serve a decidere: chi chiede, email confermata o no, altri richiedenti, scheda.
+            const schedaUrl = p => p.type === 'team' && p.atleta_id ? `/team/${encodeURIComponent(p.atleta_id)}` : (p.atleta_id ? `/atleta/${encodeURIComponent(p.atleta_id)}` : '');
+            const dettagli = p => [
+              `<span>${esc(p.display_name || '')} · ${esc(p.role || '')}</span>`,
+              p.email_verificata ? '<span style="color:var(--green,#16a34a)">email confermata</span>' : '<span style="color:var(--red-hot,#dc2626);font-weight:700">email NON confermata</span>',
+              p.altri ? `<span style="color:var(--red-hot,#dc2626);font-weight:700">⚠ altri ${p.altri} account sulla stessa scheda</span>` : '',
+              p.atleta_nuovo ? '<span>scheda nuova creata dall\'iscritto (ora nascosta)</span>' : '',
+              schedaUrl(p) && !p.atleta_nuovo ? `<a href="${esc(schedaUrl(p))}" target="_blank" rel="noopener">apri la scheda ↗</a>` : '',
+            ].filter(Boolean).join(' · ');
             body.innerHTML = `
               <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:14px">${pending.length} richiesta${pending.length !== 1 ? 'e' : ''} in attesa</div>
               <div style="display:flex;flex-direction:column;gap:12px">
@@ -13555,6 +13588,7 @@ window.adminNav = async function(section) {
                       ${p.atleta_id ? `<span style="margin-left:10px">→ atleta #${esc(String(p.atleta_id))}</span>` : ''}
                       <span style="margin-left:10px">${(p.created_at||'').slice(0,10)}</span>
                     </div>
+                    <div style="font-size:.78rem;color:var(--text-muted);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">${dettagli(p)}</div>
                   </div>
                   <div style="display:flex;gap:8px">
                     <button class="btn-approve" onclick="window.adminPendingAction('${escJs(p.type)}',${p.id},'approve')" style="padding:7px 16px;font-size:.82rem">✓ Approva</button>
@@ -13569,6 +13603,8 @@ window.adminNav = async function(section) {
         };
         window.adminPendingAction = async (type, id, action) => {
           const card = document.getElementById(`pending-card-${type}-${id}`);
+          // Approvare dà a quell'account la gestione della scheda: si conferma dopo aver letto i dettagli.
+          if (action === 'approve' && !confirm('Approvare? L\'account potrà gestire questa scheda (foto, tag, dati).')) return;
           if (card) { card.style.opacity = '.4'; card.style.pointerEvents = 'none'; }
           try {
             const res = await fetch(`${API_BASE}/admin/${action}`, {
@@ -23055,6 +23091,7 @@ async function _injectMsgBtn(spanId, atleta_id, team_name, media_profile_id) {
   if (!span) return;
   const loggedUser = authUser();
   if (!loggedUser) return; // non loggato — non mostrare nulla
+  if (!(await _messaggiAttivi())) return; // messaggi sospesi
   try {
     const params = new URLSearchParams();
     if (atleta_id)        params.set('atleta_id', atleta_id);
@@ -25574,7 +25611,8 @@ async function renderMediaProfile(profileId, _keepPage) {
 
     const loggedUser = authUser();
     const isOwner = loggedUser && profile.user_id && loggedUser.id === profile.user_id;
-    const canMsg  = loggedUser && profile.user_id && !isOwner;
+    if (loggedUser) await _messaggiAttivi();
+    const canMsg  = loggedUser && profile.user_id && !isOwner && window._msgAttivi === true;
     const msgBtn  = canMsg
       ? `<button class="btn-msg-write" onclick="window.startConversation(${profile.user_id},'${escJs(profile.display_name)}')">
            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
@@ -35285,6 +35323,71 @@ function renderResetPassword() {
   `);
 }
 
+// Conferma dell'email: il codice si usa solo premendo il pulsante (un'anteprima
+// automatica del link, ad esempio nel programma di posta, non lo consuma).
+function renderVerificaEmail() {
+  const params = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
+  const token = params.get('token');
+  setPage(`
+    <div class="auth-wrap">
+      <div style="width:100%;max-width:420px">
+        <div class="auth-brand">
+          <img src="assets/logo-nav.png?v=1" class="auth-brand-logo" alt="ICS - Italia Cycling Stats" />
+          <div class="auth-brand-sub">Risultati Ciclismo Italiano</div>
+        </div>
+        <div class="auth-card">
+          <div class="auth-card-header">
+            <h1 class="auth-title">Conferma la tua email</h1>
+            <p class="auth-sub">Un ultimo passo per proteggere il tuo account</p>
+          </div>
+          ${!token ? `<div class="auth-error" style="display:block">Link non valido: manca il codice. Dal tuo profilo puoi chiederne uno nuovo.</div>` : `
+          <div id="ve-error" class="auth-error" style="display:none"></div>
+          <div id="ve-ok" class="auth-error" style="display:none;background:var(--bg-success,rgba(46,158,91,.12));color:var(--success,#2e9e5b);border-color:var(--success,#2e9e5b)"></div>
+          <button type="button" class="auth-btn" id="ve-btn" onclick="window._verificaEmail('${escJs(token)}')">Conferma la mia email</button>`}
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+window._verificaEmail = async function(token) {
+  const btn = document.getElementById('ve-btn');
+  const errEl = document.getElementById('ve-error'), okEl = document.getElementById('ve-ok');
+  errEl.style.display = 'none';
+  btn.disabled = true; btn.textContent = 'Conferma in corso…';
+  try {
+    await apiCall('/auth/verify-email', { method: 'POST', body: { token } });
+    okEl.textContent = 'Email confermata, grazie!';
+    okEl.style.display = 'block';
+    btn.style.display = 'none';
+    const u = authUser();
+    if (u) { u.email_verificata = true; try { authSave(authToken(), u); } catch {} }
+  } catch (err) {
+    errEl.textContent = err.message; errEl.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Conferma la mia email';
+  }
+};
+
+// Avviso nel profilo per chi non ha ancora confermato l'email (solo account con email e password).
+function _bannerVerificaEmail(user) {
+  if (!user || user.role === 'admin' || user.email_verificata !== false) return '';
+  return `<div id="ve-banner" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-elevated);font-size:.88rem">
+    <span style="flex:1;min-width:200px"><b>Conferma la tua email.</b> Ti abbiamo mandato un link a ${esc(user.email || '')}.</span>
+    <button type="button" class="auth-btn auth-btn-secondary" style="width:auto;padding:7px 14px;margin:0" onclick="window._rimandaVerifica(this)">Rimanda il link</button>
+  </div>`;
+}
+window._rimandaVerifica = async function(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Invio…'; }
+  try {
+    const d = await apiCall('/auth/resend-verification', { method: 'POST', body: {} });
+    showToast(d.message || 'Link inviato');
+    if (btn) btn.textContent = 'Inviato ✓';
+  } catch (err) {
+    showToast(err.message, 'error');
+    if (btn) { btn.disabled = false; btn.textContent = 'Rimanda il link'; }
+  }
+};
+
 window.submitResetPassword = async function(e, token) {
   e.preventDefault();
   const pwd     = document.getElementById('reset-pwd').value;
@@ -36095,7 +36198,7 @@ function _cpDisegna(user, comp, det, famiglia) {
   const role = user.role;
   const ent = comp && comp.entity;
   _track('passo2_aperto');
-  if (ent || (famiglia && famiglia.length)) _track('collegato');
+  if (ent || (famiglia && famiglia.some(f => f.status === 'active'))) _track('collegato');
   window._cpDet = det;
   window._cpRole = role;
   const campi = _CP_CAMPI[role] || [];
@@ -36122,6 +36225,14 @@ function _cpDisegna(user, comp, det, famiglia) {
       </div>
       <input type="file" id="cp-file" accept="image/*" style="display:none" onchange="handlePhotoUpload(event,'${escJs(ent.type)}','${escJs(ent.id)}')">
       <button type="button" class="auth-btn auth-btn-secondary" style="margin-bottom:16px" onclick="document.getElementById('cp-file').click()">${has ? 'Cambia ' + cosa : 'Scegli ' + cosa}</button>`;
+  } else if (comp && comp.collegamento === 'pending' && !(famiglia && famiglia.length)) {
+    // Dal 29/11/2026 ogni richiesta di collegamento la verifica l'amministratore
+    fotoHtml = `<div style="padding:12px 14px;background:var(--bg-elevated);border-radius:12px;margin-bottom:14px;font-size:.86rem;line-height:1.45">
+        <b style="display:block;font-size:.95rem;margin-bottom:2px">Richiesta inviata ✓</b>
+        <span style="color:var(--text-muted)">Controlliamo che la scheda sia davvero ${role === 'team' ? 'della tua squadra' : 'tua'}: di solito in pochi giorni. Ti avvisiamo appena è approvata, poi potrai aggiungere ${role === 'team' ? 'il logo' : 'la foto'}.</span>
+      </div>`;
+  } else if (comp && comp.collegamento === 'rejected') {
+    fotoHtml = `<div style="font-size:.86rem;color:var(--text-muted);margin-bottom:14px">La richiesta di collegamento non è stata approvata. Puoi ripresentarla dalla pagina del profilo o scriverci a info@italiacyclingstats.com.</div>`;
   } else if (role === 'media') {
     // Lo spazio media non esiste ancora: si crea qui, poi si può mettere la foto
     fotoHtml = `
@@ -36148,7 +36259,8 @@ function _cpDisegna(user, comp, det, famiglia) {
       ? `<div style="margin-bottom:14px"><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:6px">Hai collegato</div>${famiglia.map(f => {
           const a = ath[f.linked_atleta_id];
           const nome = a ? `${a.cognome || ''} ${a.nome || ''}`.trim() : String(f.linked_atleta_id).replace(/_/g, ' ');
-          return `<div style="padding:10px 12px;background:var(--bg-elevated);border-radius:10px;margin-bottom:6px;font-size:.9rem"><b>${esc(nome)}</b>${a && a.team_attuale ? `<span style="color:var(--text-muted)"> · ${esc(a.team_attuale)}</span>` : ''}</div>`;
+          const stato = f.status === 'pending' ? ' <span style="font-size:.76rem;color:var(--text-muted)">· in attesa di verifica</span>' : f.status === 'rejected' ? ' <span style="font-size:.76rem;color:var(--text-muted)">· non approvato</span>' : '';
+          return `<div style="padding:10px 12px;background:var(--bg-elevated);border-radius:10px;margin-bottom:6px;font-size:.9rem"><b>${esc(nome)}</b>${a && a.team_attuale ? `<span style="color:var(--text-muted)"> · ${esc(a.team_attuale)}</span>` : ''}${stato}</div>`;
         }).join('')}<div style="font-size:.78rem;color:var(--text-muted)">Altri atleti li aggiungi dal tuo profilo.</div></div>`
       : `<div style="font-size:.86rem;color:var(--text-muted);margin-bottom:14px">Non hai ancora collegato nessun atleta: puoi farlo dal tuo profilo.</div>`;
   }
@@ -36392,6 +36504,7 @@ async function renderMyProfile() {
           <button class="dash-btn dash-btn--outline" onclick="doLogout()">Esci</button>
         </div>
       </div>
+      ${_bannerVerificaEmail(user)}
       <div id="dash-body"><div class="admin-loading">Caricamento…</div></div>
     </div>
   `);
@@ -37687,13 +37800,13 @@ window.submitMediaProfile = async function(e) {
     btn.disabled = false; btn.textContent = 'CREA PROFILO';
     const wantsClaim = confirm(
       `Esiste già un profilo simile: "${similar.display_name}".\n\n` +
-      `Se è il tuo canale/account, premi OK per agganciarlo (subito attivo).\n` +
+      `Se è il tuo canale/account, premi OK per chiederne la gestione (lo verifichiamo noi).\n` +
       `Premi Annulla per crearne comunque uno nuovo.`
     );
     if (wantsClaim) {
       try {
         await apiCall(`/media/profile/${similar.id}/claim`, { method: 'POST' });
-        showToast('✓ Profilo collegato');
+        showToast('✓ Richiesta inviata: te lo colleghiamo dopo la verifica');
         renderMyProfile();
       } catch (err) {
         showToast('Errore: ' + err.message, 'error');
@@ -37724,11 +37837,11 @@ window.submitMediaProfile = async function(e) {
 
 // Rivendica un profilo media già esistente (scrapato)
 window.submitClaimMediaProfile = async function(profileId, btn) {
-  if (!confirm('Vuoi collegare questo profilo al tuo account?')) return;
+  if (!confirm('Vuoi chiedere la gestione di questo profilo? Lo colleghiamo al tuo account dopo una verifica.')) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Invio…'; }
   try {
     await apiCall(`/media/profile/${profileId}/claim`, { method: 'POST' });
-    showToast('✓ Profilo collegato');
+    showToast('✓ Richiesta inviata: te lo colleghiamo dopo la verifica');
     renderMyProfile();
   } catch(err) {
     if (btn) { btn.disabled = false; btn.textContent = 'Aggancia'; }
