@@ -37,6 +37,8 @@
       const andamento = tr.querySelector('.trend-indicator');
       return { pos: parseInt(testo(tr.querySelector('.rank-num')), 10) || 0, andamento: andamento ? { t: testo(andamento), su: /trend-up/.test(andamento.className), giu: /trend-down/.test(andamento.className) } : null,
         nome: testo(nome), href: nome ? nome.getAttribute('href') : '', segni, squadra: testo(squadra), hrefSquadra: squadra ? squadra.getAttribute('href') : '',
+        immagine: cella.querySelector('.rk-av-wrap img, .rk-tl-wrap img')?.getAttribute('src'),
+        stemmaSquadra: tr.querySelector('.rk-team-cell .rk-tl-wrap img')?.getAttribute('src'),
         punti: parseInt(testo(tr.querySelector('.rank-pts')).replace(/\D/g, ''), 10) || 0, nota_: testo(tr.querySelector('.rk-gap-label, .rk-leader-tag')),
         v: p('p1'), s: p('p2'), t: p('p3'), altri: p('pout'), atleti: squadre ? parseInt(testo(tr.cells[tr.cells.length - 1]), 10) || 0 : 0 };
     });
@@ -44,12 +46,17 @@
   }
 
   const collega = (href, corpo, extra = '') => (href ? `<a href="${e_(href)}" translate="no" ${extra}>${corpo}</a>` : `<span translate="no" ${extra}>${corpo}</span>`);
+  function ritratto(nome, src, classi, subito = false) {
+    const iniziali = nome.split(' ').slice(0, 2).map(w => w[0] || '').join('');
+    return `<span class="${classi}" aria-hidden="true">${e_(iniziali)}${src ? `<img src="${e_(src)}" alt=""${subito ? '' : ' loading="lazy" decoding="async"'}>` : ''}</span>`;
+  }
   function podio(contenuto) {
     return [...contenuto.querySelectorAll('.el-pc')].slice(0, 3).map((a, i) => {
       const img = a.querySelector('.av img'), nome = testo(a.querySelector('b'));
       const sotto = a.querySelector('small'), punti = a.querySelector('.pt'), unita = testo(punti && punti.querySelector('span'));
-      const iniziali = nome.split(' ').slice(0, 2).map(w => w[0] || '').join('');
-      return `<a class="primo p${i + 1}" href="${e_(a.getAttribute('href') || '#')}"><span class="viso${/\/team\//.test(a.getAttribute('href') || '') ? ' logo' : ''}">${img ? `<img src="${e_(img.getAttribute('src'))}" alt="">` : e_(iniziali)}</span>
+      const href = a.getAttribute('href');
+      const logo = a.querySelector('.av[data-tid]') || /\/team\//.test(href || '');
+      return `<a class="primo p${i + 1}" href="${e_(href || '#')}">${ritratto(nome, img?.getAttribute('src'), 'viso ritratto' + (logo ? ' logo' : ''), true)}
         <span class="chi_"><b translate="no">${e_(bello(nome))}</b><small>${e_(testo(sotto))}</small></span><span class="tanti">${e_(testo(punti).replace(unita, '').trim())}<small>${e_(unita || 'punti')} · ${i + 1}°</small></span></a>`;
     }).join('');
   }
@@ -62,7 +69,7 @@
       // un numero per colonna; sul telefono l'intestazione sta sopra ogni numero
       const dati = (D.archivio ? [] : [...(D.squadre ? [['Atleti', r.atleti, 'atl']] : []), ['1°', r.v, 'c1'], ['2°', r.s, 'c2'], ['3°', r.t, 'c3'], ['4°–10°', r.altri, 'c4']])
         .map(([et, n, c]) => `<td class="n ${c}${n ? '' : ' zero'}" data-et="${et}">${n}</td>`).join('');
-      return `<tr data-vai="${e_(r.href)}"><td class="pos"><span class="p p${r.pos}">${r.pos}°</span></td><td class="nome"><div class="n-riga"><span class="mossa">${andamento}</span><div class="n-chi">${collega(r.href, `<b>${e_(bello(r.nome))}</b>`)}<span class="segni">${r.segni}</span>${r.squadra ? `<span class="sq">${collega(r.hrefSquadra, e_(r.squadra))}</span>` : ''}</div></div></td>${dati}<td class="dx punti_"><b>${num(r.punti)}</b>${r.nota_ ? `<small>${e_(r.nota_)}</small>` : ''}</td></tr>`;
+      return `<tr data-vai="${e_(r.href)}"><td class="pos"><span class="p p${r.pos}">${r.pos}°</span></td><td class="nome"><div class="n-riga"><span class="mossa">${andamento}</span>${ritratto(r.nome, r.immagine, `ritratto riga-ritratto${D.squadre ? ' logo' : ''}`)}<div class="n-chi">${collega(r.href, `<b>${e_(bello(r.nome))}</b>`)}<span class="segni">${r.segni}</span>${r.squadra ? `<span class="sq">${collega(r.hrefSquadra, (r.stemmaSquadra ? `<img class="stemma-squadra" src="${e_(r.stemmaSquadra)}" alt="" loading="lazy" decoding="async">` : '') + e_(r.squadra))}</span>` : ''}</div></div></td>${dati}<td class="dx punti_"><b>${num(r.punti)}</b>${r.nota_ ? `<small>${e_(r.nota_)}</small>` : ''}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
   function inNumeri(D) {
@@ -186,6 +193,9 @@
       radice.n_lotta = true;
       const leggiGiorno = ev => { const r = ev.target.closest?.('[data-giorno]'); if (r) { const p = radice.querySelector('.lotta-giorno'); if (p) p.textContent = r.getAttribute('data-giorno'); } };
       radice.addEventListener('mouseover', leggiGiorno);
+      radice.addEventListener('error', ev => {
+        if (ev.target.matches?.('.ritratto img, img.stemma-squadra')) ev.target.remove();
+      }, true);
       radice.addEventListener('click', ev => {
         leggiGiorno(ev);
         const b = ev.target.closest?.('[data-andamento]'); if (!b) return;
