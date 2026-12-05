@@ -439,6 +439,46 @@ app.use(cors({ origin: '*' }));
 app.options('*', cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// ── Dati pubblici in memoria ──
+// (05/12/2026) I dati che il sito chiede all'apertura erano riletti dal database a ogni visita: quando il database
+// rallentava (anche 10-40 s) le pagine restavano sul caricamento. Ora la risposta resta in memoria: e fresca per
+// 60 s; dopo si manda subito quella in memoria e intanto la si rifa in sottofondo. Qualunque modifica fatta dal sito
+// (richieste diverse da GET su /api) svuota la memoria, cosi le correzioni dell'admin si vedono subito.
+// Solo dati uguali per tutti (non dipendono da chi guarda).
+const _MEM_PUB = new Set(['/api/videos', '/api/race-photos', '/api/data/manual-results', '/api/data/manual-results-cx',
+  '/api/data/atleta-team-overrides', '/api/data/team-aliases', '/api/data/manual-athletes', '/api/data/pcs-extra-roster',
+  '/api/regional-champions', '/api/gara-overrides/corrections']);
+const _memPub = new Map();   // indirizzo completo -> { ts, body, ct, inCorso }
+function _memPubRifai(k) {
+  const c = _memPub.get(k);
+  if (!c || c.inCorso) return;
+  c.inCorso = true;
+  fetch(`http://127.0.0.1:${PORT}${k}`, { headers: { 'x-ics-rifai': '1' }, signal: AbortSignal.timeout(120000) })
+    .then(async r => { if (r.ok) _memPub.set(k, { ts: Date.now(), body: await r.text(), ct: r.headers.get('content-type') || 'application/json' }); })
+    .catch(() => {})
+    .finally(() => { const x = _memPub.get(k); if (x) x.inCorso = false; });
+}
+app.use((req, res, next) => {
+  if (req.method !== 'GET') {
+    if (req.path.startsWith('/api/')) res.on('finish', () => { if (res.statusCode < 400) _memPub.clear(); });
+    return next();
+  }
+  if (!_MEM_PUB.has(req.path)) return next();
+  const k = req.originalUrl;
+  const c = _memPub.get(k);
+  if (c && !req.get('x-ics-rifai')) {
+    if (Date.now() - c.ts > 60e3) _memPubRifai(k);
+    return res.status(200).type(c.ct).send(c.body);
+  }
+  const manda = res.send.bind(res);
+  res.send = body => {
+    if (res.statusCode === 200 && !req.get('x-ics-rifai') && (typeof body === 'string' || Buffer.isBuffer(body))) {
+      _memPub.set(k, { ts: Date.now(), body: String(body), ct: res.get('Content-Type') || 'application/json' });
+    }
+    return manda(body);
+  };
+  next();
+});
 app.use('/photos', express.static(UPLOADS_DIR));
 // Le foto caricate stanno nello storage Supabase: si servono anche dal nostro dominio (/photos/<file>), cosi Google Immagini le associa al sito
 // Stessa foto sotto l'indirizzo della gara (/gara/<id>/foto/<file>): Cloudflare instrada su Render i percorsi /gara/*, non /photos/*
@@ -920,7 +960,7 @@ const DEFAULT_OG_IMG = `${SITE_URL}/assets/og-default.png`;
 // _ogCropPosition, ecc.): Facebook cache i byte dell'immagine per URL separatamente
 // dai meta tag, e "Scrape Again" sul debugger a volte aggiorna solo i secondi —
 // un parametro di versione nell'URL costringe Facebook a trattarla come nuova.
-const OG_IMG_VERSION = 14;
+const OG_IMG_VERSION = 15;
 // Impronta dei risultati mostrati nell'immagine di anteprima di una gara:
 // l'URL dell'immagine dipendeva solo da OG_IMG_VERSION, quindi per Facebook
 // restava lo STESSO anche quando i risultati cambiavano (gara senza
@@ -9544,6 +9584,7 @@ async function writeXpixQueue(arr) {
   fs.writeFileSync(XPIX_QUEUE_PATH, JSON.stringify(arr, null, 2));
 }
 
+const _fotoPub = { xpix: { ts: 0, body: null, p: null }, ic: { ts: 0, body: null, p: null } };   // risposte pubbliche di /api/xpix-photos e /api/ic-photos, vedi sotto
 async function readXpixPhotos() {
   if (supabase) {
     const { data, error } = await supabase.from('kv_store').select('value').eq('key', 'xpix_photos').maybeSingle();
@@ -9552,6 +9593,7 @@ async function readXpixPhotos() {
   try { return JSON.parse(fs.readFileSync(XPIX_PHOTOS_PATH, 'utf8')); } catch { return {}; }
 }
 async function writeXpixPhotos(obj) {
+  _fotoPub.xpix.ts = 0; _fotoPub.xpix.body = null;
   if (supabase) {
     const { error } = await supabase.from('kv_store')
       .upsert({ key: 'xpix_photos', value: obj, updated_at: new Date().toISOString() });
@@ -9921,6 +9963,7 @@ async function readICPhotos() {
   try { return JSON.parse(fs.readFileSync(IC_PHOTOS_PATH, 'utf8')); } catch { return {}; }
 }
 async function writeICPhotos(obj) {
+  _fotoPub.ic.ts = 0; _fotoPub.ic.body = null;
   if (supabase) {
     const { error } = await supabase.from('kv_store')
       .upsert({ key: 'ic_photos', value: obj, updated_at: new Date().toISOString() });
@@ -10737,12 +10780,7 @@ app.delete('/api/admin/ic/queue/:id', requireAdmin, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.get('/api/ic-photos', async (req, res) => {
-  try {
-    const photos = await readICPhotos();
-    res.json({ photos: Object.values(photos) });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
+app.get('/api/ic-photos', (req, res) => _fotoPubManda(res, _fotoPub.ic, readICPhotos));
 
 // Proxy immagini ciclismo.info: il sito è solo HTTP, il browser HTTPS le blocca
 // come mixed content. Scarica lato server e ri-serve via HTTPS.
@@ -10828,12 +10866,36 @@ app.get('/api/xpix-image', async (req, res) => {
 });
 
 // GET foto xpix approvate (endpoint pubblico usato dal frontend)
-app.get('/api/xpix-photos', async (req, res) => {
+// Elenchi pubblici foto xpix e ciclismo.info in memoria (05/12/2026): letti dal database a ogni visita arrivavano in
+// 13-40 s o fallivano con 502, e le pagine Risultati e Gara restavano sul caricamento. Si tiene la risposta pronta per
+// 10 minuti (si svuota quando l'elenco viene modificato); scaduta, si manda quella vecchia e intanto si rilegge.
+function _fotoPubRileggi(c, leggi) {
+  if (!c.p) {
+    c.p = leggi()
+      .then(photos => { c.body = JSON.stringify({ photos: Object.values(photos || {}) }); c.ts = Date.now(); })
+      .finally(() => { c.p = null; });
+  }
+  return c.p;
+}
+async function _fotoPubManda(res, c, leggi) {
   try {
-    const photos = await readXpixPhotos();
-    res.json({ photos: Object.values(photos) });
+    if (!c.body) await _fotoPubRileggi(c, leggi);
+    else if (Date.now() - c.ts > 10 * 60e3) _fotoPubRileggi(c, leggi).catch(() => {});
+    res.set('Cache-Control', 'public, max-age=300');   // il browser la riusa per 5 minuti senza richiederla
+    res.type('application/json').send(c.body);
   } catch (e) { res.status(500).json({ error: e.message }); }
-});
+}
+app.get('/api/xpix-photos', (req, res) => _fotoPubManda(res, _fotoPub.xpix, readXpixPhotos));
+// pronte gia all'avvio e rilette ogni 10 minuti in sottofondo: nessuna visita aspetta piu il database (se una lettura
+// fallisce resta buona l'ultima copia)
+if (process.env.RENDER) {
+  const _fotoPubAggiorna = () => {
+    _fotoPubRileggi(_fotoPub.xpix, readXpixPhotos).catch(e => console.warn('[foto] xpix:', e.message));
+    _fotoPubRileggi(_fotoPub.ic, readICPhotos).catch(e => console.warn('[foto] ic:', e.message));
+  };
+  setTimeout(_fotoPubAggiorna, 15 * 1000);
+  setInterval(_fotoPubAggiorna, 10 * 60 * 1000);
+}
 
 // PATCH xpix-photos: aggiorna gara_id di una voce (per correggere mismatch)
 app.patch('/api/admin/xpix/photos/relink', requireAdmin, async (req, res) => {
@@ -13748,7 +13810,7 @@ async function _fetchWithRetry(url, { tries = 4, timeout = 12000 } = {}) {
   }
   return { buf: null, ct: null, status: last };
 }
-async function _fetchRawImageBuffer(filename) {
+async function _fetchRawImageBuffer(filename, limits = { tries: 4, timeout: 8000 }) {
   if (!filename) return null;
   try {
     const local = path.join(UPLOADS_DIR, filename);
@@ -13761,7 +13823,7 @@ async function _fetchRawImageBuffer(filename) {
     // User-Agent generico di Node/undici usato di default da fetch() — le
     // foto xpix nella card di condivisione fallivano silenziosamente e
     // ricadevano sul logo statico, senza errore visibile nei log.
-    const got = await _fetchWithRetry(url, { tries: 4, timeout: 8000 });
+    const got = await _fetchWithRetry(url, limits);
     if (!got.buf) { console.error(`[og-image] fetch fallito (${got.status}) per ${url}`); return null; }
     return got.buf;
   } catch (e) { console.error(`[og-image] fetch eccezione per ${filename}:`, e.message); return null; }
@@ -13810,6 +13872,21 @@ function _photoCoverRectServer(meta, W, H, adjust) {
 // oggetto {scale:1,offsetX:0,offsetY:0} passato ma non voluto dall'utente.
 function _hasImgAdjust(adjust) {
   return !!adjust && (adjust.scale > 1.001 || Math.abs(adjust.offsetX || 0) > 0.5 || Math.abs(adjust.offsetY || 0) > 0.5);
+}
+
+const { calcola: _calcolaRitaglioGara } = require('../foto-inquadratura');
+const { trovaSoggetto: _trovaSoggettoGara, dimensioniFoto: _dimensioniFotoGara } = require('./foto-soggetto');
+
+async function _ritaglioAutomaticoGara(raw, meta, w, h, adjust, verticalCenter) {
+  const focus = await _trovaSoggettoGara(raw);
+  const size = _dimensioniFotoGara(meta);
+  const rect = _calcolaRitaglioGara(size.width, size.height, w, h, focus, adjust || {}, verticalCenter);
+  if (!rect) return null;
+  const left = Math.round(rect.sx), top = Math.round(rect.sy);
+  return {
+    left, top, width: Math.min(size.width - left, Math.max(1, Math.round(rect.sw))),
+    height: Math.min(size.height - top, Math.max(1, Math.round(rect.sh))),
+  };
 }
 
 async function _photoToOgPng(filename, adjust) {
@@ -14025,9 +14102,12 @@ async function _garaFacebookPhoto(source, adjust, profile = false) {
     const sharp = require('sharp');
     const [w, h] = profile ? [278, 326] : [464, 630];
     const meta = await sharp(raw).metadata();
-    const photo = !profile && _hasImgAdjust(adjust)
-      ? sharp(raw).extract(_photoCoverRectServer(meta, w, h, adjust)).resize(w, h, { fit: 'fill' })
-      : sharp(raw).resize(w, h, { fit: 'cover', position: profile ? 'top' : _ogCropPosition(meta) });
+    const crop = profile ? null : await _ritaglioAutomaticoGara(raw, meta, w, h, adjust, 0.45);
+    const photo = crop
+      ? sharp(raw).rotate().extract(crop).resize(w, h, { fit: 'fill' })
+      : !profile && _hasImgAdjust(adjust)
+        ? sharp(raw).extract(_photoCoverRectServer(meta, w, h, adjust)).resize(w, h, { fit: 'fill' })
+        : sharp(raw).resize(w, h, { fit: 'cover', position: profile ? 'top' : _ogCropPosition(meta) });
     return 'data:image/jpeg;base64,' + (await photo.jpeg({ quality: 90 }).toBuffer()).toString('base64');
   } catch (e) {
     console.warn('[og-image] ritaglio Facebook fallito:', e.message);
@@ -14321,7 +14401,7 @@ function _parseImgAdjust(q) {
 // Stessa identita' della card di condivisione (foto della gara + podio), impaginata in verticale:
 // foto in alto (con zoom/posizione regolabili come nella modale di condivisione), pannello podio sotto.
 const IG_FORMATS = { feed: { W: 1080, H: 1350, photoH: 750 }, story: { W: 1080, H: 1920, photoH: 1100 } };
-async function _findGaraPhotoSource(garaId, cal) {
+async function _findGaraPhotoSource(garaId, cal, allowVideo = true) {
   const uploadedIds = [garaId, ...(cal?.id && cal.id !== garaId ? [cal.id] : [])];
   for (const uid of uploadedIds) {
     const up = await queries.getApprovedRacePhotos(uid).catch(() => []);
@@ -14335,14 +14415,31 @@ async function _findGaraPhotoSource(garaId, cal) {
       if (e && (e.url || e.filename)) return { source: e.url || e.filename, credit: srcCredit };
     }
   }
+  if (!allowVideo) return null;
   const allVideos = await readVideos().catch(() => ({}));
   for (const alias of aliases) {
     const vids = allVideos[alias];
     const vid = vids && vids.length ? _extractYouTubeId(vids[0].url) : null;
-    if (vid) return { source: `https://img.youtube.com/vi/${vid}/hqdefault.jpg`, credit: null };
+    if (vid) return { source: `https://img.youtube.com/vi/${vid}/hqdefault.jpg`, credit: null, video: true };
   }
   return null;
 }
+const _garaFocusLimiter = rateLimit({ windowMs: 60 * 1000, max: 30 });
+app.get('/api/gara-photo-focus/:id', _garaFocusLimiter, async (req, res) => {
+  const id = req.params.id;
+  if (!/^[\p{L}\p{N}_.-]{1,250}$/u.test(id)) return res.status(400).end();
+  try {
+    const calendar = (await readDataJsonFromGH('calendar.json')) || [];
+    const cal = _findCalEntryForNativeGaraId(calendar, id);
+    const photo = await _findGaraPhotoSource(id, cal, false);
+    const focus = photo ? await _trovaSoggettoGara(await _fetchRawImageBuffer(photo.source, { tries: 1, timeout: 2000 })) : null;
+    if (!focus) return res.status(204).end();
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.json({ source: photo.source, focus });
+  } catch {
+    res.status(204).end();
+  }
+});
 async function _generateGaraIgBuffer(garaId, fmt, adjust) {
   const sharp = require('sharp');
   const { W, H, photoH } = IG_FORMATS[fmt];
@@ -14367,9 +14464,12 @@ async function _generateGaraIgBuffer(garaId, fmt, adjust) {
   const raw = found ? await _fetchRawImageBuffer(found.source) : null;
   if (raw) {
     const meta = await sharp(raw).metadata();
-    const pipe = _hasImgAdjust(adjust)
-      ? sharp(raw).extract(_photoCoverRectServer(meta, W, photoH, adjust)).resize(W, photoH, { fit: 'fill' })
-      : sharp(raw).resize(W, photoH, { fit: 'cover', position: _ogCropPosition(meta) });
+    const crop = found.video ? null : await _ritaglioAutomaticoGara(raw, meta, W, photoH, adjust, 0.46);
+    const pipe = crop
+      ? sharp(raw).rotate().extract(crop).resize(W, photoH, { fit: 'fill' })
+      : _hasImgAdjust(adjust)
+        ? sharp(raw).extract(_photoCoverRectServer(meta, W, photoH, adjust)).resize(W, photoH, { fit: 'fill' })
+        : sharp(raw).resize(W, photoH, { fit: 'cover', position: _ogCropPosition(meta) });
     layers.unshift({ input: await pipe.jpeg({ quality: 95, mozjpeg: true }).toBuffer(), left: 0, top: 0 });
   }
   return await sharp({ create: { width: W, height: H, channels: 3, background: '#181c24' } }).composite(layers).jpeg({ quality: 93, mozjpeg: true }).toBuffer();

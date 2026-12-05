@@ -8701,7 +8701,7 @@ function _hdLoadRawPhotos() {
   if (!_hdRawPhotosPromise) {
     _hdRawPhotosPromise = Promise.all([
       fetch(`${API_BASE}/race-photos`).then(r => r.json()).catch(() => ({photos:[]})),
-      fetch(`${API_BASE}/xpix-photos`).then(r => r.json()).catch(() => ({photos:[]})),
+      _risFoto('/xpix-photos', true),
     ]).then(([d1, d2]) => {
       const rawP = [];
       (d1.photos||[]).forEach(p => { if (p.filename) rawP.push({ url:`${PHOTOS_BASE}/photos/${p.filename}`, gara_id:p.gara_id||'' }); });
@@ -9788,7 +9788,7 @@ async function renderHubBars() {
   try {
     const [d1,d2] = await Promise.all([
       fetch(`${API_BASE}/race-photos`).then(r=>r.json()).catch(()=>({photos:[]})),
-      fetch(`${API_BASE}/xpix-photos`).then(r=>r.json()).catch(()=>({photos:[]})),
+      _risFoto('/xpix-photos', true),
     ]);
     const rawP=[];
     (d1.photos||[]).forEach(p=>{ if(p.filename) rawP.push({url:`${PHOTOS_BASE}/photos/${p.filename}`,gara_id:p.gara_id||''}); });
@@ -10999,7 +10999,7 @@ async function _renderNavBars() {
   try {
     const [d1, d2] = await Promise.all([
       fetch(`${API_BASE}/race-photos`).then(r => r.json()).catch(() => ({ photos: [] })),
-      fetch(`${API_BASE}/xpix-photos`).then(r => r.json()).catch(() => ({ photos: [] })),
+      _risFoto('/xpix-photos', true),
     ]);
     const rawPhotos = [];
     (d1.photos || []).forEach(p => {
@@ -31465,13 +31465,35 @@ async function renderRisultatiStorico(anno) {
 let _risPhotosMap = null;
 let _risPhotosByAtleta = null; // atleta_id → [photoObj,...] (foto taggate)
 let _risExtPhotosMap = null;   // SOLO album esterni (xpix/IC), non sovrascritti dalle foto caricate
+// Elenchi foto con un tempo massimo (05/12/2026): /xpix-photos (1,7 MB) arrivava anche dopo 40 s o falliva, e la pagina
+// Risultati restava ferma su "La pagina sta impiegando piu del previsto". Dopo 6 s si disegna senza quell'elenco;
+// quando arriva le foto si aggiungono da sole. Gli album esterni (xpix, ciclismo.info) si scaricano una volta sola.
+const _risFontiLente = {};
+function _risFoto(path, condivisa) {
+  let p = condivisa && _risFontiLente[path];
+  if (!p) {
+    p = fetch(`${API_BASE}${path}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (condivisa) { _risFontiLente[path] = p; p.then(d => { if (!d) delete _risFontiLente[path]; }); }
+  }
+  return Promise.race([p, new Promise(ok => setTimeout(() => ok(undefined), 6000))]).then(d => {
+    if (d === undefined) {
+      p.then(tardi => {
+        if (!tardi) return;
+        _risPhotosMap = null;
+        if (_resolveVirtualHash().includes('/risultati')) renderRisultati();
+      });
+      return { photos: [] };
+    }
+    return d || { photos: [] };
+  });
+}
 async function loadRisPhotos() {
   if (_risPhotosMap) return _risPhotosMap;
   try {
     const [d1, d2, d3] = await Promise.all([
-      fetch(`${API_BASE}/race-photos`).then(r => r.json()).catch(() => ({ photos: [] })),
-      fetch(`${API_BASE}/xpix-photos`).then(r => r.json()).catch(() => ({ photos: [] })),
-      fetch(`${API_BASE}/ic-photos`).then(r => r.json()).catch(() => ({ photos: [] })),
+      _risFoto('/race-photos', false),
+      _risFoto('/xpix-photos', true),
+      _risFoto('/ic-photos', true),
     ]);
     // Indice foto → atleta taggato (solo race-photos caricate hanno tag)
     _risPhotosByAtleta = {};

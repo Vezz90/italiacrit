@@ -42,6 +42,7 @@
   // dal server, una volta sola per tutte le stagioni e in parallelo ai file: nomi alternativi delle squadre (decisi dall'admin)
   // e ordini d'arrivo inseriti a mano. Se il server tarda (Render appena ripartito) si prosegue senza, al massimo dopo 2,5 s
   let _extra = null;
+  let _manualiArrivati = null;   // ordini d'arrivo a mano ricevuti dal server (anche in ritardo)
   // Collegamenti strada-ciclocross (nomi alternativi delle squadre): non si aspetta il server oltre 2,5 s, ma non si perdono.
   // Si parte dall'ultimo elenco ricevuto (memoria del browser); quando arriva quello vero lo si salva e, se e diverso,
   // si rifanno i dati del ciclocross. Prima un server lento lasciava l'elenco vuoto fino alla chiusura della pagina.
@@ -61,7 +62,22 @@
         if (window.CX && window.CX.rebuild) { window.CX.rebuild(); if (mode === 'ciclocross' && !document.querySelector('input:focus, select:focus, textarea:focus')) route(); }
       });
     }).catch(() => {});
-    return (_extra = Promise.all([usati, entro(getJson(`${api}/data/manual-results-cx`), [])]));
+    // ordini d'arrivo inseriti a mano (05/12/2026): se arrivano dopo i 2,5 s non si perdono piu (prima la gara restava
+    // "senza risultati" fino alla chiusura della pagina, es. 4° Memorial Fausto Chieppe): si uniscono alle stagioni
+    // gia caricate e si ridisegna; le stagioni caricate dopo li prendono da _manualiArrivati
+    const manVeri = getJson(`${api}/data/manual-results-cx`);
+    const manUsati = entro(manVeri, []);
+    manVeri.then(m => {
+      if (!Array.isArray(m)) return;
+      _manualiArrivati = m;
+      manUsati.then(u => {
+        if (u === m) return;
+        for (const k of Object.keys(cxStore)) unisciManuali(cxStore[k], m);
+        _storia = null;
+        if (window.CX && window.CX.rebuild) { window.CX.rebuild(); if (mode === 'ciclocross' && !document.querySelector('input:focus, select:focus, textarea:focus')) route(); }
+      });
+    }).catch(() => {});
+    return (_extra = Promise.all([usati, manUsati]));
   }
   async function loadSeason(key) {
     if (cxStore[key]) return cxStore[key];
@@ -72,7 +88,8 @@
   async function caricaStagione(key) {
     const [cal, res, [aliases, manuali]] = await Promise.all([getJson(`/data/ciclocross/${key}/calendar.json`), getJson(`/data/ciclocross/${key}/results.json`), extra(), getGaraCorrections()]);
     const dati = { key, cal, res, aliases };
-    if (Array.isArray(manuali)) unisciManuali(dati, manuali);
+    const man = _manualiArrivati || manuali;
+    if (Array.isArray(man)) unisciManuali(dati, man);
     return (cxStore[key] = dati);
   }
 
