@@ -41,23 +41,28 @@ function decode(data, scale, width, height, region) {
     }
   }
   const rank = box => box.score ** 2 * box.area ** 0.30 * (box.clipped ? 0.40 : 1);
-  people.sort((a, b) => rank(b) - rank(a));
-  const subject = people[0];
-  if (!subject) return null;
-
-  // Aggancia la bici sotto la persona in primo piano e conserva la ruota
-  // nell'inquadratura. Le bici di altri corridori non allargano il riquadro.
-  const riderWidth = subject.r - subject.l;
-  const bike = bikes.filter(box =>
-    box.cy >= subject.cy && box.t < subject.b &&
-    Math.abs(box.cx - subject.cx) < riderWidth * 0.75 &&
-    box.area < subject.area * 2.7
-  ).sort((a, b) => rank(b) - rank(a))[0];
+  bikes.sort((a, b) => rank(b) - rank(a));
+  const riders = people.map(person => {
+    const personWidth = person.r - person.l;
+    const personHeight = person.b - person.t;
+    // Cerca l'abbinamento per ogni persona. Uno spettatore può essere più
+    // grande e nitido del corridore, specialmente dietro una transenna.
+    const bike = bikes.find(box =>
+      box.cy > person.cy + personHeight * 0.12 && box.t < person.b &&
+      box.b > person.cy && Math.abs(box.cx - person.cx) < personWidth * 0.75 &&
+      box.area < person.area * 2.7 && box.area > person.area * 0.20
+    );
+    return { person, bike, strength: rank(person) * (bike ? 2.6 : 1) };
+  });
+  riders.sort((a, b) => b.strength - a.strength);
+  const candidate = riders[0];
+  if (!candidate) return null;
+  const { person: subject, bike, strength } = candidate;
   const l = Math.min(subject.l, bike?.l ?? subject.l);
   const r = Math.max(subject.r, bike?.r ?? subject.r);
   const b = Math.min(height, bike ? Math.max(subject.b, bike.b) : subject.b + (subject.b - subject.t) * 0.14);
   return {
-    score: subject.score, strength: rank(subject) * (bike ? 1.65 : 1),
+    score: subject.score, strength, hasBike: Boolean(bike),
     focus: { x: l / width, y: subject.t / height, w: (r - l) / width, h: (b - subject.t) / height },
   };
 }
@@ -96,7 +101,7 @@ async function infer(raw) {
   const model = await session;
   const scan = region => detectRegion(ort, model, image, width, height, region);
   const initial = await scan({ left: 0, top: 0, width, height });
-  if (initial?.score >= 0.57 && initial.focus.x > 0.02 && initial.focus.x + initial.focus.w < 0.98) return initial.focus;
+  if (initial?.hasBike && initial.score >= 0.57 && initial.focus.x > 0.02 && initial.focus.x + initial.focus.w < 0.98) return initial.focus;
 
   // Un arrivo ripreso da lontano può lasciare il corridore minuscolo nella
   // foto, tra spettatori vicini. Due ritagli sovrapposti aiutano a leggere

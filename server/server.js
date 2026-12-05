@@ -961,6 +961,8 @@ const DEFAULT_OG_IMG = `${SITE_URL}/assets/og-default.png`;
 // dai meta tag, e "Scrape Again" sul debugger a volte aggiorna solo i secondi —
 // un parametro di versione nell'URL costringe Facebook a trattarla come nuova.
 const OG_IMG_VERSION = 15;
+const GARA_OG_IMG_VERSION = 17;
+const _garaOgImageUrl = id => `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(id)}?v=${GARA_OG_IMG_VERSION}`;
 // Impronta dei risultati mostrati nell'immagine di anteprima di una gara:
 // l'URL dell'immagine dipendeva solo da OG_IMG_VERSION, quindi per Facebook
 // restava lo STESSO anche quando i risultati cambiavano (gara senza
@@ -1474,7 +1476,7 @@ async function _metaCxGara(id) {
   const lista = suoi.filter(r => r.gara_id === suoi[0].gara_id).sort((a, b) => a.posizione - b.posizione).slice(0, 10);
   return {
     title: `${nome}${cat ? ' - ' + cat : ''} | Ciclocross | ICS`, desc, canonical: `${SITE_URL}/gara/${encodeURIComponent(id)}`,
-    ogImage: `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}`,
+    ogImage: _garaOgImageUrl(id),
     noscript: `<h1>${_ogHtmlEsc(nome)}</h1><p>${_ogHtmlEsc(desc)}</p><ol>${lista.map(r => `<li>${r.posizione}° ${_ogHtmlEsc(`${r.cognome} ${r.nome}`)}${r.team ? ' — ' + _ogHtmlEsc(r.team) : ''}</li>`).join('')}</ol>`,
   };
 }
@@ -1728,7 +1730,7 @@ app.get('/og/gara/:id', async (req, res) => {
   const adjustQS = ['s', 'ox', 'oy']
     .filter(k => req.query[k] != null)
     .map(k => `&${k}=${encodeURIComponent(req.query[k])}`).join('');
-  const img     = `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}&r=${_ogResultsTag(results, await _ogPhotoSig(id))}${adjustQS}`;
+  const img     = `${_garaOgImageUrl(id)}&r=${_ogResultsTag(results, await _ogPhotoSig(id))}${adjustQS}`;
   const redirect = `${SITE_URL}/gara/${encodeURIComponent(id)}`;
   // Canonical sulla pagina pulita reale (indicizzabile da quando esiste il
   // router URL puliti, vedi commento in ogHtml) invece che su questa stessa
@@ -10102,7 +10104,7 @@ async function _socialMediaFor(garaId) {
     const { cal } = await _fetchCalAndResultsFor(garaId, {});
     credit = await _photoCreditFor(garaId, cal);
   } catch (e) { console.warn('[social] credit foto non disponibile:', e.message); }
-  return { photo_url: `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(garaId)}`, credit };
+  return { photo_url: _garaOgImageUrl(garaId), credit };
 }
 const _withCredit = (text, credit) => {
   const s = String(text || '').trim();
@@ -15044,7 +15046,7 @@ async function _cxRacePageMeta(id, race) {
   const title = `${race.nome}${label ? ' - ' + label : ''} | Ciclocross | ICS`;
   const desc = [label, 'Ciclocross', race.data, race.luogo].filter(Boolean).join(' · ');
   const fallback = {
-    title, desc, canonical: `${SITE_URL}/gara/${encodeURIComponent(id)}`, ogImage: DEFAULT_OG_IMG,
+    title, desc, canonical: `${SITE_URL}/gara/${encodeURIComponent(id)}`, ogImage: _garaOgImageUrl(id),
     visibleSummary: _visibleSummary(race.nome, desc, ''),
   };
   const season = cxLib.seasonOfRace(id);
@@ -15124,7 +15126,7 @@ async function _getHeadMetaFor(type, id) {
     const media = await _mediaForIds([id, cal && cal.id]).catch(() => ({ videos: [], photos: [], ext: [] }));
     return {
       title: `${title} | ICS`, desc, canonical,
-      ogImage: `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}&r=${_ogResultsTag(results, await _ogPhotoSig(id))}`,
+      ogImage: `${_garaOgImageUrl(id)}&r=${_ogResultsTag(results, await _ogPhotoSig(id))}`,
       noscript: (media.photos.length || media.videos.length || (media.ext || []).length) ? `<h1>${_ogHtmlEsc(title)}</h1>${_mediaNoscript(media, title, canonical)}` : undefined,
       jsonld: _mediaLd(media, title, canonical),
     };
