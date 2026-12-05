@@ -21810,14 +21810,14 @@ async function renderGaraStorica(ciclismoGaraId) {
   // Payload di condivisione — niente punti/tempo (dati che non abbiamo per
   // le gare storiche), stessa forma usata da renderGara (_mkShare).
   window._shareGaraData = {
-    _id: garaKey, name: nomeGara, date: fmtDate(first.data),
+    _id: garaKey, name: nomeGara, date: fmtDate(first.data), disciplina: globalData?.meta?.disciplina || 'strada',
     cat: cats.length === 1 ? String(cats[0]).replace(/_/g, ' ') : '',
     mult: 1, tipo: '', region: first.regione || '', luogo: first.luogo || '',
     photo_url: heroPhotoObj ? heroPhotoObj.src : '',
     photo_credit: heroPhotoObj ? (heroPhotoObj.credit || '') : '',
     results: rows.slice().sort((a, b) => (a.posizione || 999) - (b.posizione || 999)).slice(0, 10).map(r => ({
       cognome: (r.nome_completo || '').split(' ')[0] || '', nome: (r.nome_completo || '').split(' ').slice(1).join(' '),
-      team: r.team, atleta_id: r.atleta_id, punti_effettivi: 0, tempo: '',
+      team: r.team, atleta_id: r.atleta_id, posizione: r.posizione, punti_effettivi: 0, tempo: '',
     })),
   };
   window._shareGaraData2 = null;
@@ -27331,13 +27331,13 @@ async function renderGara(gara_id) {
     const km = resArr[0]?.km || '';
     const media = resArr[0]?.media || '';
     return {
-      _id: gid, name, date:fmtDate(data), cat:catLabelStr, mult, tipo,
+      _id: gid, name, date:fmtDate(data), cat:catLabelStr, mult, tipo, disciplina: globalData?.meta?.disciplina || 'strada',
       region:normalizeRegion(calEntry?.regione||resArr[0]?.regione||''),
       luogo:calEntry?.luogo||'', km, media, photo_url:_shareHeroPhotoUrl,
       photo_credit:_shareHeroCredit, photo_source:_shareHeroSource,
-      winnerTime: _calcWinnerTime(km, media),
+      winnerTime: resArr[0]?.posizione === 1 && resArr[0].tempo || _calcWinnerTime(km, media),
       results:resArr.slice(0,10).map(r=>({
-        cognome:r.cognome, nome:r.nome, team:r.team, atleta_id:r.atleta_id,
+        cognome:r.cognome, nome:r.nome, team:r.team, atleta_id:r.atleta_id, posizione:r.posizione,
         punti_effettivi:r.punti_effettivi,
         tempo: r.posizione === 1 ? '' : (r.tempo||''),
       })),
@@ -32136,13 +32136,13 @@ async function renderRisultati() {
           const calEntryRis = (calendar || []).find(c => c.id === catGaraId);
           window._risShareCache = window._risShareCache || {};
           window._risShareCache[catGaraId] = {
-            _id: catGaraId, name: race.nome, date: fmtDate(race.data), cat: cLabel,
+            _id: catGaraId, name: race.nome, date: fmtDate(race.data), cat: cLabel, disciplina: globalData?.meta?.disciplina || 'strada',
             mult, tipo: race.tipo,
             region: normalizeRegion(calEntryRis?.regione || firstRes?.regione || ''),
             luogo: calEntryRis?.luogo || '', km: kmVal, media: mediaVal,
-            winnerTime: _calcWinnerTime(kmVal, mediaVal),
+            winnerTime: firstRes?.posizione === 1 && firstRes.tempo || _calcWinnerTime(kmVal, mediaVal),
             results: sortedCatRes.slice(0, 10).map(r => ({
-              cognome: r.cognome, nome: r.nome, team: r.team, atleta_id: r.atleta_id,
+              cognome: r.cognome, nome: r.nome, team: r.team, atleta_id: r.atleta_id, posizione: r.posizione,
               punti_effettivi: r.punti_effettivi,
               tempo: r.posizione === 1 ? '' : (r.tempo || ''),
             })),
@@ -32267,7 +32267,7 @@ window._shareGaraData = null; window._shareAtletaData = null; window._shareTeamD
 let _shareType, _sharePayload, _sharePlatKey = 'instagram';
 let _shareLogoImg = null;
 // Stile grafica gara: 'winner' (solo vincitore in grande, stile "annuncio")
-// o 'results' (podio+risultati in overlay) — scelta libera per qualunque
+// o 'results' (locandina con ordine d’arrivo) — scelta libera per qualunque
 // formato (Post/Instagram/Story), non un formato a sé. "Vincitore" è quella
 // principale, mostrata per prima di default.
 let _shareGaraStyle = 'winner';
@@ -33163,13 +33163,6 @@ function _bg(ctx, W, H) {
   ctx.fillStyle = '#e8001d'; ctx.fillRect(0, 0, Math.max(3, Math.round(W * 0.005)), H);
 }
 
-// Stesso trattamento della card gara "foto intera" lato server
-// (buildGaraResultOverlaySvg): la foto riempie tutto il riquadro, un
-// degradé scuro la rende leggibile sotto il testo esistente (già bianco/
-// chiaro, pensato per lo sfondo quasi-nero di _bg — funziona identico sopra
-// questo degradé, nessuna riscrittura del resto del disegno). Sostituisce
-// _bg quando una foto è disponibile, per qualunque formato (quadrato,
-// story, ecc.), non solo per Facebook.
 // Rettangolo sorgente per un ritaglio "cover" di img in un riquadro W×H,
 // con zoom/spostamento manuali opzionali (adjust, vedi _shareImgAdjust):
 // scale>1 = zoom in (inquadra meno immagine), offsetX/Y in pixel canvas
@@ -33194,25 +33187,6 @@ function _photoCoverRect(img, W, H, adjust) {
   sx = Math.max(0, Math.min(sx, img.naturalWidth - sw));
   sy = Math.max(0, Math.min(sy, img.naturalHeight - sh));
   return { sx, sy, sw, sh };
-}
-
-// Stesso trattamento della card gara "foto intera" lato server
-// (buildGaraResultOverlaySvg): la foto riempie tutto il riquadro, un
-// degradé scuro la rende leggibile sotto il testo esistente (già bianco/
-// chiaro, pensato per lo sfondo quasi-nero di _bg — funziona identico sopra
-// questo degradé, nessuna riscrittura del resto del disegno). Sostituisce
-// _bg quando una foto è disponibile, per qualunque formato (quadrato,
-// story, ecc.), non solo per Facebook.
-function _bgPhoto(ctx, W, H, img, adjust) {
-  const { sx, sy, sw, sh } = _photoCoverRect(img, W, H, adjust);
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, 'rgba(0,0,0,0.55)');
-  g.addColorStop(0.35, 'rgba(0,0,0,0.55)');
-  g.addColorStop(0.6, 'rgba(0,0,0,0.78)');
-  g.addColorStop(1, 'rgba(0,0,0,0.93)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#e8001d'; ctx.fillRect(0, 0, Math.max(3, Math.round(W * 0.005)), H);
 }
 
 // Variante per la card "Vincitore": il testo occupa solo la parte bassa
@@ -33353,145 +33327,6 @@ function _wrap(ctx, txt, x, y, maxW, lH) {
   return y+lH;
 }
 
-// ── Colonna risultati gara (riusabile: 1 o 2 colonne) ───────
-// Righe a altezza uniforme + font ancorati alla larghezza (no ballooning su Storie/landscape)
-function _drawGaraColumn(ctx, x, colW, topY, bottomY, slice, startIdx, winnerTime, _prevGapRef, avatarMap) {
-  // _prevGapRef = { gap: string } — oggetto condiviso per tracciare il gap precedente tra colonne
-  if (!_prevGapRef) _prevGapRef = { gap: null };
-  const medalBg = ['#f5c400','#c8c8c8','#cd7f32'];
-  const medalFg = ['#1a1200','#1a1a1a','#2a1500'];
-  const right = x + colW;
-  const n = slice.length;
-  if (!n) return;
-  // Altezza riga: mai oltre quella che avrebbero 6 righe piene, altrimenti
-  // con poche gare (comune nelle categorie giovanili, es. 3-4 arrivati) le
-  // righe si allungano a dismisura per riempire tutto lo spazio verticale,
-  // lasciando vuoti enormi tra una riga e l'altra che fanno sembrare la
-  // card vuota/rotta invece che una lista corta ma pulita.
-  const availH = bottomY - topY;
-  const rH = Math.min(Math.round(availH / n), Math.round(availH / 6));
-  // Il blocco (n righe) può essere più corto dello spazio disponibile:
-  // lo centriamo verticalmente invece di ancorarlo sempre in alto.
-  topY += Math.round((availH - rH * n) / 2);
-
-  // Font unico per nome atleta (cognome + nome stessa dimensione)
-  // e font leggermente più piccolo per il team sotto.
-  // Cap sia per altezza riga che per larghezza colonna.
-  const fsName = Math.min(Math.round(rH * 0.28), Math.round(colW * 0.052));
-  const fsTm   = Math.round(fsName * 0.82);
-
-  // Altezza del blocco testo (2 righe): usata per centrare verticalmente
-  const lineGap  = Math.round(fsName * 0.35);  // spazio tra riga nome e riga team
-  const blockH   = fsName + lineGap + fsTm;
-
-  slice.forEach((r, i) => {
-    const gIdx   = startIdx + i;
-    const isTop3 = gIdx < 3;
-    const isFirst = gIdx === 0;
-    const ry = topY + i * rH;
-    const cy = Math.round(ry + rH / 2);
-
-    // ── Sfondo riga ──
-    if (isFirst) {
-      const goldG = ctx.createLinearGradient(x, ry, right, ry + rH);
-      goldG.addColorStop(0, 'rgba(245,196,0,0.13)'); goldG.addColorStop(1, 'rgba(245,196,0,0.04)');
-      ctx.fillStyle = goldG; ctx.fillRect(x, ry, colW, rH);
-      ctx.strokeStyle = 'rgba(245,196,0,0.42)'; ctx.lineWidth = 1.5;
-      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, ry+1, colW, rH-2, 7); ctx.stroke(); }
-      else ctx.strokeRect(x, ry+1, colW, rH-2);
-    } else if (gIdx === 1) {
-      ctx.fillStyle = 'rgba(200,200,200,0.045)'; ctx.fillRect(x, ry, colW, rH);
-    } else if (gIdx === 2) {
-      ctx.fillStyle = 'rgba(205,127,50,0.035)'; ctx.fillRect(x, ry, colW, rH);
-    } else if (i > 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.fillRect(x, ry, colW, 1);
-    }
-
-    // ── Pill posizione ──
-    const pillH = Math.min(Math.round(rH * 0.52), Math.round(colW * 0.075));
-    const pillW = Math.round(pillH * 1.55);
-    const pillX = x + Math.round(colW * 0.008);
-    const pillY = cy - Math.round(pillH / 2);
-    ctx.fillStyle = isTop3 ? medalBg[gIdx] : 'rgba(255,255,255,0.07)';
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(pillX, pillY, pillW, pillH, Math.round(pillH*0.2)); ctx.fill(); }
-    else ctx.fillRect(pillX, pillY, pillW, pillH);
-    const fsPos = Math.round(pillH * 0.56);
-    ctx.font = `700 ${fsPos}px 'Inter Tight',sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = isTop3 ? medalFg[gIdx] : 'rgba(255,255,255,0.38)';
-    ctx.fillText(String(gIdx+1).padStart(2,'0'), pillX + pillW/2, cy+1);
-
-    // ── Avatar (solo se questo atleta ha una foto profilo — mai un
-    // segnaposto vuoto per chi non ce l'ha) ──
-    const avatarImg = avatarMap && avatarMap.get(r.atleta_id);
-    const avatarD   = avatarImg ? Math.min(Math.round(rH * 0.72), Math.round(colW * 0.09)) : 0;
-    const avatarX   = pillX + pillW + Math.round(colW * 0.025);
-    if (avatarImg) {
-      const acx = avatarX + avatarD / 2, acy = cy;
-      ctx.save();
-      ctx.beginPath(); ctx.arc(acx, acy, avatarD / 2, 0, Math.PI * 2); ctx.clip();
-      // Ritaglia ancorando in alto (viso in cima), come l'avatar della card atleta
-      const scale = Math.max(avatarD / avatarImg.naturalWidth, avatarD / avatarImg.naturalHeight);
-      const sw = avatarImg.naturalWidth * scale, sh = avatarImg.naturalHeight * scale;
-      ctx.drawImage(avatarImg, acx - avatarD / 2 + (avatarD - sw) / 2, acy - avatarD / 2, sw, sh);
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(acx, acy, avatarD / 2, 0, Math.PI * 2); ctx.stroke();
-    }
-
-    // ── Blocco testo: nome (riga 1) + team (riga 2) ──
-    const nameX   = avatarImg ? (avatarX + avatarD + Math.round(colW * 0.025)) : (pillX + pillW + Math.round(colW * 0.04));
-    const maxW    = right - nameX - Math.round(colW * 0.02);
-    const nameY   = cy - Math.round(blockH / 2) + fsName;       // baseline riga nome
-    const teamY   = nameY + lineGap + fsTm;                      // baseline riga team
-
-    // Riga 1 — COGNOME Nome, stessa grandezza, cognome in grassetto
-    const fullName = ((r.cognome||'').toUpperCase() + ' ' + (r.nome||'')).trim();
-    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-
-    // Clip se troppo lungo
-    ctx.save();
-    ctx.beginPath(); ctx.rect(nameX, ry+2, maxW, rH-4); ctx.clip();
-
-    ctx.font = `600 ${fsName}px 'Inter Tight',sans-serif`;
-    ctx.fillStyle = isTop3 ? '#f4f4f4' : 'rgba(255,255,255,0.88)';
-    ctx.fillText(fullName, nameX, nameY);
-
-    // Riga 2 — team, tono più chiaro
-    if (r.team) {
-      ctx.font = `400 ${fsTm}px 'Inter Tight',sans-serif`;
-      ctx.fillStyle = isFirst ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.36)';
-      ctx.fillText(r.team, nameX, teamY);
-    }
-
-    ctx.restore();
-
-    // ── Tempo / distacco a destra ──
-    let timeStr;
-    if (startIdx === 0 && i === 0) {
-      timeStr = winnerTime || '';
-    } else {
-      const rawGap = r.tempo || '';
-      if (!rawGap) {
-        timeStr = 'ST';
-      } else if (rawGap === _prevGapRef.gap) {
-        timeStr = 'ST';
-      } else {
-        timeStr = _fmtGap(rawGap);
-      }
-      _prevGapRef.gap = rawGap || _prevGapRef.gap;
-    }
-    if (timeStr) {
-      const fsTi = Math.round(rH * 0.28);
-      ctx.font = `600 ${fsTi}px 'Inter Tight',sans-serif`;
-      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = isFirst ? 'rgba(245,196,0,0.85)' : 'rgba(255,255,255,0.38)';
-      ctx.fillText(timeStr, right - Math.round(colW * 0.012), cy);
-      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    }
-  });
-}
-
 // ── GARA CARD "VINCITORE" — solo il primo classificato, stile annuncio ───
 // Foto quasi a pieno schermo (scurita solo in basso, vedi _bgPhotoBottom),
 // categoria/nome vincitore/nome gara centrati sopra il degradé, logo ICS in
@@ -33592,106 +33427,227 @@ function _drawPhotoCredit(ctx, W, H, d, { x, y, align = 'center', xpixLogo } = {
 }
 
 // ── GARA CARD v6 — UCI-inspired, no points, big names ────────
-function _drawGara(ctx, W, H, d, logo, avatarMap, xpixLogo) {
-  const { name, date, cat, mult, tipo, km, media, results, winnerTime } = d;
-  const pad = Math.round(W * 0.048);
+// ── ORDINE D’ARRIVO — locandina e top 10 ───────────────────
+function _garaCardText(ctx, value, x, y, { size, width, color = '#fff8ee', weight = 700, align = 'left' }) {
+  const text = String(value ?? '');
+  ctx.font = `${weight} ${Math.max(1, Math.round(size))}px 'Inter Tight',sans-serif`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  if (width > 0) ctx.fillText(text, x, y, width);
+}
 
-  // ── Header compatto Velon: flat, logo a sinistra (grande), categoria a destra ──
-  // Niente regione: il dato non è sempre affidabile nei risultati gara (a
-  // differenza della categoria, sempre corretta) — meglio ometterla che
-  // rischiare di mostrarne una sbagliata su un'immagine pubblica.
-  const hH = Math.round(H * 0.095);
-  if (logo) {
-    const lH = Math.round(hH * 0.70);
-    const lW = Math.round(lH * logo.naturalWidth / logo.naturalHeight);
-    ctx.drawImage(logo, pad, Math.round((hH - lH) / 2), lW, lH);
+function _garaTitleLines(ctx, title, size, width) {
+  const words = title.split(/\s+/).filter(Boolean);
+  ctx.font = `900 ${Math.round(size)}px 'Inter Tight',sans-serif`;
+  const lines = [];
+  let line = '';
+  for (const word of words) {
+    const next = line ? line + ' ' + word : word;
+    if (line && lines.length < 2 && ctx.measureText(next).width > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function _drawGaraHero(ctx, w, h, d, logo, racePhoto, portrait, adjust, landscape) {
+  const unit = Math.min(w, h * 1.65) / 1080;
+  const pad = 52 * unit;
+  const artX = w * (landscape ? 0.26 : 0.34);
+  const titleW = w * (landscape ? 0.53 : 0.48) - pad;
+  const art = ctx.createLinearGradient(artX, 0, w, h);
+  art.addColorStop(0, '#0a1422');
+  art.addColorStop(0.65, '#192941');
+  art.addColorStop(1, '#0a1422');
+  ctx.fillStyle = art;
+  ctx.fillRect(artX, 0, w - artX, h);
+
+  if (racePhoto) {
+    const artW = w - artX;
+    const rect = _photoCoverRect(racePhoto, artW, h, {
+      ...adjust, offsetY: adjust.offsetY + h * 0.23,
+    });
+    ctx.drawImage(racePhoto, rect.sx, rect.sy, rect.sw, rect.sh, artX, 0, artW, h);
+    const side = ctx.createLinearGradient(artX, 0, artX + artW * 0.63, 0);
+    side.addColorStop(0, '#0a1422');
+    side.addColorStop(0.62, 'rgba(10,20,34,0.55)');
+    side.addColorStop(1, 'rgba(10,20,34,0)');
+    ctx.fillStyle = side;
+    ctx.fillRect(artX, 0, artW, h);
+    const bottom = ctx.createLinearGradient(0, h * 0.64, 0, h);
+    bottom.addColorStop(0, 'rgba(10,20,34,0)');
+    bottom.addColorStop(1, '#0a1422');
+    ctx.fillStyle = bottom;
+    ctx.fillRect(artX, h * 0.64, artW, h * 0.36);
   } else {
-    const fsLg = Math.round(hH * 0.42);
-    ctx.font = `900 ${fsLg}px 'Inter Tight','Inter Tight',sans-serif`;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText('ICS', pad, Math.round(hH * 0.64));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(w * 0.53, 0, w * 0.47, h);
+    ctx.clip();
+    ctx.strokeStyle = '#283b55';
+    ctx.lineWidth = Math.max(1, 2 * unit);
+    for (let x = w * 0.67; x < w * 1.22; x += 22 * unit) {
+      ctx.beginPath();
+      ctx.moveTo(x, h * 0.05);
+      ctx.lineTo(x - w * 0.19, h * 0.91);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
-  // Categoria in alto a destra (sostituisce l'URL italiacrit)
-  const fsCatH = Math.round(hH * 0.36);
-  ctx.font = `800 ${fsCatH}px 'Inter Tight',sans-serif`;
-  ctx.letterSpacing = '1px';
-  ctx.fillStyle = '#e8001d'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.fillText(cat.toUpperCase(), W - pad, Math.round(hH * 0.52));
-  ctx.letterSpacing = '0px'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  // Linea accento sottile flat sotto l'header
-  ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(0, hH, W, 1);
-  ctx.fillStyle = '#e8001d'; ctx.fillRect(pad, hH, Math.round(W * 0.10), 2);
 
-  let y = hH + Math.round(H * 0.022);
+  ctx.fillStyle = racePhoto ? 'rgba(224,19,92,0.27)' : 'rgba(224,19,92,0.36)';
+  ctx.beginPath();
+  ctx.moveTo(w * 0.95, 0);
+  ctx.lineTo(w, 0);
+  ctx.lineTo(w * 0.84, h);
+  ctx.lineTo(w * 0.78, h);
+  ctx.closePath();
+  ctx.fill();
 
-  // ── Race name — singola riga auto-shrink ──
-  // Parte da un font grande, riduce finché il nome entra in una riga sola.
-  const fsTMax = Math.round(W * 0.052);
-  const fsTMin = Math.round(W * 0.026);
-  let fsT = fsTMax;
-  const nameStr = name.toUpperCase();
-  const nameMaxW = W - pad * 2;
-  ctx.font = `700 ${fsT}px 'Inter Tight',sans-serif`;
-  while (ctx.measureText(nameStr).width > nameMaxW && fsT > fsTMin) {
-    fsT -= 1;
-    ctx.font = `700 ${fsT}px 'Inter Tight',sans-serif`;
+  const winner = d.results?.[0];
+  const winnerName = winner ? [winner.cognome, winner.nome].filter(Boolean).join(' ') : '';
+  if (!racePhoto && winnerName) {
+    const imageW = w * (landscape ? 0.34 : 0.30);
+    const imageH = Math.min(h * 0.56, imageW * 1.2);
+    const x = w * 0.72 - imageW / 2;
+    const y = h * 0.11;
+    if (portrait) {
+      const r = _photoCoverRect(portrait, imageW, imageH, { offsetY: imageH * 0.12 });
+      ctx.save();
+      _rr(ctx, x, y, imageW, imageH, 14 * unit);
+      ctx.clip();
+      ctx.drawImage(portrait, r.sx, r.sy, r.sw, r.sh, x, y, imageW, imageH);
+      ctx.restore();
+      _rr(ctx, x, y, imageW, imageH, 14 * unit);
+      ctx.strokeStyle = '#8497b2';
+      ctx.lineWidth = Math.max(1, 2 * unit);
+      ctx.stroke();
+    } else {
+      ctx.font = `900 ${Math.round(Math.min(w * 0.32, h * 0.50))}px 'Inter Tight',sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#122238';
+      ctx.strokeStyle = '#576a86';
+      ctx.lineWidth = Math.max(1, 4 * unit);
+      ctx.fillText('01', w * 0.73, y + imageH / 2, w * 0.39);
+      ctx.strokeText('01', w * 0.73, y + imageH / 2, w * 0.39);
+    }
+    const labelY = portrait ? y + imageH + 31 * unit : h * 0.73;
+    ctx.fillStyle = '#e0135c';
+    ctx.fillRect(x, labelY - 15 * unit, 62 * unit, Math.max(2, 4 * unit));
+    _garaCardText(ctx, 'VINCITORE', x, labelY + 9 * unit, { size: 22 * unit, width: w - x - pad, color: '#ffb1c9' });
+    _garaCardText(ctx, winnerName, x, labelY + 43 * unit, { size: 35 * unit, width: w - x - pad });
   }
-  ctx.fillStyle = '#f4f4f4';
-  y += fsT;
-  ctx.fillText(nameStr, pad, y);
-  y += Math.round(H * 0.006);
 
-  // ── Meta riga: data · ×mult · km · media (categoria è già in header) ──
-  const fsMeta = Math.round(W * 0.024);
-  ctx.font = `400 ${fsMeta}px 'Inter Tight',sans-serif`;
-  ctx.fillStyle = 'rgba(255,255,255,0.40)';
-  const metaArr = [date, `×${mult}`];
-  if (km)         metaArr.push(`${km} km`);
-  if (media)      metaArr.push(`${media} km/h`);
-  if (winnerTime) metaArr.push(`⏱ ${winnerTime}`);
-  y += fsMeta;
-  ctx.fillText(metaArr.join('   ·   '), pad, y);
-  y += Math.round(fsMeta * 0.8);
+  const logoW = 192 * unit;
+  if (logo) ctx.drawImage(logo, pad, 35 * unit, logoW, logoW * logo.naturalHeight / logo.naturalWidth);
+  else _garaCardText(ctx, 'ICS', pad, 72 * unit, { size: 65 * unit, width: logoW, weight: 900 });
+  ctx.fillStyle = '#e0135c';
+  ctx.fillRect(pad, h * 0.245, 80 * unit, Math.max(2, 5 * unit));
+  const category = [d.disciplina, d.cat].filter(Boolean).join('  /  ').toUpperCase();
+  _garaCardText(ctx, category, pad, h * 0.31, { size: 23 * unit, width: titleW, color: '#d7e2ee' });
 
-  // Accent divider flat (Velon): linea sottile + tratto brand
-  ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(pad, y, W - pad * 2, 1);
-  ctx.fillStyle = '#e8001d'; ctx.fillRect(pad, y, Math.round(W * 0.10), 2);
-  y += Math.round(H * 0.012);
+  const title = String(d.name || '').trim().toUpperCase();
+  const ordinal = title.match(/^(\d+[°º]\s+\S+)\s+(.+)$/);
+  const titleSize = Math.min(101 * unit, h * 0.15);
+  const lines = _garaTitleLines(ctx, ordinal ? ordinal[2] : title, titleSize, titleW);
+  const titleTop = h * 0.40;
+  if (ordinal) _garaCardText(ctx, ordinal[1], pad, titleTop, { size: 51 * unit, width: titleW, weight: 900 });
+  const firstLineY = h * (ordinal ? (lines.length > 2 ? 0.52 : 0.55) : 0.46);
+  const lineStep = h * (lines.length > 2 ? 0.12 : 0.17);
+  const lineSize = Math.min(titleSize, lineStep * 0.95);
+  lines.forEach((line, i) => {
+    _garaCardText(ctx, line, pad, firstLineY + i * lineStep, { size: lineSize, width: titleW, weight: 900 });
+  });
+  const meta = [d.date, d.mult > 1 && '×' + d.mult, d.km && d.km + ' km', d.media && d.media + ' km/h'].filter(Boolean).join('  ·  ');
+  _garaCardText(ctx, meta, pad, h * 0.89, { size: 23 * unit, width: titleW, color: '#d9e3ed' });
+}
 
-  // ── Footer Velon: minimale ──
-  const fB = Math.round(H * 0.05);
-  const footerY = H - fB;
-  ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(0, footerY, W, 1);
-  const s = 2, accW = Math.round(W * 0.018), ax = pad, ay = footerY + Math.round(fB * 0.40);
-  ctx.fillStyle = '#009246'; ctx.fillRect(ax, ay, accW, s);
-  ctx.fillStyle = '#f0f0ee'; ctx.fillRect(ax + accW, ay, accW, s);
-  ctx.fillStyle = '#ce2b37'; ctx.fillRect(ax + accW * 2, ay, accW, s);
-  // Icone social al centro + handle a destra
-  _drawSocialIcons(ctx, W / 2, footerY + Math.round(fB * 0.50), Math.round(fB * 0.40), 'rgba(255,255,255,0.55)');
-  ctx.font = `500 ${Math.round(fB * 0.3)}px 'Inter Tight',sans-serif`;
-  ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.textAlign = 'right';
-  ctx.fillText('@italiacrit', W - pad, footerY + Math.round(fB * 0.66)); ctx.textAlign = 'left';
-  // Credit foto (fotografo o xpix.it/ciclismo.info), sinistra — stessa riga
-  // dell'handle, così non serve spazio verticale extra.
-  _drawPhotoCredit(ctx, W, H, d, { x: ax + accW * 3 + Math.round(W * 0.014), y: footerY + Math.round(fB * 0.66), align: 'left', xpixLogo });
+function _drawGaraResultsTable(ctx, x, y, w, h, d, landscape) {
+  const results = (d.results || []).slice(0, 10);
+  const headingH = Math.min(w * 0.11, h * 0.18);
+  const rowH = (h - headingH) / 10;
+  const labelSize = Math.min(w * 0.023, rowH * 0.48);
+  const nameSize = Math.min(w * 0.032, rowH * 0.58);
+  const posX = x + w * 0.036, nameX = x + w * 0.10;
+  const teamX = x + w * 0.52, timeX = x + w * 0.98;
+  const columnGap = w * 0.018;
+  const timeW = w * 0.14;
+  _garaCardText(ctx, 'ORDINE D’ARRIVO', x, y + headingH * 0.32, { size: Math.min(w * 0.036, headingH * 0.38), width: w });
+  [
+    ['POS.', posX, nameX - posX - columnGap, 'center'],
+    ['CORRIDORE', nameX, teamX - nameX - columnGap, 'left'],
+    ['SQUADRA', teamX, timeX - timeW - teamX - columnGap, 'left'],
+    ['TEMPO', timeX, timeW, 'right'],
+  ].forEach(([label, labelX, width, align]) => _garaCardText(ctx, label, labelX, y + headingH * 0.82, {
+    size: labelSize, width, align, color: '#adbed3',
+  }));
 
-  // ── Results list (1 colonna; 2 colonne su formati landscape con >5 atleti) ──
-  const listTop = y;
-  const listBot = footerY - Math.round(H * 0.003);
-  const maxR = Math.min(results.length, 10);
-  const slice = results.slice(0, maxR);
+  let previousGap = '';
+  results.forEach((r, i) => {
+    const ry = y + headingH + i * rowH;
+    const center = ry + rowH / 2;
+    const pos = Number(r.posizione) || i + 1;
+    const first = pos === 1;
+    ctx.fillStyle = first ? '#351729' : (i % 2 ? '#112135' : '#0a1422');
+    ctx.fillRect(x, ry, w, rowH);
+    if (first) {
+      ctx.fillStyle = '#e0135c';
+      ctx.fillRect(x, ry, Math.max(3, w * 0.006), rowH);
+    }
+    ctx.fillStyle = '#28374d';
+    ctx.fillRect(x, ry + rowH - 1, w, 1);
+
+    const name = [r.cognome, r.nome].filter(Boolean).join(' ');
+    const rawGap = String(r.tempo || '').trim();
+    const time = i === 0 && first ? d.winnerTime || rawGap || '—'
+      : !rawGap || rawGap === previousGap ? 'ST' : _fmtGap(rawGap);
+    if (i > 0 && rawGap) previousGap = rawGap;
+    _garaCardText(ctx, String(pos).padStart(2, '0'), posX, center, {
+      size: nameSize, width: nameX - posX - columnGap, align: 'center', color: first ? '#ffcc72' : '#d3dfed',
+    });
+    _garaCardText(ctx, name, nameX, center, { size: nameSize, width: teamX - nameX - columnGap });
+    _garaCardText(ctx, r.team || '—', teamX, center, {
+      size: nameSize * (landscape ? 0.91 : 0.84), width: timeX - timeW - teamX - columnGap, weight: 400, color: '#d1dce9',
+    });
+    _garaCardText(ctx, time, timeX, center, { size: nameSize * 0.91, width: timeW, align: 'right' });
+  });
+}
+
+function _drawGara(ctx, W, H, d, logo, racePhoto, portrait, xpixLogo, adjust) {
   const landscape = W > H * 1.25;
+  const footerH = Math.round(H * (landscape ? 0.07 : 0.05));
+  const footerY = H - footerH;
+  const heroW = landscape ? Math.round(W * 0.43) : W;
+  const heroH = landscape ? footerY : Math.min(Math.round(H * 0.45), Math.round(W * 0.72));
+  const pad = Math.round(W * 0.048);
+  ctx.fillStyle = '#0a1422';
+  ctx.fillRect(0, 0, W, H);
+  _drawGaraHero(ctx, heroW, heroH, d, logo, racePhoto, portrait, adjust, landscape);
+  ctx.fillStyle = '#44536b';
+  if (landscape) ctx.fillRect(heroW, 0, 1, footerY);
+  else ctx.fillRect(pad, heroH - 1, W - pad * 2, 1);
+  const tableX = landscape ? heroW + pad * 0.40 : pad;
+  const tableY = landscape ? H * 0.04 : heroH + H * 0.012;
+  _drawGaraResultsTable(ctx, tableX, tableY, W - tableX - pad, footerY - tableY - footerH * 0.22, d, landscape);
 
-  const wt = d.winnerTime || '';
-  const _gapRef = { gap: null };
-  if (landscape && maxR > 5) {
-    const gap = Math.round(W * 0.045);
-    const colW = Math.round((W - pad * 2 - gap) / 2);
-    _drawGaraColumn(ctx, pad, colW, listTop, listBot, slice.slice(0, 5), 0, wt, _gapRef, avatarMap);
-    _drawGaraColumn(ctx, pad + colW + gap, colW, listTop, listBot, slice.slice(5), 5, wt, _gapRef, avatarMap);
-  } else {
-    _drawGaraColumn(ctx, pad, W - pad * 2, listTop, listBot, slice, 0, wt, _gapRef, avatarMap);
-  }
+  const creditX = pad + W * 0.08;
+  const footerTextY = footerY + footerH * 0.46;
+  ['#009246', '#f0f0ee', '#ce2b37'].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(pad + i * W * 0.018, footerTextY, W * 0.018, 2);
+  });
+  if (racePhoto && d.photo_credit) _drawPhotoCredit(ctx, W, H, d, {
+    x: creditX, y: footerTextY + 7, align: 'left', xpixLogo,
+  });
+  _garaCardText(ctx, SHARE_URL, W - pad, footerTextY, {
+    size: Math.min(footerH * 0.42, W * 0.022), width: W * 0.26, align: 'right', weight: 400, color: '#adbed3',
+  });
 }
 
 // ── ATLETA CARD ────────────────────────────────────────────
@@ -34317,8 +34273,31 @@ async function _fetchImgBlob(url, retries = 1) {
   return null;
 }
 
+// Il pulsante nella pagina Risultati non passa dalla scheda gara, che ha
+// già risolto foto e crediti. Riusa lì l'indice pubblico delle foto gara.
+async function _garaQuickSharePhoto(payload) {
+  const raceId = payload._id;
+  if (!raceId) return payload;
+  const photos = await loadRisPhotos();
+  const alias = globalData?.garaToCalId?.[raceId];
+  const base = raceId.replace(/_[A-Z0-9]+_[MF]$/, '');
+  const sansNumber = raceId.replace(/^\d+_/, '');
+  const candidates = [raceId, alias, base, sansNumber].filter(Boolean).map(id => photos[id]).filter(Boolean);
+  const category = id => (String(id || '').match(/_([A-Z0-9]+_[MF])$/)?.[1] || '').replace(/^ES[12]_/, 'ES_');
+  const currentCategory = category(raceId);
+  const valid = candidates.filter(p => !currentCategory || !category(p.gara_id) || category(p.gara_id) === currentCategory);
+  const selected = valid.find(p => p.filename) || valid.find(p => p.url);
+  if (!selected) return payload;
+  if (selected.filename) return {
+    ...payload, photo_url: `${PHOTOS_BASE}/photos/${selected.filename}`,
+    photo_credit: selected.photographer || '', photo_source: 'photographer',
+  };
+  const xpix = selected.album_slug || selected.source === 'xpix';
+  return { ...payload, photo_url: icProxy(selected.url), photo_credit: xpix ? 'xpix.it' : 'ciclismo.info', photo_source: xpix ? 'xpix' : 'ic' };
+}
+
 // ── Generatore canvas ──────────────────────────────────────
-async function generateShareCanvas(type, payload, platKey) {
+async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGaraStyle) {
   const p=SHARE_PLATFORMS[platKey]||SHARE_PLATFORMS.instagram;
   const canvas=document.createElement('canvas'); canvas.width=p.w; canvas.height=p.h;
   const ctx=canvas.getContext('2d');
@@ -34326,28 +34305,26 @@ async function generateShareCanvas(type, payload, platKey) {
   // Assicura che i webfont (Inter Tight) siano pronti prima di disegnare sul canvas
   try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch(e){}
   if(type==='gara') {
-    // Stessa grafica "foto intera + risultati in overlay" usata per la
-    // condivisione Facebook (server, buildGaraResultOverlaySvg), non solo
-    // lì: quando la gara ha una foto, la usiamo come sfondo per TUTTI i
-    // formati (Post Quadrato, Instagram, Story, ecc.), non solo per FB.
-    // _shareGaraStyle sceglie tra "risultati" (podio+classifica) e
-    // "vincitore" (solo il primo, stile annuncio) — libero per ogni formato.
-    const isWinner = _shareGaraStyle === 'winner';
-    const [avatarMap, photoImg, xpixLogo] = await Promise.all([
-      isWinner ? Promise.resolve(new Map()) : _fetchGaraAvatars(payload.results),
-      payload.photo_url ? _fetchImgBlob(payload.photo_url) : Promise.resolve(null),
-      _isXpixCredit(payload) ? _getXpixLogo() : Promise.resolve(null),
+    const isWinner = garaStyle === 'winner';
+    const race = payload.lookupRacePhoto && !payload.photo_url ? await _garaQuickSharePhoto(payload) : payload;
+    const photoImg = race.photo_url ? await _fetchImgBlob(race.photo_url) : null;
+    const winner = race.results?.[0];
+    const [portrait, xpixLogo] = await Promise.all([
+      !isWinner && !photoImg && winner?.atleta_id
+        ? _fetchGaraAvatars([winner]).then(photos => photos.get(winner.atleta_id))
+        : null,
+      photoImg && _isXpixCredit(race) ? _getXpixLogo() : null,
     ]);
-    window._shareHasPhoto = !!photoImg;
-    // Foto attesa ma non caricata (rete lenta/assente, tipico da mobile) —
-    // avviso visibile invece di ricadere silenziosamente su uno sfondo
-    // generico senza che sembri un errore del sito.
-    window._sharePhotoLoadFailed = !!(payload.photo_url && !photoImg);
-    if (photoImg) {
-      (isWinner ? _bgPhotoBottom : _bgPhoto)(ctx,p.w,p.h,photoImg,_adjustFor(platKey));
-    } else _bg(ctx,p.w,p.h);
-    if (isWinner) _drawGaraWinner(ctx,p.w,p.h,payload,logo,xpixLogo);
-    else _drawGara(ctx,p.w,p.h,payload,logo,avatarMap,xpixLogo);
+    if (photoImg) canvas.dataset.garaPhoto = 'loaded';
+    else if (race.photo_url) canvas.dataset.garaPhoto = 'failed';
+    const adjust = _adjustFor(platKey);
+    if (isWinner) {
+      if (photoImg) _bgPhotoBottom(ctx,p.w,p.h,photoImg,adjust);
+      else _bg(ctx,p.w,p.h);
+      _drawGaraWinner(ctx,p.w,p.h,photoImg ? race : { ...race, photo_credit: '' },logo,xpixLogo);
+    } else {
+      _drawGara(ctx,p.w,p.h,race,logo,photoImg,portrait,xpixLogo,adjust);
+    }
   } else {
     _bg(ctx,p.w,p.h);
     const _classAvs = type==='class' ? await _fetchGaraAvatars(payload.rows, payload.view === 'team' ? 'team' : 'atleta') : null;
@@ -34520,7 +34497,7 @@ window.setSharePlat=async function(k){
   await _refreshPreview();
 };
 
-// Stile grafica gara: "risultati" (podio+classifica) o "vincitore" (solo il
+// Stile grafica gara: "risultati" (ordine d’arrivo) o "vincitore" (solo il
 // primo, stile annuncio) — libero per ogni formato (Post/Instagram/Story/…).
 // Riga "Pubblica su Instagram" (admin): visibile solo per Instagram Feed e Story. Si sceglie su quale/i profilo/i
 // pubblicare (ICS, Toscana Crit se configurato); i profili dove la gara e' gia' uscita sono grigi.
@@ -34588,7 +34565,7 @@ window.publishShareToInstagram = async function(){
   if(!confirm(isClass
     ? (kind==='story' ? `Pubblicare ora la storia su ${who}?\n\n${name}\nUna storia con la grafica della classifica (primi 10).` : `Pubblicare ora il post su ${who}?\n\n${name}\n${_clN > 0 ? `Carosello di ${_clN>=10?10:1+_clN} immagini: ${_clN>=10?'le schede dei primi 10':'la grafica della classifica + le schede dei primi '+_clN}.` : 'Un\'immagine con la grafica della classifica (primi 10) e il testo qui sotto.'}`)
     : kind==='story'
-    ? `Pubblicare ora le storie su ${who}?\n\n${name}\n2 storie di fila: Vincitore + Risultati (stessa foto e inquadratura del post).`
+    ? `Pubblicare ora le storie su ${who}?\n\n${name}\n2 storie di fila: Vincitore + Risultati.`
     : `Pubblicare ora il post su ${who}?\n\n${name}\nCarosello di 2 immagini: Vincitore + Risultati (primi 10).`)) return;
   const old=btn.textContent; btn.disabled=true; btn.textContent='⏳ Pubblico su Instagram…';
   try{
@@ -34602,14 +34579,10 @@ window.publishShareToInstagram = async function(){
       if (!(nSchede >= 10)) { const cv=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey); images.push(cv.toDataURL('image/jpeg',kind==='story'?0.92:0.9)); }
       for (let i=0;i<nSchede;i++) images.push(await _clCardJpeg(i));
     } else {
-    const prev=_shareGaraStyle;
-    try{
-      for(const st of ['winner','results']){
-        _shareGaraStyle=st;
-        const cv=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey);
+      for (const style of ['winner','results']) {
+        const cv = await generateShareCanvas('gara', _sharePayload, _sharePlatKey, style);
         images.push(cv.toDataURL('image/jpeg',kind==='story'?0.92:0.9));
       }
-    } finally { _shareGaraStyle=prev; }
     }
     const r=await apiCall('/admin/social/instagram/publish-image',{method:'POST',body:{gara_id:gid,kind,caption,images,accounts}});
     delete _igPostedCache[gid];
@@ -34849,10 +34822,13 @@ function _initShareDragHandlers(){
   img.addEventListener('pointercancel', end);
 }
 
+let _sharePreviewRequest = 0;
 async function _refreshPreview(){
   const loading=document.getElementById('share-loading');
   const preview=document.getElementById('share-canvas-preview');
   if(!loading||!preview) return;
+  const request = ++_sharePreviewRequest;
+  const current = () => request === _sharePreviewRequest && preview.isConnected;
   loading.style.display='flex'; preview.style.display='none';
   try{
     // Per Facebook l'anteprima deve mostrare la VERA immagine generata dal
@@ -34868,7 +34844,10 @@ async function _refreshPreview(){
       if (_shareType === 'gara' && (_fa.scale > 1.001 || Math.abs(_fa.offsetX) > 0.5 || Math.abs(_fa.offsetY) > 0.5)) {
         url += `?s=${_fa.scale.toFixed(3)}&ox=${Math.round(_fa.offsetX)}&oy=${Math.round(_fa.offsetY)}`;
       }
-      await new Promise(resolve => { preview.onload = resolve; preview.onerror = resolve; preview.src = url; });
+      const linkPreview = new Image();
+      await new Promise(resolve => { linkPreview.onload = resolve; linkPreview.onerror = resolve; linkPreview.src = url; });
+      if (!current()) return;
+      preview.src = url;
       loading.style.display='none'; preview.style.display='block';
       _initShareDragHandlers();
       const adjustBox=document.getElementById('share-photo-adjust');
@@ -34879,19 +34858,19 @@ async function _refreshPreview(){
       return;
     }
     const canvas=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey);
+    if (!current()) return;
     preview.src=canvas.toDataURL('image/png');
     loading.style.display='none'; preview.style.display='block';
-    if (window._sharePhotoLoadFailed) showToast('⚠️ Foto non caricata (connessione lenta) — la grafica è senza foto, riprova', 'error');
+    if (canvas.dataset.garaPhoto === 'failed') showToast('⚠️ Foto di gara non caricata — puoi riprovare per includerla', 'error');
     _initShareDragHandlers();
     const adjustBox=document.getElementById('share-photo-adjust');
-    if(adjustBox) adjustBox.style.display = window._shareHasPhoto ? 'block' : 'none';
-  }catch(e){loading.innerHTML='❌ Errore: '+e.message; console.error(e);}
+    if(adjustBox) adjustBox.style.display = canvas.dataset.garaPhoto === 'loaded' ? 'block' : 'none';
+  }catch(e){if (current()) loading.textContent='❌ Errore: '+e.message; console.error(e);}
 }
 
-function _downloadCanvas(canvas, suffix){
+function _downloadCanvas(canvas, type, suffix){
   const a=document.createElement('a');
-  const p=SHARE_PLATFORMS[_sharePlatKey];
-  a.download=`italiacrit-${_shareType}-${suffix}-${p.w}x${p.h}.png`;
+  a.download=`italiacrit-${type}-${suffix}-${canvas.width}x${canvas.height}.png`;
   a.href=canvas.toDataURL('image/png'); a.click();
 }
 
@@ -34916,19 +34895,17 @@ window.downloadFacebookImage=async function(){
 // invece di dover cambiare vista e riscaricare a mano. Scaricando invece
 // dalla vista "Risultati" esce solo quella (nessun cambio di comportamento lì).
 window.downloadShareCard=async function(){
-  if(_shareType==='gara' && _shareGaraStyle==='winner'){
-    const winnerCanvas=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey);
-    _downloadCanvas(winnerCanvas,'winner');
-    _shareGaraStyle='results';
-    try{
-      const resultsCanvas=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey);
-      await new Promise(r=>setTimeout(r,300)); // due download troppo ravvicinati, alcuni browser ne bloccano uno
-      _downloadCanvas(resultsCanvas,'risultati');
-    } finally { _shareGaraStyle='winner'; } // ripristina lo stile visibile in anteprima
+  const type = _shareType, payload = _sharePayload, platform = _sharePlatKey;
+  if(type==='gara' && _shareGaraStyle==='winner'){
+    const winnerCanvas = await generateShareCanvas(type, payload, platform, 'winner');
+    _downloadCanvas(winnerCanvas, type, 'winner');
+    const resultsCanvas = await generateShareCanvas(type, payload, platform, 'results');
+    await new Promise(r=>setTimeout(r,300)); // alcuni browser bloccano due download troppo ravvicinati
+    _downloadCanvas(resultsCanvas, type, 'risultati');
     return;
   }
-  const canvas=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey);
-  _downloadCanvas(canvas,_sharePlatKey);
+  const canvas=await generateShareCanvas(type,payload,platform);
+  _downloadCanvas(canvas,type,platform);
 };
 
 window.nativeShare=async function(){
@@ -35142,7 +35119,7 @@ window.triggerShareTeam=function(){ if(window._shareTeamData) window.showShareMo
 // entrare nella pagina della singola gara solo per condividerla.
 window.quickShareGara=function(garaId){
   const d = window._risShareCache && window._risShareCache[garaId];
-  if (d) window.showShareModal('gara', d);
+  if (d) window.showShareModal('gara', { ...d, lookupRacePhoto: true });
 };
 
 window.shareClassifica=async function(){

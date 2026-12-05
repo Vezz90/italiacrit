@@ -171,8 +171,10 @@
     const r = l[0], cal = (globalData.calendar || []).find(c => c.id === ((globalData.garaToCalId || {})[id] || id));
     (window._risShareCache = window._risShareCache || {})[id] = {
       _id: id, name: r.nome_gara, date: fmtDate(r.data), cat: catLabel(getRankingFileCode(r) || r.categoria), mult: r.moltiplicatore || 1, tipo: r.tipo || '',
-      region: normalizeRegion((cal && cal.regione) || r.regione || ''), luogo: (cal && cal.luogo) || '', km: r.km || '', media: r.media || '', winnerTime: _calcWinnerTime(r.km, r.media),
-      results: l.slice(0, 10).map(x => ({ cognome: x.cognome, nome: x.nome, team: x.team, atleta_id: x.atleta_id, punti_effettivi: x.punti_effettivi, tempo: x.posizione === 1 ? '' : (x.tempo || '') }))
+      disciplina: globalData.meta?.disciplina || 'strada',
+      region: normalizeRegion((cal && cal.regione) || r.regione || ''), luogo: (cal && cal.luogo) || '', km: r.km || '', media: r.media || '',
+      winnerTime: (r.posizione === 1 && r.tempo) || _calcWinnerTime(r.km, r.media),
+      results: l.slice(0, 10).map(x => ({ cognome: x.cognome, nome: x.nome, team: x.team, atleta_id: x.atleta_id, posizione: x.posizione, punti_effettivi: x.punti_effettivi, tempo: x.posizione === 1 ? '' : (x.tempo || '') }))
     };
   }
   function clic(ev) {

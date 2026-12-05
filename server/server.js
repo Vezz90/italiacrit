@@ -920,7 +920,7 @@ const DEFAULT_OG_IMG = `${SITE_URL}/assets/og-default.png`;
 // _ogCropPosition, ecc.): Facebook cache i byte dell'immagine per URL separatamente
 // dai meta tag, e "Scrape Again" sul debugger a volte aggiorna solo i secondi —
 // un parametro di versione nell'URL costringe Facebook a trattarla come nuova.
-const OG_IMG_VERSION = 13;
+const OG_IMG_VERSION = 14;
 // Impronta dei risultati mostrati nell'immagine di anteprima di una gara:
 // l'URL dell'immagine dipendeva solo da OG_IMG_VERSION, quindi per Facebook
 // restava lo STESSO anche quando i risultati cambiavano (gara senza
@@ -13933,6 +13933,108 @@ function buildGaraSplitPanelSvg({ catLabel, title, subtitle, results = [], credi
 </svg>`;
 }
 
+// Anteprima del link Facebook, con lo stesso pannello podio nei tre casi.
+function buildGaraFacebookSvg({ title, catLabel, date, place, results }, { racePhoto = '', profilePhoto = '', credit = '' } = {}) {
+  const x = 504, right = 1156, contentW = right - x;
+  const logo = _ogLogoDataUri();
+  const xpix = credit && /xpix/i.test(credit) ? _ogXpixLogoDataUri() : null;
+  const fit = (s, preferred, width) => Math.min(preferred, Math.max(1, Math.floor(width / Math.max(1, String(s).length * 0.64))));
+  const text = (value, xPos, y, size, { fill = '#fff7ef', weight = 700, anchor = 'start' } = {}) =>
+    `<text x="${xPos}" y="${y}" font-family="Arial,Helvetica,sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${_ogEsc(value)}</text>`;
+  const displayName = r => [r.cognome, r.nome].filter(Boolean).join(' ') || r.team || r.team_id || '';
+  const winnerName = displayName(results[0] || {});
+  const name = String(title || '').trim().toUpperCase();
+  const ordinal = name.match(/^(\d+[°º]\s+\S+)\s+(.+)$/);
+  const titleBody = ordinal ? ordinal[2] : name;
+  const words = titleBody.split(/\s+/).filter(Boolean);
+  let titleLines = [titleBody];
+  if (fit(titleBody, 72, contentW) < 47 && words.length > 1) {
+    const middle = titleBody.length / 2;
+    let cut = words[0].length;
+    for (let i = 0, offset = 0; i < words.length - 1; i++) {
+      offset += words[i].length;
+      if (Math.abs(offset - middle) < Math.abs(cut - middle)) cut = offset;
+      offset++;
+    }
+    titleLines = [titleBody.slice(0, cut), titleBody.slice(cut).trim()];
+  }
+  const compact = titleLines.length > 1;
+  const titleSize = Math.min(...titleLines.map(line => fit(line, compact ? 48 : 75, contentW)));
+  const subject = [results[0]?._cx ? 'CICLOCROSS' : 'STRADA', catLabel].filter(Boolean).join('  /  ').toUpperCase();
+  const dateLine = [date, place].filter(Boolean).join(' · ').toUpperCase();
+  const stripes = Array.from({ length: 14 }, (_, i) =>
+    `<path d="M${178 + i * 26} 0l-183 630" stroke="#293b55" stroke-width="2"/>`).join('');
+  const portraitPanel = `<rect width="464" height="630" fill="#101e32"/>
+    <path d="M398 0H464V64L302 630H236Z" fill="#351934"/>
+    <g clip-path="url(#gara-fb-pane)">${stripes}</g>
+    ${profilePhoto
+      ? `<rect x="85" y="115" width="294" height="342" rx="15" fill="#08111e" stroke="#516581" stroke-width="2"/>
+         <image href="${profilePhoto}" x="93" y="123" width="278" height="326" clip-path="url(#gara-fb-profile)"/>`
+      : `<text x="222" y="382" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="280" text-anchor="middle" fill="#13243c" stroke="#576b89" stroke-width="4">01</text>
+         <rect x="80" y="447" width="66" height="4" fill="#df135b"/>`}
+    ${text('VINCITORE', 80, 497, 21, { fill: '#ffb8d1' })}
+    ${text(winnerName, 80, 537, fit(winnerName, 30, 352))}`;
+  const racePanel = `<image href="${racePhoto}" width="464" height="630"/>
+    <rect x="0" y="412" width="464" height="218" fill="url(#gara-fb-shade)"/>
+    ${credit ? `<rect x="35" y="519" width="57" height="4" fill="#df135b"/>
+      ${text('Foto di gara', 35, 560, 24)}
+      ${xpix ? `<image href="${xpix}" x="35" y="574" width="23" height="23"/>` : ''}
+      ${text(xpix ? 'xpix.it' : credit, xpix ? 65 : 35, 593, fit(credit, 20, 382), { fill: '#d7e2f0', weight: 400 })}` : ''}`;
+
+  const medals = ['#ffc56f', '#d8e4f2', '#e9a485'];
+  const rows = results.slice(0, 3).map((r, i) => {
+    const y = 333 + i * 76;
+    const rider = displayName(r);
+    const team = r.atleta_id ? r.team || '' : r.membri || (r.cognome || r.nome ? r.team || '' : '');
+    const time = r._cx ? '' : Number(r.posizione) === 1 ? (r.tempo || '') : _ogFmtGap(r.tempo);
+    const maxW = right - 584 - (time ? 132 : 14);
+    return `<rect x="${x}" y="${y}" width="${contentW}" height="69" fill="${i === 0 ? '#33182d' : '#0f1d30'}"/>
+      ${i === 0 ? `<rect x="${x}" y="${y}" width="5" height="69" fill="#df135b"/>` : ''}
+      ${text(String(r.posizione ?? i + 1).padStart(2, '0'), 541, y + 46, 32, { fill: medals[i], anchor: 'middle' })}
+      ${text(rider, 584, y + (team ? 31 : 44), fit(rider, 27, maxW))}
+      ${team ? text(team, 584, y + 55, fit(team, 19, maxW), { fill: '#c9d8e8', weight: 400 }) : ''}
+      ${time ? text(time, right - 12, y + 43, fit(time, 19, 110), { fill: '#d8e4f2', anchor: 'end' }) : ''}`;
+  }).join('');
+
+  return `<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <clipPath id="gara-fb-pane"><rect width="464" height="630"/></clipPath>
+      <clipPath id="gara-fb-profile"><rect x="93" y="123" width="278" height="326" rx="10"/></clipPath>
+      <linearGradient id="gara-fb-shade" x2="0%" y2="100%"><stop stop-color="#08111e" stop-opacity="0"/><stop offset="1" stop-color="#08111e"/></linearGradient>
+    </defs>
+    <rect width="1200" height="630" fill="#08111e"/>
+    ${racePhoto ? racePanel : portraitPanel}
+    <rect x="464" width="5" height="630" fill="#df135b"/>
+    ${logo ? `<image href="${logo}" x="${x}" y="30" width="148" height="62" preserveAspectRatio="xMidYMid meet"/>` : text('ICS', x, 71, 34)}
+    ${text(subject, right, 64, fit(subject, 20, 470), { fill: '#c7d7e9', anchor: 'end' })}
+    <rect x="${x}" y="109" width="69" height="4" fill="#df135b"/>
+    ${ordinal ? text(ordinal[1], x, 165, fit(ordinal[1], 38, contentW), { fill: '#ffb8d1' }) : ''}
+    ${titleLines.map((line, i) => text(line, x, (compact ? 206 : 251) + i * 48, titleSize)).join('')}
+    ${text(dateLine, x, 292, fit(dateLine, 21, contentW), { fill: '#c4d4e6' })}
+    <path d="M${x} 314H${right}" stroke="#3a4b64" stroke-width="2"/>
+    ${rows}
+    ${text('Ordine d’arrivo completo sul sito', x, 600, 19, { fill: '#d5e0ee', weight: 400 })}
+    ${text('italiacyclingstats.com', right, 600, 18, { fill: '#c7d5e6', weight: 400, anchor: 'end' })}
+  </svg>`;
+}
+
+async function _garaFacebookPhoto(source, adjust, profile = false) {
+  const raw = await _fetchRawImageBuffer(source);
+  if (!raw) return '';
+  try {
+    const sharp = require('sharp');
+    const [w, h] = profile ? [278, 326] : [464, 630];
+    const meta = await sharp(raw).metadata();
+    const photo = !profile && _hasImgAdjust(adjust)
+      ? sharp(raw).extract(_photoCoverRectServer(meta, w, h, adjust)).resize(w, h, { fit: 'fill' })
+      : sharp(raw).resize(w, h, { fit: 'cover', position: profile ? 'top' : _ogCropPosition(meta) });
+    return 'data:image/jpeg;base64,' + (await photo.jpeg({ quality: 90 }).toBuffer()).toString('base64');
+  } catch (e) {
+    console.warn('[og-image] ritaglio Facebook fallito:', e.message);
+    return '';
+  }
+}
+
 // Compone la card divisa: foto (ritaglio "cover", stessa strategia
 // _ogCropPosition del resto delle card gara) a sinistra larga photoW, e il
 // pannello SVG (buildGaraSplitPanelSvg) a destra — su un canvas 1200xH pieno
@@ -14001,17 +14103,12 @@ async function _ogCardWithAvatar(cardSvg, photoSource, { diameter = 150, cx = 12
 // estratto in una funzione a parte per poterlo mettere in gara contro un
 // timeout in _generateGaraOgBuffer — vedi commento lì. Ritorna il buffer
 // JPEG o null.
-async function _generateGaraPhotoBuffer(garaId, results, catLabel, title, subtitle, adjust, cal) {
+async function _generateGaraPhotoBuffer(garaId, card, adjust, cal) {
   try {
-    // Il credit (nome fotografo o fonte esterna) dipende da QUALE foto viene
-    // trovata — l'overlay va quindi ricostruito per ogni fonte tentata
-    // (foto caricata a mano → xpix.it → ciclismo.info), non una volta sola
-    // prima di sapere quale foto si userà davvero.
-    const SPLIT_PHOTO_W = 690, SPLIT_H = 630;
     const toImage = async (photoSource, credit) => {
-      if (!results.length) return await _photoToOgPng(photoSource, adjust);
-      const panelSvg = buildGaraSplitPanelSvg({ catLabel, title, subtitle, results, credit, panelW: 1200 - SPLIT_PHOTO_W, H: SPLIT_H });
-      return (await _photoSplitOgPng(photoSource, panelSvg, adjust, SPLIT_PHOTO_W, SPLIT_H)) || (await _photoToOgPng(photoSource, adjust));
+      if (!card.results.length) return _photoToOgPng(photoSource, adjust);
+      const racePhoto = await _garaFacebookPhoto(photoSource, adjust);
+      return racePhoto ? renderOgPng(buildGaraFacebookSvg(card, { racePhoto, credit })) : null;
     };
 
     // Alias id calendario (cal.id, quando trovato): il nome ESTESO ufficiale
@@ -14053,6 +14150,7 @@ async function _generateGaraPhotoBuffer(garaId, results, catLabel, title, subtit
       }
     }
 
+    if (card.results.length) return null;
     // Niente foto: se c'è un video collegato, usa la sua miniatura come
     // copertina (a piena larghezza, senza pannello podio — la miniatura
     // YouTube è già bassa risoluzione, dividerla a metà la renderebbe
@@ -14112,79 +14210,50 @@ async function _generateGaraOgBuffer(garaId, adjust) {
   const first = results[0];
   const catCode = first ? _rankingCodeFromRow(first) : null;
   const catLabel = first ? ((catCode && _OG_CAT_MAP[catCode]) || first.categoria || '') : '';
-  const dateShort = cal?.data ? new Date(cal.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const raceDate = cal?.data || first?.data || garaId.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  const date = raceDate ? new Date(raceDate).toLocaleDateString('it-IT', {
+    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  }) : '';
+  const card = { title, catLabel, date, place: cal?.luogo || cal?.regione, results };
 
-  // 1) Se la gara ha una foto, usala come metà sinistra della card, con un
-  // pannello podio (primi 3) nella metà destra quando ci sono risultati —
-  // così la card è sempre coerente (stessa identità visiva ovunque) invece
-  // di essere a volte solo la foto e a volte solo un pannello testuale.
-  // Tre fonti possibili per la foto (stessa priorità e stesso matching
-  // "fuzzy" del gara_id usati lato frontend in loadRisPhotos/_extAlias):
-  // caricata a mano (race_photos) vince se presente, altrimenti xpix.it,
-  // altrimenti ciclismo.info.
-  // Percorso con foto messo in gara contro un timeout: comporta più fetch
-  // remoti (foto gara + avatar podio) e su una gara mai richiesta prima può
-  // richiedere diversi secondi — troppo per la pazienza dello scraper di
-  // Facebook al primo tentativo (segnalato piu' volte dall'utente). Se scade
-  // il timeout si passa subito alla card di solo testo (molto più veloce,
-  // niente fetch di immagini remote) invece di lasciare la richiesta appesa.
-  // 8s: nei test reali anche generazioni riuscite (foto + 3 avatar podio)
-  // hanno impiegato fino a ~6.3s in condizioni normali (non cold-start) —
-  // un timeout più stretto (provati 3.5s e 5s) buttava via la card con
-  // foto anche in casi legittimi, segnalato piu' volte dall'utente
-  // (Bassano Monte Grappa: foto xpix.it verificata veloce da sola, quindi
-  // il rallentamento viene dal fetch delle foto profilo dei 3 del podio).
-  const photoSubtitle = [dateShort, cal?.luogo || cal?.regione || ''].filter(Boolean).join(' · ');
-  const _photoP = _generateGaraPhotoBuffer(garaId, results, catLabel, title, photoSubtitle, adjust, cal);
-  let _timedOut = false;
-  const photoBuf = await Promise.race([
-    _photoP,
-    new Promise(resolve => setTimeout(() => { _timedOut = true; resolve(null); }, 8000)),
-  ]);
-  if (photoBuf) return photoBuf;
-  // Il percorso con foto e' solo lento (non fallito): si serve subito la card senza foto, ma appena la foto e' pronta sostituisce
-  // quella in cache (altrimenti la versione senza foto resterebbe 30 minuti, anche per lo scraper di Facebook).
+  const photoPending = _generateGaraPhotoBuffer(garaId, card, adjust, cal);
+  let photoTimer;
+  const photo = await Promise.race([
+    photoPending,
+    new Promise(resolve => { photoTimer = setTimeout(() => resolve(null), 8000); }),
+  ]).finally(() => clearTimeout(photoTimer));
+  if (photo) return photo;
+
   if (!adjust) {
-    _photoP.then(b => { if (b) _ogCache.set(`gara_${garaId}`, { buf: b, ts: Date.now() }); }).catch(() => {});
-    // senza la foto la card e' un ripiego: scade dopo ~90 s (non 30 min) cosi' al giro dopo si riprova con la foto
-    _ogShortLived.add(`gara_${garaId}`);
+    const key = 'gara_' + garaId;
+    _ogShortLived.add(key);
+    photoPending.then(async buf => {
+      if (!buf) return;
+      await _ogInFlight.get(key);
+      _ogCache.set(key, { buf, ts: Date.now() });
+    }).catch(() => {});
   }
 
-  // 1b) Niente foto della gara: se il vincitore ha una foto profilo, va a sinistra
-  // con l'ordine d'arrivo a destra (stesso layout della foto gara).
-  try {
-    if (results.length && first && first.atleta_id) {
-      const wPhoto = await getEntityPhoto('atleta', first.atleta_id);
-      if (wPhoto) {
-        const SPLIT_PHOTO_W = 690, SPLIT_H = 630;
-        const panelSvg = buildGaraSplitPanelSvg({ catLabel, title, subtitle: photoSubtitle, results, credit: null, panelW: 1200 - SPLIT_PHOTO_W, H: SPLIT_H });
-        const wbuf = await _photoSplitOgPng(wPhoto, panelSvg, adjust, SPLIT_PHOTO_W, SPLIT_H);
-        if (wbuf) return wbuf;
-      }
-    }
-  } catch (e) { console.error(`[og-image] foto vincitore fallita per ${garaId}:`, e.message); }
+  if (first) {
+    let profileTimer;
+    const profilePending = first.atleta_id
+      ? getEntityPhoto('atleta', first.atleta_id).then(url => _garaFacebookPhoto(url, null, true)).catch(() => '')
+      : Promise.resolve('');
+    const profilePhoto = await Promise.race([
+      profilePending,
+      new Promise(resolve => { profileTimer = setTimeout(() => resolve(''), 1800); }),
+    ]).finally(() => clearTimeout(profileTimer));
+    const rendered = await renderOgPng(buildGaraFacebookSvg(card, { profilePhoto }));
+    if (rendered) return rendered;
+    // Scheda essenziale se il renderer non supporta il pannello illustrato.
+    const simple = await renderOgPng(buildGaraResultsCardSvg({
+      title, catLabel, date, mult: first.moltiplicatore || 1, km: first.km || '',
+      media: first.media || '', winnerTime: _ogWinnerTime(first.km || '', first.media || ''), results,
+    }));
+    if (simple) return simple;
+  }
 
-  // 2) Niente foto né video (o il percorso foto ha impiegato troppo): la
-  // stessa card "lista risultati" mostrata
-  // nelle grafiche Instagram/Post generate lato client (posizioni, nomi,
-  // team, tempi) invece della card generica con solo il nome.
-  try {
-    if (results.length) {
-      const svg = buildGaraResultsCardSvg({
-        title, catLabel, date: dateShort,
-        mult: first.moltiplicatore || 1,
-        km: first.km || '', media: first.media || '',
-        winnerTime: _ogWinnerTime(first.km || '', first.media || ''),
-        results,
-      });
-      const buf = await renderOgPng(svg);
-      if (buf) return buf;
-    }
-  } catch (e) { console.error(`[og-image] card risultati fallita per ${garaId}:`, e.message); }
-
-  // 3) Nessun risultato disponibile (gara futura): logo ICS + nome gara
-  const date = cal?.data ? new Date(cal.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  const subtitle = [date, cal?.luogo || cal?.regione || ''].filter(Boolean).join(' · ');
+  const subtitle = [date, card.place].filter(Boolean).join(' · ');
   const svg = buildGaraNameSvg(title, subtitle);
   return await renderOgPng(svg);
 }
