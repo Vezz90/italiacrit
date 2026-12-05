@@ -721,19 +721,29 @@ async function clearNotFound(sb, entityId) {
 // squadra Continental/estera in qualunque momento. Stessa query paginata
 // già usata in pcs-athlete-import-storico.js (loadAtletiStorici).
 async function getLastYearMap(sb) {
+  // Paginazione per chiave (id > ultimo visto), come getActivityContext: con l'offset ogni pagina rileggeva tutte le
+  // precedenti e verso la riga 43.000 il database annullava la richiesta (statement timeout, 05/12/2026): lo script
+  // si fermava prima di aprire PCS, senza messaggio nel registro.
   const map = new Map();
   const PAGE = 1000;
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await sb.from('ciclismo_results')
-      .select('atleta_id, stagione')
-      .not('atleta_id', 'is', null)
-      .range(from, from + PAGE - 1);
-    if (error) throw error;
-    if (!data || !data.length) break;
+  let last = 0;
+  for (;;) {
+    let data = null;
+    for (let i = 0; data === null; i++) {
+      const r = await sb.from('ciclismo_results')
+        .select('id, atleta_id, stagione')
+        .not('atleta_id', 'is', null)
+        .gt('id', last).order('id').limit(PAGE);
+      if (!r.error) { data = r.data || []; break; }
+      if (i >= 3) throw new Error(`Supabase (ciclismo_results, id>${last}): ${r.error.message || JSON.stringify(r.error)}`);
+      await new Promise(res => setTimeout(res, 1500 * (i + 1)));
+    }
+    if (!data.length) break;
     for (const r of data) {
       const y = parseInt(r.stagione, 10);
       if (!isNaN(y) && (!map.has(r.atleta_id) || y > map.get(r.atleta_id))) map.set(r.atleta_id, y);
     }
+    last = data[data.length - 1].id;
     if (data.length < PAGE) break;
   }
   return map;
@@ -1462,4 +1472,9 @@ async function upsertTeamHistory(sb, atletaId, teamHistory) {
   console.log(`❓ Non trovati su PCS:   ${notFound}`);
   console.log(`⏳ Sfide non superate:   ${challengeFails} (rilanciare lo script per riprovarli)`);
   console.log(`❌ Errori:               ${errors}`);
-})();
+})().catch(e => {
+  // errore scritto su stdout: il registro del task lo conserva (prima si fermava senza messaggio)
+  console.log(`
+ERRORE, lo script si ferma: ${e && e.message ? e.message : JSON.stringify(e)}`);
+  process.exit(1);
+});
