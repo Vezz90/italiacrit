@@ -12017,8 +12017,11 @@ async function _pubblicaArretrato() {
   const ora = Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(new Date()));
   if (ora < 7 || ora >= 23) return;
   const st = await kvRead('social_arretrato', {});
-  if (!st.attivo || (st.ultimo && Date.now() - Date.parse(st.ultimo) < _ogniMin(st) * 60e3 - 5000)) return;
+  if (!st.attivo || (st.ultimo && Date.now() - Date.parse(st.ultimo) < _ogniMin(st) * 60e3 - 20000)) return;
   _arretratoInCorso = true;
+  // l'attesa si conta dall'INIZIO del giro: il resoconto AI e la lettura di Facebook richiedono qualche secondo e,
+  // contandola dalla fine, con il controllo ogni 60 s un passo da 2 minuti diventava di 3
+  const inizio = new Date().toISOString();
   try {
     const queue = await readSocialQueue();
     const i = queue.findIndex(p => _daPubblicare(p, st));
@@ -12040,11 +12043,11 @@ async function _pubblicaArretrato() {
       const fb = await postGaraLinkToFacebook(q, caption);
       queue[i] = { ...q, caption, status: 'posted', auto: true, error: null, fb_post_id: fb.id || fb.post_id || null, posted_at: new Date().toISOString() };
       _fbFeedCache = { ts: 0, posts: null };
-      await kvWrite('social_arretrato', { ...st, ultimo: new Date().toISOString(), errore: null });
+      await kvWrite('social_arretrato', { ...st, ultimo: inizio, errore: null });
     } catch (e) {
       const tentativi = (q.tentativi || 0) + 1;
       queue[i] = { ...q, caption, tentativi, error: String(e.message || e).slice(0, 200), status: tentativi >= 3 ? 'errore' : 'pending' };
-      await kvWrite('social_arretrato', { ...st, ultimo: new Date().toISOString(), errore: String(e.message || e).slice(0, 200) });
+      await kvWrite('social_arretrato', { ...st, ultimo: inizio, errore: String(e.message || e).slice(0, 200) });
     }
     await writeSocialQueue(queue);
   } catch (e) { console.warn('[social] arretrato:', e.message); }
