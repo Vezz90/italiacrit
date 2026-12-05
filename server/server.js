@@ -12108,6 +12108,11 @@ app.post('/api/admin/social/cx-arretrato/stato', requireAdmin, async (req, res) 
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 let _arretratoInCorso = false;
+// 05/12/2026: gare gia mandate a Facebook da questo server (gara_id -> ora). Se la coda non si salva (database lento)
+// o Facebook risponde con un errore dopo aver creato il post, la gara non si ripubblica: col database bloccato
+// lo stesso post era uscito 3 volte
+const _arretratoInviati = new Map();
+const _ARRETRATO_PAUSA_ERRORE = 15 * 60e3;   // dopo un errore di Facebook si riprova solo dopo 15 minuti e dopo aver riletto la pagina
 async function _pubblicaArretrato() {
   if (_arretratoInCorso || !_fbConfigured()) return;
   const ora = Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(new Date()));
@@ -12120,12 +12125,13 @@ async function _pubblicaArretrato() {
   const inizio = new Date().toISOString();
   try {
     const queue = await readSocialQueue();
-    const i = queue.findIndex(p => _daPubblicare(p, st));
+    const i = queue.findIndex(p => _daPubblicare(p, st) && !(p.riprova_dopo && Date.parse(p.riprova_dopo) > Date.now()));
     if (i < 0) { await kvWrite('social_arretrato', { ...st, attivo: false, finito: new Date().toISOString() }); return; }   // finito: si spegne
     const q = queue[i];
     const fp = await fetchFbPagePosts({ fresh: true });
     if (!fp) { await kvWrite('social_arretrato', { ...st, errore: 'non riesco a leggere la pagina Facebook: riprovo al prossimo giro' }); return; }
     fp._own = new Map(queue.filter(x => x.fb_post_id).map(x => [String(x.fb_post_id), x.gara_id]));
+    if (_arretratoInviati.has(q.gara_id)) { queue[i] = { ...q, status: 'posted', posted_at: _arretratoInviati.get(q.gara_id) }; await writeSocialQueue(queue); return; }
     const gia = fbPostFor(q, fp);
     if (gia) { queue[i] = { ...q, status: 'posted', fb_existing: true, posted_at: gia.created || new Date().toISOString() }; await writeSocialQueue(queue); return; }   // gia sulla pagina: si passa al prossimo giro senza consumare l'attesa
     let caption = String(q.caption || '').trim();
@@ -12137,13 +12143,18 @@ async function _pubblicaArretrato() {
     caption = _withCredit(caption, media.credit);
     try {
       const fb = await postGaraLinkToFacebook(q, caption);
+      _arretratoInviati.set(q.gara_id, new Date().toISOString());
       queue[i] = { ...q, caption, status: 'posted', auto: true, error: null, fb_post_id: fb.id || fb.post_id || null, posted_at: new Date().toISOString() };
       _fbFeedCache = { ts: 0, posts: null };
       await kvWrite('social_arretrato', { ...st, ultimo: inizio, errore: null });
     } catch (e) {
       // grafica o pagina non pronte (sito lento): si riprova al giro dopo senza consumare i 3 tentativi
       const tentativi = (q.tentativi || 0) + (/resta in coda/.test(String(e.message || e)) ? 0 : 1);
-      queue[i] = { ...q, caption, tentativi, error: String(e.message || e).slice(0, 200), status: tentativi >= 3 ? 'errore' : 'pending' };
+      // un errore di Facebook puo arrivare anche quando il post e stato creato: prima di riprovare si aspetta che compaia
+      // tra i post della pagina (controllo fbPostFor all'inizio del giro)
+      const daFacebook = !/resta in coda/.test(String(e.message || e));
+      queue[i] = { ...q, caption, tentativi, error: String(e.message || e).slice(0, 200), status: tentativi >= 3 ? 'errore' : 'pending',
+        riprova_dopo: daFacebook ? new Date(Date.now() + _ARRETRATO_PAUSA_ERRORE).toISOString() : null };
       await kvWrite('social_arretrato', { ...st, ultimo: inizio, errore: String(e.message || e).slice(0, 200) });
     }
     await writeSocialQueue(queue);
