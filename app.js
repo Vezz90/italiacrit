@@ -15155,7 +15155,16 @@ window.adminNav = async function(section) {
               <span>Un post per ogni categoria di ogni gara già corsa in questa stagione${arr.disponibili ? ` (${arr.disponibili} in tutto)` : ''}. ${arr.attivo ? `ACCESO: esce un post ogni ${arr.ogni_min} minuti, dalle 7 alle 23, dal più vecchio; prima di ognuno si controlla che non sia già sulla pagina.` : 'Spento: niente viene pubblicato finché non lo accendi.'}</span>
               <small>In coda: <b>${arr.in_coda}</b> · pubblicati: <b>${arr.pubblicati}</b>${arr.errori ? ` · non riusciti: <b>${arr.errori}</b>` : ''}${arr.in_coda ? ` · fine prevista in circa ${Math.ceil(arr.in_coda / Math.floor(16 * 60 / arr.ogni_min))} giorni` : ''}${arr.ultimo ? ` · ultimo: ${esc(new Date(arr.ultimo).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}` : ''}</small>
               ${arr.ultimo_errore ? `<small style="color:#ef4444">Ultimo errore: ${esc(arr.ultimo_errore)}</small>` : ''}
-              ${arr.prossimi.length ? `<small style="display:block;margin-top:6px">Prossimi: ${arr.prossimi.map(x => `<a href="#/gara/${esc(encodeURIComponent(x.gara_id))}">${esc(x.data)} · ${esc(x.gara)} · ${esc(x.categoria)} · 🥇 ${esc(x.vincitore)}</a>`).join('<br>')}</small>` : ''}
+              ${(arr.anteprima || []).length ? `<div style="margin-top:10px;display:flex;flex-direction:column;gap:10px"><b style="font-size:.82rem">Anteprima dei prossimi post</b>${arr.anteprima.map(x => `
+                <div style="display:flex;gap:12px;align-items:flex-start;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:10px">
+                  <a href="#/gara/${esc(encodeURIComponent(x.gara_id))}" style="flex:none"><img src="${esc(x.immagine)}" alt="" loading="lazy" style="width:180px;aspect-ratio:1200/630;object-fit:cover;border-radius:6px;background:#0e1b2d"></a>
+                  <div style="flex:1;min-width:0;font-size:.8rem">
+                    <div style="font-weight:700">${esc(x.data)} · ${esc(x.gara)}</div>
+                    <div style="color:var(--text-muted);margin-bottom:4px">${esc(x.categoria)} · 🥇 ${esc(x.vincitore)}</div>
+                    ${x.testo ? `<div style="white-space:pre-wrap;max-height:130px;overflow:auto">${esc(x.testo)}</div>` : '<div style="color:var(--text-muted);font-style:italic">Resoconto in preparazione: ricarica la pagina tra un minuto.</div>'}
+                  </div>
+                </div>`).join('')}</div>` : ''}
+              ${arr.prossimi.length > 5 ? `<small style="display:block;margin-top:6px">Poi: ${arr.prossimi.slice(5).map(x => `<a href="#/gara/${esc(encodeURIComponent(x.gara_id))}">${esc(x.data)} · ${esc(x.gara)} · ${esc(x.categoria)} · 🥇 ${esc(x.vincitore)}</a>`).join('<br>')}</small>` : ''}
               ${!arr.in_coda && !arr.pubblicati ? `<button onclick="window._sqArretratoCoda()" style="margin-top:8px;background:var(--red-hot);color:#fff;border:none;padding:7px 14px;border-radius:var(--r-sm);font-weight:600;cursor:pointer">Metti in coda l'arretrato (nessun post esce ancora)</button>` : ''}</div>
             <button class="adm-switch" role="switch" aria-checked="${!!arr.attivo}" ${arr.in_coda || arr.attivo ? '' : 'disabled'} onclick="window._sqArretrato(${!arr.attivo})"><i></i></button>
           </div>` : ''}

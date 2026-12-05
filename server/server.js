@@ -11974,7 +11974,20 @@ app.get('/api/admin/social/cx-arretrato', requireAdmin, async (req, res) => {
     const queue = (await readSocialQueue()).filter(p => p.arretrato);
     const st = await kvRead('social_arretrato', {});
     const attesa = queue.filter(p => p.status === 'pending');
+    // anteprima dei prossimi 5 (05/12/2026): grafica e testo come usciranno; se il resoconto non c'e ancora lo si prepara
+    // in sottofondo (uno per gara, con l'AI) e compare al prossimo caricamento
+    const anteprima = await Promise.all(attesa.slice(0, 5).map(async q => {
+      let testo = String(q.caption || '').trim();
+      if (!testo) {
+        const st = await queries.getGaraNarrative(q.gara_id).catch(() => null);
+        if (st && st.text) testo = st.text; else _scheduleGaraNarrativeGeneration(q.gara_id);
+      }
+      const media = testo ? await _socialMediaFor(q.gara_id).catch(() => ({})) : {};
+      return { gara_id: q.gara_id, gara: q.gara_name, categoria: q.category, vincitore: q.winner, data: q.date,
+        immagine: `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(q.gara_id)}`, testo: testo ? _withCredit(testo, media.credit) : null };
+    }));
     res.json({
+      anteprima,
       attivo: !!st.attivo, ogni_min: SOCIAL_ARRETRATO_MIN, ultimo: st.ultimo || null, ultimo_errore: st.errore || null,
       in_coda: attesa.length, pubblicati: queue.filter(p => p.status === 'posted').length, errori: queue.filter(p => p.status === 'errore').length,
       disponibili: (await _cxVincitoriStagione()).length,
@@ -12010,6 +12023,8 @@ async function _pubblicaArretrato() {
     const gia = fbPostFor(q, fp);
     if (gia) { queue[i] = { ...q, status: 'posted', fb_existing: true, posted_at: gia.created || new Date().toISOString() }; await writeSocialQueue(queue); return; }   // gia sulla pagina: si passa al prossimo giro senza consumare l'attesa
     let caption = String(q.caption || '').trim();
+    // prima il resoconto gia salvato (lo stesso mostrato nell'anteprima del pannello), poi uno nuovo
+    if (!caption) caption = ((await queries.getGaraNarrative(q.gara_id).catch(() => null)) || {}).text || '';
     if (!caption) caption = await _generateAndStoreGaraNarrative(q.gara_id, {}).catch(() => null) || '';
     if (!caption) caption = `🏁 ${q.gara_name}\n🥇 ${q.winner}${q.category ? ' — ' + q.category : ''}${q.winner_team ? ' (' + q.winner_team + ')' : ''}\n📅 ${q.date}\n#ciclocross #ciclismo`;
     const media = await _socialMediaFor(q.gara_id).catch(() => ({}));
