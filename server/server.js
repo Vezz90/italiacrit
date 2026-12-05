@@ -5159,14 +5159,30 @@ app.post('/api/internal/notify-results', async (req, res) => {
 const VIDEOS_PATH         = path.join(__dirname, '../data/videos.json');
 const PENDING_VIDEOS_PATH = path.join(__dirname, '../data/pending_videos.json');
 
+// Copie in memoria degli elenchi grandi in kv_store (05/12/2026): xpix_photos (1,7 MB), ic_photos e videos erano letti
+// dal database a ogni grafica, anteprima e pagina (circa 900 letture di xpix in 50 minuti): il database rallentava
+// fino a non rispondere. Valgono 2 minuti e si svuotano a ogni scrittura; una lettura sola alla volta per chiave.
+function _kvMemMappa() { return globalThis.__icsKvMem || (globalThis.__icsKvMem = new Map()); }
+function _kvMemSvuota(key) { _kvMemMappa().delete(key); }
+async function _kvMemLeggi(key) {
+  const m = _kvMemMappa(), c = m.get(key);
+  if (c && c.val !== undefined && Date.now() - c.ts < 120e3) return c.val;
+  if (c && c.p) return c.p;
+  const p = supabase.from('kv_store').select('value').eq('key', key).maybeSingle()
+    .then(({ data, error }) => _kvRead(key, data, error, {}))
+    .then(val => { m.set(key, { ts: Date.now(), val }); return val; })
+    .catch(e => { if (m.get(key) && m.get(key).p === p) m.delete(key); throw e; });
+  m.set(key, { ...(c || {}), p });
+  return p;
+}
 async function readVideos() {
   if (supabase) {
-    const { data, error } = await supabase.from('kv_store').select('value').eq('key', 'videos').maybeSingle();
-    return _kvRead('videos', data, error, {});
+    return _kvMemLeggi('videos');
   }
   try { return JSON.parse(fs.readFileSync(VIDEOS_PATH, 'utf8')); } catch { return {}; }
 }
 async function writeVideos(obj) {
+  _kvMemSvuota('videos');
   if (supabase) {
     const { error } = await supabase.from('kv_store')
       .upsert({ key: 'videos', value: obj, updated_at: new Date().toISOString() });
@@ -9587,12 +9603,12 @@ async function writeXpixQueue(arr) {
 const _fotoPub = { xpix: { ts: 0, body: null, p: null }, ic: { ts: 0, body: null, p: null } };   // risposte pubbliche di /api/xpix-photos e /api/ic-photos, vedi sotto
 async function readXpixPhotos() {
   if (supabase) {
-    const { data, error } = await supabase.from('kv_store').select('value').eq('key', 'xpix_photos').maybeSingle();
-    return _kvRead('xpix_photos', data, error, {});
+    return _kvMemLeggi('xpix_photos');
   }
   try { return JSON.parse(fs.readFileSync(XPIX_PHOTOS_PATH, 'utf8')); } catch { return {}; }
 }
 async function writeXpixPhotos(obj) {
+  _kvMemSvuota('xpix_photos');
   _fotoPub.xpix.ts = 0; _fotoPub.xpix.body = null;
   if (supabase) {
     const { error } = await supabase.from('kv_store')
@@ -9957,12 +9973,12 @@ async function writeICQueue(arr) {
 }
 async function readICPhotos() {
   if (supabase) {
-    const { data, error } = await supabase.from('kv_store').select('value').eq('key', 'ic_photos').maybeSingle();
-    return _kvRead('ic_photos', data, error, {});
+    return _kvMemLeggi('ic_photos');
   }
   try { return JSON.parse(fs.readFileSync(IC_PHOTOS_PATH, 'utf8')); } catch { return {}; }
 }
 async function writeICPhotos(obj) {
+  _kvMemSvuota('ic_photos');
   _fotoPub.ic.ts = 0; _fotoPub.ic.body = null;
   if (supabase) {
     const { error } = await supabase.from('kv_store')
@@ -14425,17 +14441,30 @@ async function _findGaraPhotoSource(garaId, cal, allowVideo = true) {
   return null;
 }
 const _garaFocusLimiter = rateLimit({ windowMs: 60 * 1000, max: 30 });
+const _garaFocusCache = new Map();
 app.get('/api/gara-photo-focus/:id', _garaFocusLimiter, async (req, res) => {
   const id = req.params.id;
   if (!/^[\p{L}\p{N}_.-]{1,250}$/u.test(id)) return res.status(400).end();
   try {
-    const calendar = (await readDataJsonFromGH('calendar.json')) || [];
-    const cal = _findCalEntryForNativeGaraId(calendar, id);
-    const photo = await _findGaraPhotoSource(id, cal, false);
-    const focus = photo ? await _trovaSoggettoGara(await _fetchRawImageBuffer(photo.source, { tries: 1, timeout: 2000 })) : null;
-    if (!focus) return res.status(204).end();
+    let cached = _garaFocusCache.get(id);
+    if (!cached || cached.expires <= Date.now()) {
+      cached = { expires: Date.now() + 120000, pending: (async () => {
+        const calendar = (await readDataJsonFromGH('calendar.json')) || [];
+        const cal = _findCalEntryForNativeGaraId(calendar, id);
+        const photo = await _findGaraPhotoSource(id, cal, false);
+        const focus = photo ? await _trovaSoggettoGara(await _fetchRawImageBuffer(photo.source, { tries: 1, timeout: 4200 })) : null;
+        return focus ? { source: photo.source, focus } : null;
+      })().catch(() => null) };
+      _garaFocusCache.set(id, cached);
+      if (_garaFocusCache.size > 200) _garaFocusCache.delete(_garaFocusCache.keys().next().value);
+    }
+    const result = await cached.pending;
+    if (!result) {
+      if (_garaFocusCache.get(id) === cached) _garaFocusCache.delete(id);
+      return res.status(204).end();
+    }
     res.setHeader('Cache-Control', 'public, max-age=300');
-    res.json({ source: photo.source, focus });
+    res.json(result);
   } catch {
     res.status(204).end();
   }
