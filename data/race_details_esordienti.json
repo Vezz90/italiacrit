@@ -11637,6 +11637,66 @@
     "lat": 45.119,
     "lng": 10.5338
   },
+  "9_TROFEO_COMUNE_DI_MARCARIA_2026-10-11_ESORDIENTI_1_ANNO": {
+    "raceid": "181819",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=181819&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | <br><b>Data:</b> 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA <br><b>Provincia:</b> MN <br><b>Categoria:</b> (1.26) Esordienti 1° anno <br><b>Categorie Ammesse:</b> ESORDIENTI 1 anno LIMITATA A 120 ISCRITTI <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> Criterium <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> PEZZINI SIMONE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> U.C. CERESARESE A.S. DILETTANTISTICA <br><b>Indirizzo:</b> VIA TRIFOGLIO 2 <br><b>CAP:</b> 46040 Citta: CERESARA <br><b>Provincia:</b> MN <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> SIMONEPEZZINI@TISCALI.IT ISCRIZIONI <br><b>Indirizzo:</b> , , <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> simonepezzini@tiscali.it RITROVO GIURIA Dettagli Giuria Ruolo Nome Giudice GIUDICE DI ARRIVO BERTAZZONI ALESSANDRO COMPONENTE BASTONI NOEMI PRESIDENTE DI GIURIA FONTANA CLARA COMPONENTE GALUPPINI ANNA PROVE 1 - 9° TROFEO COMUNE DI MARCARIA <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 11/10/2026 <br><b>Descrizione:</b> CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE <br><b>Luogo Ritrovo:</b> MARCARIA <br><b>Indirizzo Ritrovo:</b> VIA CRISPI 121 <br><b>Orario Ritrovo:</b> 12:00 <br><b>Luogo Partenza:</b> MARCARIA - VIA CRISPI <br><b>Orario Partenza:</b> 15:30 <br><b>Luogo Verifica:</b> 12:30 - 13:40 <br><b>Punto Incontro DS:</b> 13:45 BIBLIOTECA COMUNALE <br><b>Lunghezza KM:</b> 30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "MARCARIA",
+    "indirizzo_ritrovo": "VIA CRISPI 121",
+    "orario_partenza": "15:30",
+    "km": "30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | Data: 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA",
+    "location_str": "VIA CRISPI 121, MARCARIA, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-11",
+        "descrizione": "CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE",
+        "luogo_ritrovo": "MARCARIA",
+        "indirizzo_ritrovo": "VIA CRISPI 121",
+        "orario_ritrovo": "12:00",
+        "luogo_partenza": "MARCARIA - VIA CRISPI",
+        "orario_partenza": "15:30",
+        "luogo_arrivo": null,
+        "orario_arrivo": null,
+        "km": "30"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "9_TROFEO_COMUNE_DI_MARCARIA_2026-10-11_ESORDIENTI_2_ANNO": {
+    "raceid": "181819",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=181819&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | <br><b>Data:</b> 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA <br><b>Provincia:</b> MN <br><b>Categoria:</b> (1.26) Esordienti 1° anno <br><b>Categorie Ammesse:</b> ESORDIENTI 1 anno LIMITATA A 120 ISCRITTI <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> Criterium <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> PEZZINI SIMONE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> U.C. CERESARESE A.S. DILETTANTISTICA <br><b>Indirizzo:</b> VIA TRIFOGLIO 2 <br><b>CAP:</b> 46040 Citta: CERESARA <br><b>Provincia:</b> MN <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> SIMONEPEZZINI@TISCALI.IT ISCRIZIONI <br><b>Indirizzo:</b> , , <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> simonepezzini@tiscali.it RITROVO GIURIA Dettagli Giuria Ruolo Nome Giudice GIUDICE DI ARRIVO BERTAZZONI ALESSANDRO COMPONENTE BASTONI NOEMI PRESIDENTE DI GIURIA FONTANA CLARA COMPONENTE GALUPPINI ANNA PROVE 1 - 9° TROFEO COMUNE DI MARCARIA <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 11/10/2026 <br><b>Descrizione:</b> CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE <br><b>Luogo Ritrovo:</b> MARCARIA <br><b>Indirizzo Ritrovo:</b> VIA CRISPI 121 <br><b>Orario Ritrovo:</b> 12:00 <br><b>Luogo Partenza:</b> MARCARIA - VIA CRISPI <br><b>Orario Partenza:</b> 15:30 <br><b>Luogo Verifica:</b> 12:30 - 13:40 <br><b>Punto Incontro DS:</b> 13:45 BIBLIOTECA COMUNALE <br><b>Lunghezza KM:</b> 30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "MARCARIA",
+    "indirizzo_ritrovo": "VIA CRISPI 121",
+    "orario_partenza": "15:30",
+    "km": "30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | Data: 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA",
+    "location_str": "VIA CRISPI 121, MARCARIA, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-11",
+        "descrizione": "CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE",
+        "luogo_ritrovo": "MARCARIA",
+        "indirizzo_ritrovo": "VIA CRISPI 121",
+        "orario_ritrovo": "12:00",
+        "luogo_partenza": "MARCARIA - VIA CRISPI",
+        "orario_partenza": "15:30",
+        "luogo_arrivo": null,
+        "orario_arrivo": null,
+        "km": "30"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
   "GRAN_FINALE_ROSA_ULTIMA_PROVA_DEL_TROFEO_ROSA_2026-10-11_DONNE_ESORDIENTI": {
     "raceid": "182830",
     "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=182830&site=strada_it",
@@ -11756,5 +11816,33 @@
     "tappe": [],
     "lat": null,
     "lng": null
+  },
+  "TROFEO_CITTA_DI_SANGIULIANO_MILANES_VALEVOLE_COME_PROVA_UNICA_DI_CAMPIONATO_PROVINCIALE_2026-05-10": {
+    "raceid": "180845",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180845&site=strada_it",
+    "info": [
+      "TROFEO CITTÀ DI SANGIULIANO MILANES_Valevole come prova unica di campionato provinciale Strada TROFEO CITTÀ DI SANGIULIANO MILANES_Valevole come prova unica di campionato provinciale ID Gara: 180845 | <br><b>Data:</b> 10/05/2026 INFORMAZIONI GENERALI <br><b>Località:</b> SAN GIULIANO MILANESE <br><b>Provincia:</b> MI <br><b>Categoria:</b> (1.27) Esordienti 2° anno <br><b>Categorie Ammesse:</b> GARA RISERVATA AGLI ESORDIENTI SECONDO ANNO <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> Criterium <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> TONI MARCO Vice <br><b>Direttore di Corsa:</b> TONI ANDREA <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> U.C. SANGIULIANESE ASD <br><b>Indirizzo:</b> VIA MONTENERO 29 C/O PAITONI GINO <br><b>CAP:</b> 20098 <br><b>Città:</b> SAN GIULIANO MILANESE <br><b>Provincia:</b> MI <br><b>Telefono:</b> 029848368 <br><b>Email:</b> UCSANGIULIANESE@GMAIL.COM ISCRIZIONI <br><b>Luogo:</b> PAITONI GINO <br><b>Indirizzo:</b> VIA MONTENERO 29, 20098 SAN GIULIANO MILANESE, MI <br><b>Telefono:</b> 333/6451651 <br><b>Email:</b> ucsangiulianese@gmail.com Sito: ucsangiulianese.it RITROVO GIURIA Dettagli Giuria Ruolo Nome Giudice PRESIDENTE DI GIURIA MAGGIONI ERNESTO COMPONENTE MERELLI ELENA GIUDICE DI ARRIVO FENAROLI VITTORIO PROVE 1 - TROFEO CITTÀ DI SANGIULIANO MILANESE <br><b>Prova:</b> 1 <br><b>Data:</b> 10/05/2026 <br><b>Descrizione:</b> CIRCUITO CITTADINO. VIA MONTENERO, SVOLTA A DX IN VIA MENOTTI SERRATI, SVOLTA A DX VIA C.A. DALLA CHIESA, INDI VIA TOLSTOJ, ROTATORIA A DX VIA GORKI, SVOLTA A DX VIA NINO BIXIO, SVOLTA A SX IN VIA DEI MILLE, INDI VIA MONTENERO, ARRIVO. DA RIPETERE 8 VOLTE PER TOTALI KM 33,6 <br><b>Luogo Ritrovo:</b> SAN GIULIANO MILANESE <br><b>Indirizzo Ritrovo:</b> C/O PAITONI GINO - VIA MONTENERO 29 <br><b>Orario Ritrovo:</b> 07:30 <br><b>Luogo Partenza:</b> SAN GIULIANO MILANESE <br><b>Orario Partenza:</b> 10:30 <br><b>Luogo Arrivo:</b> SAN GIULIANO MILANESE <br><b>Orario Arrivo:</b> 11:20 <br><b>Luogo Verifica:</b> DALLE ORE 7:40 ALLE ORE 08:20 <br><b>Punto Incontro DS:</b> 08:30 <br><b>Lunghezza KM:</b> 33.6 Servizi: CIRCUITO CITTADINO DA RIPETERE 8 VOLTE CLASSIFICHE ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A126036 RANZINI RICCARDO BUSTO GAROLFO 2 ES A160179 CEPPI OLIVER BUSTO GAROLFO 3 ES A113791 BONINI PIETRO G.S. RONCO MAURIGI DELIO GALLINA 4 ES A131958 MUCCIARELLI ANDREA BUSTO GAROLFO 5 ES A334065 VERZIERA MARCO ASD PEDALE CASALESE ARMOFER 6 ES A192099 DEYNEGA ELIA GHEDI CICLISMO ASD - BIESSE CARRERA 7 ES A185514 DALLARA RAFFAELE S.C. TORRILE PR 8 ES A149281 DI LEO TOMMASO BUSTO GAROLFO 9 ES A207093 FIGNON MATTEO ASD PEDALE CASALESE ARMOFER 10 ES A141417 MOTTA THOMAS U.C.PESSANO A.S.D."
+    ]
+  },
+  "RINVIATA_MEMORIAL_DARIO_E_FRANCESCO_MARRONE_2026-05-28": {
+    "raceid": "180432",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180432&site=strada_it",
+    "info": [
+      "RINVIATA MEMORIAL DARIO E FRANCESCO MARRONE Strada RINVIATA MEMORIAL DARIO E FRANCESCO MARRONE ID Gara: 180432 | <br><b>Data:</b> 28/05/2026 INFORMAZIONI GENERALI <br><b>Località:</b> FOSSACESIA MARINA <br><b>Provincia:</b> CH <br><b>Categoria:</b> Crono Multicategoria da Esordienti m/f <br><b>Categorie Ammesse:</b> ESORDIENTI E ALLIEVI M/F <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> ASD BICIMANIA FOSSACESIA <br><b>Indirizzo:</b> VIA MARINA 46 <br><b>CAP:</b> 66022 <br><b>Città:</b> FOSSACESIA <br><b>Provincia:</b> CH <br><b>Telefono:</b> 087260408 <br><b>Email:</b> info@sorginibici.eu ISCRIZIONI <br><b>Indirizzo:</b> , , RITROVO PROVE 1 - MEMORIAL DARIO E FRANCESCO MARRONE <br><b>Prova:</b> 1 <br><b>Data:</b> 16/05/2026 <br><b>Descrizione:</b> Via Verde Borgata Marina di Torino di Sangro - Via Verde ex Stazione FS <br><b>Luogo Ritrovo:</b> FOSSACESIA <br><b>Indirizzo Ritrovo:</b> Via Lungomare 100 <br><b>Orario Ritrovo:</b> 13:00 <br><b>Luogo Partenza:</b> Borgata Marina di Torino di Sangro <br><b>Orario Partenza:</b> 15:00 <br><b>Luogo Verifica:</b> 13:00/14:00 <br><b>Lunghezza KM:</b> 5.200"
+    ]
+  },
+  "RINVIATA_21_TROFEO_COMUNE_PIEVE_VERGONTE_2026-08-15": {
+    "raceid": "180137",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180137&site=strada_it",
+    "info": [
+      "-----RINVIATA---------21° TROFEO COMUNE PIEVE VERGONTE Strada -----RINVIATA---------21° TROFEO COMUNE PIEVE VERGONTE ID Gara: 180137 | <br><b>Data:</b> 15/08/2026 INFORMAZIONI GENERALI Localita: PIEVE VERGONTE VB <br><b>Provincia:</b> VB <br><b>Categoria:</b> (1.30) Esordienti 1°/2° anno <br><b>Categorie Ammesse:</b> ESORDIENTI 1°/2° anno <br><b>Categoria Geografica:</b> Regionale <br><b>Specifica Gara:</b> PROVA VALIDA CAMP. REG VALLE D'AOSTA <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> ROCCA MARCO Vice <br><b>Direttore di Corsa:</b> LIETTA PAOLA <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> A.S.D. PEDALE OSSOLANO <br><b>Indirizzo:</b> PIAZZA STAZIONE <br><b>CAP:</b> 28886 Citta: PIEVE VERGONTE <br><b>Provincia:</b> VB <br><b>Telefono:</b> 3351434830 <br><b>Email:</b> INFO@CICLOMANIA.COM ISCRIZIONI <br><b>Luogo:</b> A.S.D. PEDALE OSSOLANO IDROWELD <br><b>Indirizzo:</b> PIAZZA STAZIONE, 28886 PIEVE VERGONTE , VB <br><b>Telefono:</b> 3351434830 <br><b>Email:</b> INFO@CICLOMANIA.COM <br><b>Iscrizioni Dal - Al:</b> - 13/08/2026 RITROVO PROVE 1 - 21° TROFEO COMUNE PIEVE VERGONTE <br><b>Prova:</b> 1 <br><b>Data:</b> 15/08/2026 <br><b>Descrizione:</b> CIRCUITO DI 4,8 KM DA RIPETERE 7 VOLTE: Via XIII Martiri, Via Dottor Cicoletti, Via Monterosa, Via Piedimulera, Inizio Giro: Via Matteotti, Via 1° Maggio, Via alla centralina, Via Carlo Marx, Via Massari, Via XIII Martiri, Via Dottor Cicoletti, Via Monterosa, Via Piedimulera, (7 giri). Al termine del 7° giro da Via Piedimulera, direzione Bivio Anza, Via S. Rocco, Fomarco (Arrivo) <br><b>Note:</b> Possibilità di pranzo a prezzi convenzionati e grigliata. per prenotazioni 3473571367 entro il 12/08/2026 <br><b>Luogo Ritrovo:</b> PIEVE VERGONTE <br><b>Indirizzo Ritrovo:</b> CAMPO SPORTIVO via de gasperi <br><b>Orario Ritrovo:</b> 11:00 <br><b>Luogo Partenza:</b> VIA XIII MARTIRI PIEVE VERGONTE <br><b>Orario Partenza:</b> 15:00 <br><b>Luogo Arrivo:</b> FOMARCO (PIEVE VERGONTE) <br><b>Orario Arrivo:</b> 16:15 <br><b>Luogo Verifica:</b> 11:00-12:00 <br><b>Punto Incontro DS:</b> 12:00 <br><b>Lunghezza KM:</b> 35,9 Servizi: PRONTO SOCCORSO PIU' VICINO: DOMODOSSOLA <br><b>Indirizzo:</b>Via largo caduti Lager nazisti 1 <br><b>Telefono:</b>0324/4911 Presenza di n° 2 ambulanze Anpas Villadossola AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "PIEVE VERGONTE",
+    "indirizzo_ritrovo": "CAMPO SPORTIVO via de gasperi",
+    "orario_partenza": "15:00",
+    "km": "35,9 Servizi: PRONTO SOCCORSO PIU' VICINO: DOMODOSSOLA",
+    "location_str": "CAMPO SPORTIVO via de gasperi, PIEVE VERGONTE, Italia",
+    "lat": 45.98712,
+    "lng": 8.28298
   }
 }

@@ -1730,21 +1730,6 @@
     "lat": 43.6252,
     "lng": 10.616
   },
-  "74_COPPA_DEL_MOBILIO_SECONDA_TAPPA_2026-10-13": {
-    "raceid": "179002",
-    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=179002&site=strada_it",
-    "info": [
-      "74^  COPPA DEL MOBILIO — 2ª tappa<br><b>Tipo:</b> Semitappa<br><b>Data:</b> 2026-10-13<br><b>Descrizione:</b> CRONOMETRO INDIVIDUALE RISERVATA AI PRIMI 15 CLASSIFICATI DELLA FRAZIONE IN LINEA CON ACCREDITATO IL TEMPO IMPIEGATO NELLA FRAZIONE STESSA - PARTENZE OGNI 3 MINUTI\r\n\r\nPONSACCO VIA VANNI-CAPANNOLI-S.PIETRO BELVEDERE-LA CAPANNINA-VARIANTE SR 439-PERIGNANO-4 STRADE-ROTONDA LAVAIANO-VIA DELL'ARGINELLO-VARIANTE SR 439-LE MELORIE-VIALE EUROPA-PONSACCO VIA VANNI<br><b>Luogo Ritrovo:</b> PONSACCO (PI)<br><b>Indirizzo Ritrovo:</b> BAR DELLA MOSTRA VIA VANNI<br><b>Orario Ritrovo:</b> 14:00<br><b>Luogo Partenza:</b> PONSACCO (PI) VIA VANNI<br><b>Orario Partenza:</b> 15:00<br><b>Luogo Arrivo:</b> PONSACCO (PI) VIA VANNI<br><b>Orario Arrivo:</b> 16:23<br><b>Lunghezza KM:</b> 32,800"
-    ],
-    "luogo_ritrovo": "PONSACCO (PI)",
-    "indirizzo_ritrovo": "BAR DELLA MOSTRA VIA VANNI",
-    "orario_partenza": "15:00",
-    "km": "32,800",
-    "location_str": null,
-    "tappe": [],
-    "lat": null,
-    "lng": null
-  },
   "VENETO_WOMEN_2026-10-14": {
     "raceid": "178709",
     "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=178709&site=strada_it",
@@ -1760,20 +1745,35 @@
     "lat": null,
     "lng": null
   },
-  "76_TARGA_CROCIFISSO_GIRO_DI_PUGLIA_CHALLENGE_2026-10-18": {
+  "76_TARGA_CROCIFISSO_2026-10-18": {
     "raceid": "178998",
     "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=178998&site=strada_it",
     "info": [
-      "76^ TARGA CROCIFISSO – GIRO DI PUGLIA CHALLENGE Strada 76^ TARGA CROCIFISSO – GIRO DI PUGLIA CHALLENGE ID Gara: 178998 | <br><b>Data:</b> 18/10/2026 INFORMAZIONI GENERALI Localita: POLIGNANO A MARE <br><b>Provincia:</b> BA <br><b>Categoria:</b> (1.12) Elite e Under 23 <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> A.S. DILETTANTISTICA POLISPORT POLIGNANO <br><b>Indirizzo:</b> V.GIACINTO 10 <br><b>CAP:</b> 70044 Citta: POLIGNANO A MARE <br><b>Provincia:</b> BA <br><b>Telefono:</b> 3397295978 <br><b>Email:</b> POLISPORTPOLIGNANO@LIBERO.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 76^ TARGA CROCIFISSO Strada 76^ TARGA CROCIFISSO ID Gara: 178998 | <br><b>Data:</b> 18/10/2026 INFORMAZIONI GENERALI Localita: POLIGNANO A MARE <br><b>Provincia:</b> BA <br><b>Categoria:</b> (1.12) Elite e Under 23 <br><b>Categorie Ammesse:</b> Under23 ed Elite <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Direttore di Corsa:</b> MESSUTI NICOLA Vice <br><b>Direttore di Corsa:</b> SOLIMENO ANTONIO <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> ASD PUGLIA CYCLING <br><b>Indirizzo:</b> VIA SAC. PROF. MAURO D'ADDATO 5 <br><b>CAP:</b> 76011 Citta: BISCEGLIE <br><b>Provincia:</b> BT <br><b>Telefono:</b> 3387880615 <br><b>Email:</b> pugliacycling@libero.it ISCRIZIONI <br><b>Luogo:</b> ASSOCIAZIONE FINANZIERI <br><b>Indirizzo:</b> VIA PRINCIPE AMEDEO 41, 70044 Polignano a mare, ba <br><b>Telefono:</b> 3471371631 <br><b>Email:</b> pugliacycling@libero.it <br><b>Iscrizioni Dal - Al:</b> 08/10/2026 - 16/10/2026 RITROVO PROVE 1 - 76^ TARGA CROCIFISSO <br><b>Prova:</b> 1 <br><b>Data:</b> 18/10/2026 <br><b>Descrizione:</b> Polignano a Mare Via Martiri di Dogali, Via Castellana (diritti) – sottopasso SS16 - SP 120 - Rotonda SP 120 / SP 114 a SX (Monopoli/Conversano) - SP 114 (Monopoli/Conversano) - COMUNE MONOPOLI SC Via Nicola Lagravinese, Via Luigi Capitanio, Via Aldo Moro - Complanare Sud (lato mare) SS16 - Via Pompeo Sarnelli, (Piazza Domenico Modugno), Via Pompeo Sarnelli, PIAZZA ALDO MORO (ARRIVO) Polignano a Mare (circuito di 27km da ripetere 6 volte). <br><b>Luogo Ritrovo:</b> POLIGNANO A MARE <br><b>Indirizzo Ritrovo:</b> ASS. FINANZIERI – VIA P. AMEDEO <br><b>Orario Ritrovo:</b> 08:30 <br><b>Luogo Partenza:</b> PIAZZA MORO <br><b>Orario Partenza:</b> 13:15 <br><b>Luogo Arrivo:</b> POLIGNANO A MARE - VIA POMPEO SARNELLI <br><b>Orario Arrivo:</b> 16:50 <br><b>Luogo Verifica:</b> 09:00 - 11:00 - POLIGNANO A MARE - ASS. FINANZIERI - VIA P. AMEDEO <br><b>Lunghezza KM:</b> 162 Servizi: BARI: Ospedale Di Venere; - Carbonara di Bari Via Ospedale Di Venere, 1 - 70012 BARI telefono: 0805015111 (CENTRALINO); BARI: Ospedale;San Paolo; – Bari via Caposcardicchio 70123 BARI - Quart. SAN PAOLO BA telefono:080 5843111 MONOPOLI: Ospedale &quot;San Giacomo; – Monopoli - Largo Veneziani, 21 - 70043 MONOPOLI (BA) telefono:080 4149111; PUTIGNANO: Ospedale S. Maria Degli Angeli – Putignano VIA CAPPUCCINI - 70017 PUTIGNANO BA telefono: 080 4050111 CLASSIFICHE Cat. Elite+Under Pos. Cat. Cod. FCI Nome Atleta Club 1 REG A374368 HARDING WILLIAM REES MG K-VIS COSTRUZIONI E AMBIENTE 2 UN 725087K FRIGGI VITTORIO MG K-VIS COSTRUZIONI E AMBIENTE 3 REG A350328 RUBIO SIERRA EDWIN FABIAN ARAN CUCINE VEJUS 4 UN 819687Y MARCOZZI MATTIA MG K-VIS COSTRUZIONI E AMBIENTE 5 EL 902193M CANTONI ANDREA MG K-VIS COSTRUZIONI E AMBIENTE 6 REG A371831 WOOD GEORGE MG K-VIS COSTRUZIONI E AMBIENTE 7 REG A371300 GAGGINI GIONA U.C. PREGNANA 8 UN A038984 SIMONETTI MATTIA A.S.D. U.C. PISTOIESE TEAM 9 EL A151403 RIZZI GABRIELE U.C. PREGNANA 10 UN A101641 CERQUETELLA CARLO A.S.D. U.C. PISTOIESE TEAM 11 UN A028640 DI VITA FEDERICO A.S.D. U.C. PISTOIESE TEAM 12 UN A269489 GAMBINO LORENZO U.C. PREGNANA 13 UN A190433 CALVETTI LEONARDO A.S.D. U.C. PISTOIESE TEAM 14 UN A361123 BERTI SERGIO ANTONIO U.C. PREGNANA 15 UN 830927P DE ANGELIS MIRCO ARAN CUCINE VEJUS 16 UN A059477 FERRANTI FEDERICO ARAN CUCINE VEJUS 17 UN A101641 CERQUETELLA CARLO A.S.D. U.C. PISTOIESE TEAM AGGIUNGI QUESTA GARA AL CALENDARIO"
     ],
-    "luogo_ritrovo": null,
-    "indirizzo_ritrovo": "V.GIACINTO 10",
-    "orario_partenza": null,
-    "km": null,
-    "location_str": "V.GIACINTO 10, Italia",
-    "tappe": [],
-    "lat": 42.63843,
-    "lng": 12.6743
+    "luogo_ritrovo": "POLIGNANO A MARE",
+    "indirizzo_ritrovo": "ASS. FINANZIERI – VIA P. AMEDEO",
+    "orario_partenza": "13:15",
+    "km": "162 Servizi: BARI: Ospedale Di Venere; - Carbonara di Bari Via Ospedale Di Venere, 1 - 70012 BARI",
+    "location_str": "ASS. FINANZIERI – VIA P. AMEDEO, POLIGNANO A MARE, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-18",
+        "descrizione": "Polignano a Mare Via Martiri di Dogali, Via Castellana (diritti) – sottopasso SS16 - SP 120 - Rotonda SP 120 / SP 114 a SX (Monopoli/Conversano) - SP 114 (Monopoli/Conversano) - COMUNE MONOPOLI\tSC Via Nicola Lagravinese, Via Luigi Capitanio, Via Aldo Moro - Complanare Sud (lato mare) SS16 - Via Pompeo Sarnelli, (Piazza Domenico Modugno), Via Pompeo Sarnelli, PIAZZA ALDO MORO (ARRIVO) Polignano a Mare (circuito di 27km da ripetere 6 volte).",
+        "luogo_ritrovo": "POLIGNANO A MARE",
+        "indirizzo_ritrovo": "ASS.  FINANZIERI – VIA P. AMEDEO",
+        "orario_ritrovo": "08:30",
+        "luogo_partenza": "PIAZZA MORO",
+        "orario_partenza": "13:15",
+        "luogo_arrivo": "POLIGNANO A MARE - VIA POMPEO SARNELLI",
+        "orario_arrivo": "16:50",
+        "km": "162"
+      }
+    ],
+    "lat": null,
+    "lng": null
   },
   "20_G_P_D_AUTUNNO_2026-10-20": {
     "raceid": "181827",
@@ -1789,5 +1789,35 @@
     "tappe": [],
     "lat": 45.27771,
     "lng": 10.47385
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_CAT_DONNE_ELITE_UNDER_23_2026-10-24": {
+    "raceid": "183154",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183154&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 ID Gara: 183154 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> (1.15) Donne Elite <br><b>Categorie Ammesse:</b> DONNE ELITE DONNE UNDER 23 <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> DONNE ELITE NAZ/INT <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 Piasco, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria <br><b>Note:</b> Orario partenze: ore 13:30 partenza JUNIOR M, a seguire U23M, a seguire U23 e Elite Donne Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 13:30 <br><b>Luogo Arrivo:</b> Via Assandria - a seguire <br><b>Orario Arrivo:</b> 15:30 <br><b>Luogo Verifica:</b> Dalle ore 10:00 alle 10:50 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 11:00 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 REG A071577 LONGO BORGHINI ELISA UAE TEAM ADQ 2 DE 896013D VIGILIA ALESSIA UNO-X MOBILITY 3 REG 869705L BORGHESI LETIZIA AG INSURANCE SOUDAL TEAM 4 DE A015777 BUSSI VITTORIA TEAM ESSERE 5 DE A295005 MOSER CARMEN HORIZONS CYCLING CLUB Donne Under 23 Pos. Cat. Cod. FCI Nome Atleta Club 1 DU A153947 SILO GIADA UAE DEVELOPMENT TEAM 2 DU A030229 ONGARATO LIVIELLE HORIZONS CYCLING CLUB AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "13:30",
+    "km": "19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 REG A071577 LONGO BORGHINI ELISA UAE TEAM ADQ 2 DE 896013D VIGILIA ALESSIA UNO-X MOBILITY 3 REG 869705L BORGHESI LETIZIA AG INSURANCE SOUDAL TEAM 4 DE A015777 BUSSI VITTORIA TEAM ESSERE 5 DE A295005 MOSER CARMEN HORIZONS CYCLING CLUB Donne Under 23 Pos. Cat. Cod. FCI Nome Atleta Club 1 DU A153947 SILO GIADA UAE DEVELOPMENT TEAM 2 DU A030229 ONGARATO LIVIELLE HORIZONS CYCLING CLUB AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 ID Gara: 183154 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "13:30",
+        "luogo_arrivo": "Via Assandria - a seguire",
+        "orario_arrivo": "15:30",
+        "km": "19,7"
+      }
+    ],
+    "lat": null,
+    "lng": null
   }
 }

@@ -1751,5 +1751,131 @@
     ],
     "lat": 44.90002,
     "lng": 8.20744
+  },
+  "GIRO_DEL_VENETO_2026-10-14": {
+    "raceid": "180725",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180725&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DEL VENETO Strada GIRO DEL VENETO ID Gara: 180725 | <br><b>Data:</b> 14/10/2026 INFORMAZIONI GENERALI Localita: Varie località <br><b>Provincia:</b> VI <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categorie Ammesse:</b> La corsa è riservata ai corridori di categoria Elite <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Direttore di Corsa:</b> SARDI ROBERTO Vice <br><b>Direttore di Corsa:</b> NEGRO ANDREA MARCO <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23 <br><b>CAP:</b> 36063 Citta: MAROSTICA <br><b>Provincia:</b> VI <br><b>Telefono:</b> 04441270164 <br><b>Email:</b> INFO@VENTUROSPORT.COM ISCRIZIONI <br><b>Luogo:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23, 36063 MAROSTICA, VI <br><b>Telefono:</b> 347 490 7684 <br><b>Email:</b> teams@ppsportevents.com Sito: https://www.girodelveneto.com <br><b>Iscrizioni Dal - Al:</b> 01/10/2026 - 11/10/2026 RITROVO PROVE 1 - GIRO DEL VENETO <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 14/10/2026 <br><b>Descrizione:</b> La gara prenderà il via da Piazza Bra', Verona, con un trasferimento di circa 8km, dove verrà dato il via ufficiale. il percorso sarà pianeggiante fino al comune di Barbarano Mossano dove inizierà un tratto vallonato fino ad Arcugnano, con l'ingresso in circuito di 15 da ripetere per intero cinque volte, con il sesto passaggio sotto l'arco di arrivo che sarà appunto l'arrivo. Il percorso è di 175km. <br><b>Luogo Ritrovo:</b> Piazza Bra <br><b>Indirizzo Ritrovo:</b> VERONA <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Piazza Bra - VERONA <br><b>Orario Partenza:</b> 12:30 <br><b>Luogo Arrivo:</b> Viale Dieci Giugno - MONTE BERICO (VI) <br><b>Orario Arrivo:</b> 17:00 <br><b>Luogo Verifica:</b> martedì 13 ottobre, 14:30 <br><b>Punto Incontro DS:</b> Villa Cappello - CARTIGLIANO <br><b>Lunghezza KM:</b> 175 AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piazza Bra",
+    "indirizzo_ritrovo": "VERONA",
+    "orario_partenza": "12:30",
+    "km": "175 AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DEL VENETO Strada GIRO DEL VENETO ID Gara: 180725 | Data: 14/10/2026 INFORMAZIONI GENERALI Localita: Varie località",
+    "location_str": "VERONA, Piazza Bra, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-14",
+        "descrizione": "La gara prenderà il via da Piazza Bra', Verona, con un trasferimento di circa 8km, dove verrà dato il via ufficiale. il percorso sarà pianeggiante fino al comune di Barbarano Mossano dove inizierà un tratto vallonato fino ad Arcugnano, con l'ingresso in circuito di 15 da ripetere per intero cinque volte, con il sesto passaggio sotto l'arco di arrivo che sarà appunto l'arrivo. Il percorso è di 175km.",
+        "luogo_ritrovo": "Piazza Bra",
+        "indirizzo_ritrovo": "VERONA",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Piazza Bra - VERONA",
+        "orario_partenza": "12:30",
+        "luogo_arrivo": "Viale Dieci Giugno - MONTE BERICO (VI)",
+        "orario_arrivo": "17:00",
+        "km": "175"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "VENETO_CLASSIC_2026-10-18": {
+    "raceid": "180727",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180727&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara VENETO CLASSIC Strada VENETO CLASSIC ID Gara: 180727 | <br><b>Data:</b> 18/10/2026 INFORMAZIONI GENERALI Localita: Varie località <br><b>Provincia:</b> VR <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categorie Ammesse:</b> La corsa è riservata ai corridori di categoria Elite <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Direttore di Corsa:</b> SARDI ROBERTO Vice <br><b>Direttore di Corsa:</b> NEGRO ANDREA MARCO <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23 <br><b>CAP:</b> 36063 Citta: MAROSTICA <br><b>Provincia:</b> VI <br><b>Telefono:</b> 04441270164 <br><b>Email:</b> INFO@VENTUROSPORT.COM ISCRIZIONI <br><b>Luogo:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23, 36063 MAROSTICA, VI <br><b>Telefono:</b> 347 490 7684 <br><b>Email:</b> teams@ppsportevents.com Sito: https://www.girodelveneto.com <br><b>Iscrizioni Dal - Al:</b> 01/10/2026 - 13/10/2026 PROVE 1 - VENETO CLASSIC <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 18/10/2026 <br><b>Descrizione:</b> La gara partirà da Cittadella, in Piazza Pierobon e dopo 2 km circa verrà dato il via ufficiale con il Km 0. il percorso è in linea fino al paese di Breganze, dove inizieranno i circuiti proposti anche gli scorsi anni per la medesima gara. La gara vedrà il circuito di 12 km da ripetere due volte della salita della Rosina, e il circuito della Tisa di 15 km da ripetere per intero 4 volte, ma la Tisa verrà percorsa 6 volte in totale (come l'anno precedente). Nel finale ci sarà Diesel Farm e l'ultimo strappo di Contrà Soarda. La corsa prevede 160 km. <br><b>Indirizzo Ritrovo:</b> CITTADELLA <br><b>Orario Ritrovo:</b> 09:00 <br><b>Luogo Partenza:</b> CITTADELLA (PD) <br><b>Orario Partenza:</b> 13:00 <br><b>Luogo Arrivo:</b> Piazza Libertà - BASSANO DEL GRAPPA (VI) <br><b>Orario Arrivo:</b> 17:00 <br><b>Luogo Verifica:</b> sabato 17 ottobre, 14:30 <br><b>Punto Incontro DS:</b> Villa Cappello - CARTIGLIANO <br><b>Lunghezza KM:</b> 160 AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "CITTADELLA (PD)",
+    "indirizzo_ritrovo": "CITTADELLA",
+    "orario_partenza": "13:00",
+    "km": "160 AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara VENETO CLASSIC Strada VENETO CLASSIC ID Gara: 180727 | Data: 18/10/2026 INFORMAZIONI GENERALI Localita: Varie località",
+    "location_str": "CITTADELLA, CITTADELLA (PD), Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-18",
+        "descrizione": "La gara partirà da Cittadella, in Piazza Pierobon e dopo 2 km circa verrà dato il via ufficiale con il Km 0. il percorso è in linea fino al paese di Breganze, dove inizieranno i circuiti proposti anche gli scorsi anni per la medesima gara. La gara vedrà il circuito di 12 km da ripetere due volte della salita della Rosina, e il circuito della Tisa di 15 km da ripetere per intero 4 volte, ma la Tisa verrà percorsa 6 volte in totale (come l'anno precedente). Nel finale ci sarà Diesel Farm e l'ultimo strappo di Contrà Soarda. La corsa prevede 160 km.",
+        "luogo_ritrovo": null,
+        "indirizzo_ritrovo": "CITTADELLA",
+        "orario_ritrovo": "09:00",
+        "luogo_partenza": "CITTADELLA (PD)",
+        "orario_partenza": "13:00",
+        "luogo_arrivo": "Piazza Libertà - BASSANO DEL GRAPPA (VI)",
+        "orario_arrivo": "17:00",
+        "km": "160"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_UNDER_23_2026-10-24": {
+    "raceid": "183153",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183153&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 ID Gara: 183153 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> (1.13) Under 23 <br><b>Categorie Ammesse:</b> UNDER 23 <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 Piasco, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria <br><b>Note:</b> Orario partenze: ore 13:30 partenza JUNIOR M, a seguire U23M, a seguire U23 e Elite Donne Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 13:30 <br><b>Luogo Arrivo:</b> Via Assandria - a seguire <br><b>Orario Arrivo:</b> 15:30 <br><b>Luogo Verifica:</b> Dalle ore 10:00 alle 10:50 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 11:00 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 UN 719389Q MILESI NICOLAS INEOS GRENADIERS ACADEMY 2 UN 793077V BASSO DAVIDE BELTRAMI TSA TRE COLLI 3 UN A110246 FRIGO DAVIDE INEOS GRENADIERS ACADEMY 4 UN A263213 CAPELLO ROBERTO EF EDUCATION - AEVOLO 5 UN A077098 COLOMBO RICCARDO HAGENS BERMAN JAYCO 6 UN 797246F CATTANI ALESSANDRO TEAM TECHNIPES #INEMILIAROMAGNA 7 UN A026390 ARRIGHETTI NICOLO' GENERAL STORE -ESSEGIBI-F.LLI CURIA 8 UN 781419V ALUNNI TOMMASO MG K-VIS COSTRUZIONI E AMBIENTE 9 UN A183802 BERNARDI THOMAS ASD SWATT CLUB 10 UN A086595 BANFI FABIO VELO CLUB MENDRISIO AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "13:30",
+    "km": "19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 UN 719389Q MILESI NICOLAS INEOS GRENADIERS ACADEMY 2 UN 793077V BASSO DAVIDE BELTRAMI TSA TRE COLLI 3 UN A110246 FRIGO DAVIDE INEOS GRENADIERS ACADEMY 4 UN A263213 CAPELLO ROBERTO EF EDUCATION - AEVOLO 5 UN A077098 COLOMBO RICCARDO HAGENS BERMAN JAYCO 6 UN 797246F CATTANI ALESSANDRO TEAM TECHNIPES #INEMILIAROMAGNA 7 UN A026390 ARRIGHETTI NICOLO' GENERAL STORE -ESSEGIBI-F.LLI CURIA 8 UN 781419V ALUNNI TOMMASO MG K-VIS COSTRUZIONI E AMBIENTE 9 UN A183802 BERNARDI THOMAS ASD SWATT CLUB 10 UN A086595 BANFI FABIO VELO CLUB MENDRISIO AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 ID Gara: 183153 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "13:30",
+        "luogo_arrivo": "Via Assandria - a seguire",
+        "orario_arrivo": "15:30",
+        "km": "19,7"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "GARA_SU_STRADA_SAMATZAI_2026-05-10": {
+    "raceid": "181759",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=181759&site=strada_it",
+    "info": [
+      "GARA SU STRADA SAMATZAI - MEMORIAL QUIRINO FARRIS Strada GARA SU STRADA SAMATZAI - MEMORIAL QUIRINO FARRIS ID Gara: 181759 | <br><b>Data:</b> 10/05/2026 INFORMAZIONI GENERALI <br><b>Località:</b> SAMATZAI <br><b>Provincia:</b> CA <br><b>Categoria:</b> (1.30) Esordienti 1°/2° anno <br><b>Categorie Ammesse:</b> ESORDIENTI 1° E 2° ANNO, DONNE ESORDIENTI, DONNE ALLIEVE; <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> Criterium <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> ORTU VALENTINA <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> SAMA BIKE A.S.D. <br><b>Indirizzo:</b> VIA BATTISTA SANNA, 15/A <br><b>CAP:</b> 09020 <br><b>Città:</b> SAMATZAI <br><b>Provincia:</b> SU <br><b>Telefono:</b> 3498768237 <br><b>Email:</b> SAMABIKE@TISCALI.IT ISCRIZIONI <br><b>Luogo:</b> BAR PITZUS <br><b>Indirizzo:</b> VIA CAGLIARI, 09020 SAMATZAI, CA <br><b>Telefono:</b> 3472333289 <br><b>Email:</b> samabike@tiscali.it <br><b>Iscrizioni Dal - Al:</b> 24/04/2026 - 08/05/2026 RITROVO GIURIA Dettagli Giuria Ruolo Nome Giudice PRESIDENTE DI GIURIA CARTA MARTA COMPONENTE TIDDIA THOMAS GIUDICE DI ARRIVO SIDDI FABRIZIO PROVE 1 - GARA SU STRADA SAMATZAI 'MEMORIAL FARRIS QUIRINO' <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 10/05/2026 <br><b>Descrizione:</b> PRECORSO CITTADINO DI 3,5 KM, DA RIPETERE 7 VOLTE <br><b>Luogo Ritrovo:</b> SAMATZAI <br><b>Indirizzo Ritrovo:</b> VIA CAGLIARI PRESSO BAR PITZUS <br><b>Orario Ritrovo:</b> 08:00 <br><b>Luogo Partenza:</b> SAMATZAI <br><b>Orario Partenza:</b> 11:15 <br><b>Luogo Arrivo:</b> SAMATZAI <br><b>Orario Arrivo:</b> 12:00 <br><b>Luogo Verifica:</b> 8:00 <br><b>Punto Incontro DS:</b> 09:00 <br><b>Lunghezza KM:</b> 24,5 Servizi: SI RICHIEDE L'ANNULLAMENTO DEL MONTEPREMI. AMBULANZA SUL POSTO CLASSIFICHE ES1+ ED1+ED2 Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A266005 VIDILI FABIO CRAZY WHEELS - CYCLING ACADEMY 2 ES A255993 SANNA FRANCESCO CRAZY WHEELS - CYCLING ACADEMY 3 ES A173351 CORDA FRANCESCO POOL BIKE SERRAMANNA 4 ES A192833 BRANDANO ALBERTO S.C. TERRANOVA FANCELLO CICLI 5 ES A236579 SPANO GABRIELE S.C. PATTADA 6 ED A244053 SOLLA LINDA CRAZY WHEELS - CYCLING ACADEMY 7 ED A264511 PODDA MATILDE SAMABIKE 8 ES A161067 SABA ALBERTO U.C. GUSPINI A.S.D. 9 ES A324196 PIZZI ALESSANDRO S.C. OZIERESE 10 ES A186988 DOPPIU FRANCESCO ALGHERO BIKE A.S.D. 11 ES A186951 OLMO MATTEO U.C. GUSPINI A.S.D. 12 ES A354506 LOI SALVATORE LORENZO FABIO ARU ACADEMY S.R.L. A.R.L. 13 ED A207565 CAPPAI ARIANNA VELO CLUB SARROCH 14 ES A264402 LAI MARCO POOL BIKE SERRAMANNA 15 ED A207472 ARCADU GRETA S.C. PATTADA 16 ES A207514 PINNA FEDERICO VELO CLUB SARROCH 17 ED A226367 PUTZU EMMA CRAZY WHEELS - CYCLING ACADEMY 18 ED A240029 ABRIONI ALESSIA S.C. PATTADA 19 ED A285857 MADEDDU ANNA S.C. MONTEPONI A.S.D. ES2 + DA Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A210542 PILERI SALVATORE SAMABIKE 2 ES A258794 SANNA DARIO SAMABIKE 3 ES A161396 DONAPAI DAVIDE DUEPPI CYCLING PROJECT 4 ES A250016 SPIGA EMANUELE CANNEDU ITTIRI \"A. MANCA\" ASD 5 ES A273171 SERRA FEDERICO CRAZY WHEELS - CYCLING ACADEMY 6 DA A167861 CANCEDDA SORAYA VELO CLUB SARROCH 7 ES A218212 LODDO RUBEN SESTU BIKE A.S.D. 8 ES A223941 CORRIGA CARLO CRAZY WHEELS - CYCLING ACADEMY 9 ES A356571 COCCO EMANUELE SESTU BIKE A.S.D. 10 ES A165102 FARINELLI FABIO ALGHERO BIKE A.S.D. 11 ES A186954 OLMO GIANNI U.C. GUSPINI A.S.D. 12 ES A249987 DIEZ SALVATORE CANNEDU ITTIRI \"A. MANCA\" ASD 13 DA A228590 DELOGU GIULIA SESTU BIKE A.S.D. 14 ES A329820 SANNA ANTONIO S.C. OZIERESE 15 ES A241863 CARBONI ANDREA ALGHERO BIKE A.S.D. 16 ES A243803 PILIA NICOLA GIALETO CICLISMO 17 ES A243548 BACHIS CRISTIAN S.C. MONTEPONI A.S.D. 18 ES A281647 TICCA RICCARDO G.S. PEDALE SINISCOLESE 19 ES A146292 CALLAI GABRIELE POOL BIKE SERRAMANNA 20 ES A235818 PARODO IVAN LUIGI ALGHERO BIKE A.S.D. 21 ES A207209 MARRAS STEFANO ALGHERO BIKE A.S.D. 22 ES A355296 CARVALHO CAIO EDMOND SESTU BIKE A.S.D. 23 ES A252571 FAZIO MATTIA FABIO ARU ACADEMY S.R.L. A.R.L. 24 DA A228066 ORIONE SILVIA SAMABIKE 25 DA A223766 GHIANI CARLOTTA FABIO ARU ACADEMY S.R.L. A.R.L."
+    ]
+  },
+  "RINVIATA_10_TROFEO_DONINI_LOGISTICA_2026-08-15": {
+    "raceid": "180139",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180139&site=strada_it",
+    "info": [
+      "--------RINVIATA-----------10° TROFEO DONINI LOGISTICA Strada --------RINVIATA-----------10° TROFEO DONINI LOGISTICA ID Gara: 180139 | <br><b>Data:</b> 15/08/2026 INFORMAZIONI GENERALI Localita: PIEVE VERGONTE VB <br><b>Provincia:</b> VB <br><b>Categoria:</b> Promiscua De - Da <br><b>Categorie Ammesse:</b> PROMISCUA DONNE ESORDIENTI-DONNE ALLIEVE <br><b>Categoria Geografica:</b> Regionale <br><b>Specifica Gara:</b> PROVA VALIDA CAMP. REG VALLE D'AOSTA <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> ROCCA MARCO Vice <br><b>Direttore di Corsa:</b> LIETTA PAOLA <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> A.S.D. PEDALE OSSOLANO <br><b>Indirizzo:</b> PIAZZA STAZIONE <br><b>CAP:</b> 28886 Citta: PIEVE VERGONTE <br><b>Provincia:</b> VB <br><b>Telefono:</b> 3351434830 <br><b>Email:</b> INFO@CICLOMANIA.COM ISCRIZIONI <br><b>Luogo:</b> A.S.D. PEDALE OSSOLANO IDROWELD <br><b>Indirizzo:</b> PIAZZA STAZIONE, 28886 PIEVE VERGONT, VB <br><b>Telefono:</b> 3351434830 <br><b>Email:</b> INFO@CICLOMANIA.COM Sito: INFO@CICLOMANIA.COM <br><b>Iscrizioni Dal - Al:</b> - 13/08/2026 RITROVO PROVE 1 - 10° TROFEO DONINI LOGISTICA <br><b>Prova:</b> 1 <br><b>Data:</b> 15/08/2026 <br><b>Descrizione:</b> CIRCUITO DI 4,8 KM DA RIPETERE 7 VOLTE: Via XIII Martiri, Via Dottor Cicoletti, Via Monterosa, Via Piedimulera, Inizio Giro: Via Matteotti, Via 1° Maggio, Via alla centralina, Via Carlo Marx, Via Massari, Via XIII Martiri, Via Dottor Cicoletti, Via Monterosa, Via Piedimulera, (7 giri). Al termine del 7° giro da Via Piedimulera, direzione Bivio Anza, Via S. Rocco, Fomarco (Arrivo) <br><b>Note:</b> Possibilità di pranzo a prezzi convenzionati e grigliata. per prenotazioni 3473571367 entro il 12/08/2026 <br><b>Luogo Ritrovo:</b> FOMARCO (PIEVE VERGONTE) <br><b>Indirizzo Ritrovo:</b> CAMPO SPORTIVO VIA DE GASPERI <br><b>Orario Ritrovo:</b> 11:00 <br><b>Luogo Partenza:</b> VIA XIII MARTIRI PIEVE VERGONTE <br><b>Orario Partenza:</b> 13:00 <br><b>Luogo Arrivo:</b> FOMARCO (PIEVE VERGONTE) <br><b>Orario Arrivo:</b> 14:00 <br><b>Luogo Verifica:</b> 11:00-12:00 <br><b>Punto Incontro DS:</b> 12:00 <br><b>Lunghezza KM:</b> 35,9 Servizi: PRONTO SOCCORSO PIU' VICINO: DOMODOSSOLA <br><b>Indirizzo:</b> Via largo Caduti Lager nazisti 1 <br><b>Telefono:</b>0324/4911 AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "FOMARCO (PIEVE VERGONTE)",
+    "indirizzo_ritrovo": "CAMPO SPORTIVO VIA DE GASPERI",
+    "orario_partenza": "13:00",
+    "km": "35,9 Servizi: PRONTO SOCCORSO PIU' VICINO: DOMODOSSOLA",
+    "location_str": "CAMPO SPORTIVO VIA DE GASPERI, FOMARCO (PIEVE VERGONTE), Italia",
+    "lat": 46.01486,
+    "lng": 8.25553
+  },
+  "GIRO_DI_CAMPANIA_2026-09-20": {
+    "raceid": "182894",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=182894&site=strada_it",
+    "info": [
+      "GIRO DI CAMPANIA Strada GIRO DI CAMPANIA ID Gara: 182894 | <br><b>Data:</b> 20/09/2026 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> CE <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> TERENZI SPORT EVENTI S.S.D. A R.L. <br><b>Indirizzo:</b> VIA PAOLO EMILIO 7 <br><b>CAP:</b> 00192 Citta: ROMA <br><b>Provincia:</b> RM <br><b>Telefono:</b> 3777075965 <br><b>Email:</b> terenzisporteventi@gmail.com ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA PAOLO EMILIO 7",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA PAOLO EMILIO 7, Italia",
+    "tappe": [],
+    "lat": 41.90936,
+    "lng": 12.46325
   }
 }

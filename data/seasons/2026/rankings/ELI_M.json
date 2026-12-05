@@ -144,6 +144,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "FIORIN_MATTEO",
+    "cognome": "FIORIN",
+    "nome": "MATTEO",
+    "team_id": "SOLME_OLMO_ARVEDI",
+    "team_nome": "SOLME - OLMO - ARVEDI",
+    "punti": 235,
+    "vittorie": 3,
+    "gare": 10,
+    "p1": 3,
+    "p2": 2,
+    "p3": 1,
+    "pout": 4,
+    "pos": 10,
+    "trend": 1
+  },
+  {
     "atleta_id": "CRESCIOLI_GIOSUE",
     "cognome": "CRESCIOLI",
     "nome": "GIOSUE'",
@@ -156,24 +172,8 @@
     "p2": 3,
     "p3": 1,
     "pout": 15,
-    "pos": 10,
-    "trend": 0
-  },
-  {
-    "atleta_id": "FIORIN_MATTEO",
-    "cognome": "FIORIN",
-    "nome": "MATTEO",
-    "team_id": "SOLME_OLMO_ARVEDI",
-    "team_nome": "SOLME - OLMO - ARVEDI",
-    "punti": 223,
-    "vittorie": 3,
-    "gare": 10,
-    "p1": 3,
-    "p2": 2,
-    "p3": 1,
-    "pout": 4,
     "pos": 11,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "BICELLI_MICHELE",
@@ -309,7 +309,7 @@
     "nome": "SIMONE",
     "team_id": "SOLME_OLMO_ARVEDI",
     "team_nome": "SOLME - OLMO - ARVEDI",
-    "punti": 184,
+    "punti": 186,
     "vittorie": 1,
     "gare": 13,
     "p1": 1,
@@ -416,6 +416,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "BOZZOLA_MIRKO",
+    "cognome": "BOZZOLA",
+    "nome": "MIRKO",
+    "team_id": "A_S_D_S_C_PADOVANI",
+    "team_nome": "A.S.D. S.C. PADOVANI",
+    "punti": 168,
+    "vittorie": 2,
+    "gare": 8,
+    "p1": 2,
+    "p2": 2,
+    "p3": 1,
+    "pout": 3,
+    "pos": 27,
+    "trend": 1
+  },
+  {
     "atleta_id": "OIOLI_MANUEL",
     "cognome": "OIOLI",
     "nome": "MANUEL",
@@ -428,24 +444,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 4,
-    "pos": 27,
-    "trend": 0
-  },
-  {
-    "atleta_id": "BOZZOLA_MIRKO",
-    "cognome": "BOZZOLA",
-    "nome": "MIRKO",
-    "team_id": "A_S_D_S_C_PADOVANI",
-    "team_nome": "A.S.D. S.C. PADOVANI",
-    "punti": 163,
-    "vittorie": 2,
-    "gare": 8,
-    "p1": 2,
-    "p2": 2,
-    "p3": 1,
-    "pout": 3,
     "pos": 28,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "BIANCALANI_ANDREA",
@@ -480,6 +480,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "BOSCARO_DAVIDE",
+    "cognome": "BOSCARO",
+    "nome": "DAVIDE",
+    "team_id": "A_S_D_S_C_PADOVANI",
+    "team_nome": "A.S.D. S.C. PADOVANI",
+    "punti": 160,
+    "vittorie": 2,
+    "gare": 6,
+    "p1": 2,
+    "p2": 3,
+    "p3": 0,
+    "pout": 1,
+    "pos": 31,
+    "trend": 4
+  },
+  {
     "atleta_id": "ZUMSTEG_NICOLA",
     "cognome": "ZUMSTEG",
     "nome": "NICOLA",
@@ -492,8 +508,8 @@
     "p2": 2,
     "p3": 1,
     "pout": 3,
-    "pos": 31,
-    "trend": 0
+    "pos": 32,
+    "trend": -1
   },
   {
     "atleta_id": "MENGHINI_ALESSIO",
@@ -508,8 +524,8 @@
     "p2": 2,
     "p3": 1,
     "pout": 5,
-    "pos": 32,
-    "trend": 0
+    "pos": 33,
+    "trend": -1
   },
   {
     "atleta_id": "NEGRENTE_MATTIA",
@@ -524,8 +540,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 5,
-    "pos": 33,
-    "trend": 0
+    "pos": 34,
+    "trend": -1
   },
   {
     "atleta_id": "PIZZI_NICOLO",
@@ -540,24 +556,24 @@
     "p2": 1,
     "p3": 2,
     "pout": 5,
-    "pos": 34,
-    "trend": 0
+    "pos": 35,
+    "trend": -1
   },
   {
-    "atleta_id": "BOSCARO_DAVIDE",
-    "cognome": "BOSCARO",
-    "nome": "DAVIDE",
+    "atleta_id": "QUAGLIA_TOMMASO",
+    "cognome": "QUAGLIA",
+    "nome": "TOMMASO",
     "team_id": "A_S_D_S_C_PADOVANI",
     "team_nome": "A.S.D. S.C. PADOVANI",
-    "punti": 145,
-    "vittorie": 2,
-    "gare": 6,
-    "p1": 2,
-    "p2": 3,
+    "punti": 140,
+    "vittorie": 0,
+    "gare": 8,
+    "p1": 0,
+    "p2": 2,
     "p3": 0,
-    "pout": 1,
-    "pos": 35,
-    "trend": 0
+    "pout": 6,
+    "pos": 36,
+    "trend": 2
   },
   {
     "atleta_id": "BAGNARA_LUCA",
@@ -572,8 +588,8 @@
     "p2": 1,
     "p3": 2,
     "pout": 8,
-    "pos": 36,
-    "trend": 0
+    "pos": 37,
+    "trend": -1
   },
   {
     "atleta_id": "DELLE_VEDOVE_ALESSIO",
@@ -588,24 +604,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 5,
-    "pos": 37,
-    "trend": 0
-  },
-  {
-    "atleta_id": "QUAGLIA_TOMMASO",
-    "cognome": "QUAGLIA",
-    "nome": "TOMMASO",
-    "team_id": "A_S_D_S_C_PADOVANI",
-    "team_nome": "A.S.D. S.C. PADOVANI",
-    "punti": 134,
-    "vittorie": 0,
-    "gare": 8,
-    "p1": 0,
-    "p2": 2,
-    "p3": 0,
-    "pout": 6,
     "pos": 38,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "DE_LONGHI_LORENZO",
@@ -960,6 +960,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "ZOZULIA_ANDRII",
+    "cognome": "ZOZULIA",
+    "nome": "ANDRII",
+    "team_id": "UCRAINA",
+    "team_nome": "UCRAINA",
+    "punti": 92,
+    "vittorie": 1,
+    "gare": 7,
+    "p1": 1,
+    "p2": 0,
+    "p3": 3,
+    "pout": 3,
+    "pos": 61,
+    "trend": 6
+  },
+  {
     "atleta_id": "JACKOWIAK_JAN_MICHAL",
     "cognome": "JACKOWIAK",
     "nome": "JAN MICHAL",
@@ -972,8 +988,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 61,
-    "trend": 0
+    "pos": 62,
+    "trend": -1
   },
   {
     "atleta_id": "DATI_TOMMASO",
@@ -988,8 +1004,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 62,
-    "trend": 0
+    "pos": 63,
+    "trend": -1
   },
   {
     "atleta_id": "DRIESEN_NIELS",
@@ -1004,8 +1020,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 3,
-    "pos": 63,
-    "trend": 0
+    "pos": 64,
+    "trend": -1
   },
   {
     "atleta_id": "STEFANELLI_ANDREA",
@@ -1020,8 +1036,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 5,
-    "pos": 64,
-    "trend": 0
+    "pos": 65,
+    "trend": -1
   },
   {
     "atleta_id": "BERTONCELLI_KEVIN",
@@ -1036,8 +1052,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 4,
-    "pos": 65,
-    "trend": 0
+    "pos": 66,
+    "trend": -1
   },
   {
     "atleta_id": "RACCANI_SIMONE",
@@ -1052,24 +1068,8 @@
     "p2": 0,
     "p3": 2,
     "pout": 1,
-    "pos": 66,
-    "trend": 0
-  },
-  {
-    "atleta_id": "ZOZULIA_ANDRII",
-    "cognome": "ZOZULIA",
-    "nome": "ANDRII",
-    "team_id": "UCRAINA",
-    "team_nome": "UCRAINA",
-    "punti": 82,
-    "vittorie": 1,
-    "gare": 7,
-    "p1": 1,
-    "p2": 0,
-    "p3": 3,
-    "pout": 3,
     "pos": 67,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "PALTRINIERI_MATTEO",
@@ -1648,6 +1648,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "GODIZZI_ANDREA",
+    "cognome": "GODIZZI",
+    "nome": "ANDREA",
+    "team_id": "ASD_G_C_SISSIO_TEAM",
+    "team_nome": "ASD G.C. SISSIO TEAM",
+    "punti": 58,
+    "vittorie": 0,
+    "gare": 9,
+    "p1": 0,
+    "p2": 0,
+    "p3": 1,
+    "pout": 8,
+    "pos": 104,
+    "trend": 6
+  },
+  {
     "atleta_id": "PARRAVANO_FRANCESCO",
     "cognome": "PARRAVANO",
     "nome": "FRANCESCO",
@@ -1660,8 +1676,8 @@
     "p2": 1,
     "p3": 1,
     "pout": 2,
-    "pos": 104,
-    "trend": 0
+    "pos": 105,
+    "trend": -1
   },
   {
     "atleta_id": "REMELLI_CRISTIAN",
@@ -1676,8 +1692,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 5,
-    "pos": 105,
-    "trend": 0
+    "pos": 106,
+    "trend": -1
   },
   {
     "atleta_id": "MILESI_NICOLAS",
@@ -1692,8 +1708,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 106,
-    "trend": 0
+    "pos": 107,
+    "trend": -1
   },
   {
     "atleta_id": "NOVAK_SAMUEL",
@@ -1708,8 +1724,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 2,
-    "pos": 107,
-    "trend": 0
+    "pos": 108,
+    "trend": -1
   },
   {
     "atleta_id": "PONOMAR_ANDRII",
@@ -1724,8 +1740,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 108,
-    "trend": 0
+    "pos": 109,
+    "trend": -1
   },
   {
     "atleta_id": "ZANUTTA_DAVID",
@@ -1740,24 +1756,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 109,
-    "trend": 0
-  },
-  {
-    "atleta_id": "GODIZZI_ANDREA",
-    "cognome": "GODIZZI",
-    "nome": "ANDREA",
-    "team_id": "ASD_G_C_SISSIO_TEAM",
-    "team_nome": "ASD G.C. SISSIO TEAM",
-    "punti": 55,
-    "vittorie": 0,
-    "gare": 9,
-    "p1": 0,
-    "p2": 0,
-    "p3": 1,
-    "pout": 8,
     "pos": 110,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "MORLINO_LUCA",
@@ -2336,6 +2336,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "BANFI_FABIO",
+    "cognome": "BANFI",
+    "nome": "FABIO",
+    "team_id": "V_C_MENDRISIO",
+    "team_nome": "V.C.MENDRISIO",
+    "punti": 40,
+    "vittorie": 0,
+    "gare": 5,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 5,
+    "pos": 147,
+    "trend": 23
+  },
+  {
     "atleta_id": "BUCK_JONES_HUW",
     "cognome": "BUCK",
     "nome": "JONES HUW",
@@ -2348,8 +2364,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 147,
-    "trend": 0
+    "pos": 148,
+    "trend": -1
   },
   {
     "atleta_id": "QUARANTA_SAMUEL",
@@ -2364,8 +2380,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 148,
-    "trend": 0
+    "pos": 149,
+    "trend": -1
   },
   {
     "atleta_id": "POOT_MATS",
@@ -2380,8 +2396,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 149,
-    "trend": 0
+    "pos": 150,
+    "trend": -1
   },
   {
     "atleta_id": "BARBUTO_RICCARDO",
@@ -2396,8 +2412,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 150,
-    "trend": 0
+    "pos": 151,
+    "trend": -1
   },
   {
     "atleta_id": "SAINT_MARTIN_PIERRE",
@@ -2412,8 +2428,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 151,
-    "trend": 0
+    "pos": 152,
+    "trend": -1
   },
   {
     "atleta_id": "PELLEGRINI_ALESSANDRO",
@@ -2428,8 +2444,8 @@
     "p2": 0,
     "p3": 2,
     "pout": 2,
-    "pos": 152,
-    "trend": 0
+    "pos": 153,
+    "trend": -1
   },
   {
     "atleta_id": "TAVELLI_SEBASTIANO",
@@ -2444,8 +2460,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 153,
-    "trend": 0
+    "pos": 154,
+    "trend": -1
   },
   {
     "atleta_id": "TIRRY_ARTHUR",
@@ -2460,8 +2476,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 154,
-    "trend": 0
+    "pos": 155,
+    "trend": -1
   },
   {
     "atleta_id": "TERADA_YOSHIKI",
@@ -2476,8 +2492,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 155,
-    "trend": 0
+    "pos": 156,
+    "trend": -1
   },
   {
     "atleta_id": "DREI_RICCARDO",
@@ -2492,8 +2508,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 2,
-    "pos": 156,
-    "trend": 0
+    "pos": 157,
+    "trend": -1
   },
   {
     "atleta_id": "GIULIANO_DARIO",
@@ -2508,8 +2524,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 157,
-    "trend": 0
+    "pos": 158,
+    "trend": -1
   },
   {
     "atleta_id": "TAILLIEU_ALDO",
@@ -2524,8 +2540,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 158,
-    "trend": 0
+    "pos": 159,
+    "trend": -1
   },
   {
     "atleta_id": "UMBA_LOPEZ_ABNER_SANTIAGO",
@@ -2540,8 +2556,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 159,
-    "trend": 0
+    "pos": 160,
+    "trend": -1
   },
   {
     "atleta_id": "SMITH_WILLIAM",
@@ -2556,8 +2572,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 160,
-    "trend": 0
+    "pos": 161,
+    "trend": -1
   },
   {
     "atleta_id": "PEZZO_ROSOLA_KEVIN",
@@ -2572,8 +2588,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 161,
-    "trend": 0
+    "pos": 162,
+    "trend": -1
   },
   {
     "atleta_id": "BALLERINI_MATTIA",
@@ -2588,8 +2604,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 2,
-    "pos": 162,
-    "trend": 0
+    "pos": 163,
+    "trend": -1
   },
   {
     "atleta_id": "BIONDANI_RICCARDO",
@@ -2604,8 +2620,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 163,
-    "trend": 0
+    "pos": 164,
+    "trend": -1
   },
   {
     "atleta_id": "TELA_RAFFAELE",
@@ -2620,8 +2636,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 2,
-    "pos": 164,
-    "trend": 0
+    "pos": 165,
+    "trend": -1
   },
   {
     "atleta_id": "BARCELO_JAUME",
@@ -2636,8 +2652,8 @@
     "p2": 1,
     "p3": 1,
     "pout": 1,
-    "pos": 165,
-    "trend": 0
+    "pos": 166,
+    "trend": -1
   },
   {
     "atleta_id": "FRIUS_ALESSIO",
@@ -2652,8 +2668,24 @@
     "p2": 0,
     "p3": 0,
     "pout": 7,
-    "pos": 166,
-    "trend": 0
+    "pos": 167,
+    "trend": -1
+  },
+  {
+    "atleta_id": "PERANI_RICCARDO",
+    "cognome": "PERANI",
+    "nome": "RICCARDO",
+    "team_id": "BELTRAMI_TSA_TRE_COLLI",
+    "team_nome": "BELTRAMI TSA TRE COLLI",
+    "punti": 34,
+    "vittorie": 0,
+    "gare": 3,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 3,
+    "pos": 168,
+    "trend": 13
   },
   {
     "atleta_id": "DE_GENDT_LEANDER",
@@ -2668,8 +2700,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 167,
-    "trend": 0
+    "pos": 169,
+    "trend": -2
   },
   {
     "atleta_id": "BOLDYREV_MATVEI",
@@ -2684,8 +2716,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 168,
-    "trend": 0
+    "pos": 170,
+    "trend": -2
   },
   {
     "atleta_id": "BALDIE_JACK_WILLIAM",
@@ -2700,24 +2732,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 169,
-    "trend": 0
-  },
-  {
-    "atleta_id": "BANFI_FABIO",
-    "cognome": "BANFI",
-    "nome": "FABIO",
-    "team_id": "V_C_MENDRISIO",
-    "team_nome": "V.C.MENDRISIO",
-    "punti": 32,
-    "vittorie": 0,
-    "gare": 5,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 5,
-    "pos": 170,
-    "trend": 0
+    "pos": 171,
+    "trend": -2
   },
   {
     "atleta_id": "DE_LAURENTIIS_GIUSEPPE",
@@ -2732,8 +2748,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 6,
-    "pos": 171,
-    "trend": 0
+    "pos": 172,
+    "trend": -1
   },
   {
     "atleta_id": "SPANIO_MATTEO",
@@ -2748,8 +2764,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 172,
-    "trend": 0
+    "pos": 173,
+    "trend": -1
   },
   {
     "atleta_id": "ALARI_SAMUELE",
@@ -2764,8 +2780,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 173,
-    "trend": 0
+    "pos": 174,
+    "trend": -1
   },
   {
     "atleta_id": "GONCHAROV_VLADIMIR",
@@ -2780,8 +2796,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 174,
-    "trend": 0
+    "pos": 175,
+    "trend": -1
   },
   {
     "atleta_id": "GAL_RYAN",
@@ -2796,8 +2812,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 175,
-    "trend": 0
+    "pos": 176,
+    "trend": -1
   },
   {
     "atleta_id": "BOZICEVICH_MATTEO_LAPO",
@@ -2812,8 +2828,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 176,
-    "trend": 0
+    "pos": 177,
+    "trend": -1
   },
   {
     "atleta_id": "BUGAENKO_VIKTOR",
@@ -2828,8 +2844,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 177,
-    "trend": 0
+    "pos": 178,
+    "trend": -1
   },
   {
     "atleta_id": "CAROLLO_FRANCESCO",
@@ -2844,8 +2860,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 178,
-    "trend": 0
+    "pos": 179,
+    "trend": -1
   },
   {
     "atleta_id": "CATTIVELLI_MATTEO",
@@ -2860,8 +2876,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 179,
-    "trend": 0
+    "pos": 180,
+    "trend": -1
   },
   {
     "atleta_id": "STUSSI_COLIN",
@@ -2876,24 +2892,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 180,
-    "trend": 0
-  },
-  {
-    "atleta_id": "PERANI_RICCARDO",
-    "cognome": "PERANI",
-    "nome": "RICCARDO",
-    "team_id": "BELTRAMI_TSA_TRE_COLLI",
-    "team_nome": "BELTRAMI TSA TRE COLLI",
-    "punti": 30,
-    "vittorie": 0,
-    "gare": 3,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 3,
     "pos": 181,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "CONFORTI_LORENZO",
@@ -3456,6 +3456,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "BALDINI_MATTEO",
+    "cognome": "BALDINI",
+    "nome": "MATTEO",
+    "team_id": "GOODSHOP_YOYOGURT",
+    "team_nome": "GOODSHOP YOYOGURT",
+    "punti": 22,
+    "vittorie": 0,
+    "gare": 5,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 5,
+    "pos": 217,
+    "trend": 4
+  },
+  {
     "atleta_id": "SWAN_BAILEY",
     "cognome": "SWAN",
     "nome": "BAILEY",
@@ -3468,8 +3484,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 217,
-    "trend": 0
+    "pos": 218,
+    "trend": -1
   },
   {
     "atleta_id": "DEL_CUCINA_RICCARDO",
@@ -3484,8 +3500,8 @@
     "p2": 1,
     "p3": 1,
     "pout": 0,
-    "pos": 218,
-    "trend": 0
+    "pos": 219,
+    "trend": -1
   },
   {
     "atleta_id": "BOLOGNESI_FILIPPO",
@@ -3500,8 +3516,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 219,
-    "trend": 0
+    "pos": 220,
+    "trend": -1
   },
   {
     "atleta_id": "NOCERINO_CIRO",
@@ -3516,24 +3532,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 5,
-    "pos": 220,
-    "trend": 0
-  },
-  {
-    "atleta_id": "BALDINI_MATTEO",
-    "cognome": "BALDINI",
-    "nome": "MATTEO",
-    "team_id": "GOODSHOP_YOYOGURT",
-    "team_nome": "GOODSHOP YOYOGURT",
-    "punti": 21,
-    "vittorie": 0,
-    "gare": 5,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 5,
     "pos": 221,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "SERANGELI_GIACOMO",

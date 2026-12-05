@@ -32345,5 +32345,335 @@
     ],
     "lat": 41.07586,
     "lng": 14.33165
+  },
+  "9_TROFEO_COMUNE_DI_MARCARIA_2026-10-11_ESORDIENTI_1_ANNO": {
+    "raceid": "181819",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=181819&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | <br><b>Data:</b> 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA <br><b>Provincia:</b> MN <br><b>Categoria:</b> (1.26) Esordienti 1° anno <br><b>Categorie Ammesse:</b> ESORDIENTI 1 anno LIMITATA A 120 ISCRITTI <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> Criterium <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> PEZZINI SIMONE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> U.C. CERESARESE A.S. DILETTANTISTICA <br><b>Indirizzo:</b> VIA TRIFOGLIO 2 <br><b>CAP:</b> 46040 Citta: CERESARA <br><b>Provincia:</b> MN <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> SIMONEPEZZINI@TISCALI.IT ISCRIZIONI <br><b>Indirizzo:</b> , , <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> simonepezzini@tiscali.it RITROVO GIURIA Dettagli Giuria Ruolo Nome Giudice GIUDICE DI ARRIVO BERTAZZONI ALESSANDRO COMPONENTE BASTONI NOEMI PRESIDENTE DI GIURIA FONTANA CLARA COMPONENTE GALUPPINI ANNA PROVE 1 - 9° TROFEO COMUNE DI MARCARIA <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 11/10/2026 <br><b>Descrizione:</b> CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE <br><b>Luogo Ritrovo:</b> MARCARIA <br><b>Indirizzo Ritrovo:</b> VIA CRISPI 121 <br><b>Orario Ritrovo:</b> 12:00 <br><b>Luogo Partenza:</b> MARCARIA - VIA CRISPI <br><b>Orario Partenza:</b> 15:30 <br><b>Luogo Verifica:</b> 12:30 - 13:40 <br><b>Punto Incontro DS:</b> 13:45 BIBLIOTECA COMUNALE <br><b>Lunghezza KM:</b> 30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "MARCARIA",
+    "indirizzo_ritrovo": "VIA CRISPI 121",
+    "orario_partenza": "15:30",
+    "km": "30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | Data: 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA",
+    "location_str": "VIA CRISPI 121, MARCARIA, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-11",
+        "descrizione": "CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE",
+        "luogo_ritrovo": "MARCARIA",
+        "indirizzo_ritrovo": "VIA CRISPI 121",
+        "orario_ritrovo": "12:00",
+        "luogo_partenza": "MARCARIA - VIA CRISPI",
+        "orario_partenza": "15:30",
+        "luogo_arrivo": null,
+        "orario_arrivo": null,
+        "km": "30"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "9_TROFEO_COMUNE_DI_MARCARIA_2026-10-11_ESORDIENTI_2_ANNO": {
+    "raceid": "181819",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=181819&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | <br><b>Data:</b> 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA <br><b>Provincia:</b> MN <br><b>Categoria:</b> (1.26) Esordienti 1° anno <br><b>Categorie Ammesse:</b> ESORDIENTI 1 anno LIMITATA A 120 ISCRITTI <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> Criterium <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Direttore di Corsa:</b> PEZZINI SIMONE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> U.C. CERESARESE A.S. DILETTANTISTICA <br><b>Indirizzo:</b> VIA TRIFOGLIO 2 <br><b>CAP:</b> 46040 Citta: CERESARA <br><b>Provincia:</b> MN <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> SIMONEPEZZINI@TISCALI.IT ISCRIZIONI <br><b>Indirizzo:</b> , , <br><b>Telefono:</b> 3397165989 <br><b>Email:</b> simonepezzini@tiscali.it RITROVO GIURIA Dettagli Giuria Ruolo Nome Giudice GIUDICE DI ARRIVO BERTAZZONI ALESSANDRO COMPONENTE BASTONI NOEMI PRESIDENTE DI GIURIA FONTANA CLARA COMPONENTE GALUPPINI ANNA PROVE 1 - 9° TROFEO COMUNE DI MARCARIA <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 11/10/2026 <br><b>Descrizione:</b> CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE <br><b>Luogo Ritrovo:</b> MARCARIA <br><b>Indirizzo Ritrovo:</b> VIA CRISPI 121 <br><b>Orario Ritrovo:</b> 12:00 <br><b>Luogo Partenza:</b> MARCARIA - VIA CRISPI <br><b>Orario Partenza:</b> 15:30 <br><b>Luogo Verifica:</b> 12:30 - 13:40 <br><b>Punto Incontro DS:</b> 13:45 BIBLIOTECA COMUNALE <br><b>Lunghezza KM:</b> 30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "MARCARIA",
+    "indirizzo_ritrovo": "VIA CRISPI 121",
+    "orario_partenza": "15:30",
+    "km": "30 CLASSIFICHE Ordine d'arrivo prova 9° Pos. Cat. Cod. FCI Nome Atleta Club 1 ES A241903 FRAGUGLIA NICOLO' TEAM SENAGHESE GUERRINI 2 ES A270452 BRAGA LORENZO TEAM SENAGHESE GUERRINI 3 ES A202868 PEDROTTI IAGO TEAM SENAGHESE GUERRINI 4 ES A230300 ZANARDINI LEONARDO MAZZANO A.S.D. 5 ES A178736 GAMBA ERIK CICLISTICA TREVIGLIESE 6 ES A201431 FERRARI NICOLAS MARIA A.S.D. CICLISTICA 2000 7 ES A377956 MATTEAZZI DIEGO A.S.D. U.S. F. COPPI MONTECCHIO P. 8 ES A160310 SANSONI ALESSIO MAZZANO A.S.D. 9 ES A223330 AZZOLINI ALESSIO S. C. MINCIO-CHIESE A.S.D 10 ES A221441 BERTUCCI DIEGO S. C. MINCIO-CHIESE A.S.D AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 9° TROFEO COMUNE DI MARCARIA Strada 9° TROFEO COMUNE DI MARCARIA ID Gara: 181819 | Data: 11/10/2026 INFORMAZIONI GENERALI Localita: MARCARIA",
+    "location_str": "VIA CRISPI 121, MARCARIA, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-11",
+        "descrizione": "CIRCUITO DI 2000 METRI DA RIPETERE 15 VOLTE",
+        "luogo_ritrovo": "MARCARIA",
+        "indirizzo_ritrovo": "VIA CRISPI 121",
+        "orario_ritrovo": "12:00",
+        "luogo_partenza": "MARCARIA - VIA CRISPI",
+        "orario_partenza": "15:30",
+        "luogo_arrivo": null,
+        "orario_arrivo": null,
+        "km": "30"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "GIRO_DEL_VENETO_2026-10-14": {
+    "raceid": "180725",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180725&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DEL VENETO Strada GIRO DEL VENETO ID Gara: 180725 | <br><b>Data:</b> 14/10/2026 INFORMAZIONI GENERALI Localita: Varie località <br><b>Provincia:</b> VI <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categorie Ammesse:</b> La corsa è riservata ai corridori di categoria Elite <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Direttore di Corsa:</b> SARDI ROBERTO Vice <br><b>Direttore di Corsa:</b> NEGRO ANDREA MARCO <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23 <br><b>CAP:</b> 36063 Citta: MAROSTICA <br><b>Provincia:</b> VI <br><b>Telefono:</b> 04441270164 <br><b>Email:</b> INFO@VENTUROSPORT.COM ISCRIZIONI <br><b>Luogo:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23, 36063 MAROSTICA, VI <br><b>Telefono:</b> 347 490 7684 <br><b>Email:</b> teams@ppsportevents.com Sito: https://www.girodelveneto.com <br><b>Iscrizioni Dal - Al:</b> 01/10/2026 - 11/10/2026 RITROVO PROVE 1 - GIRO DEL VENETO <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 14/10/2026 <br><b>Descrizione:</b> La gara prenderà il via da Piazza Bra', Verona, con un trasferimento di circa 8km, dove verrà dato il via ufficiale. il percorso sarà pianeggiante fino al comune di Barbarano Mossano dove inizierà un tratto vallonato fino ad Arcugnano, con l'ingresso in circuito di 15 da ripetere per intero cinque volte, con il sesto passaggio sotto l'arco di arrivo che sarà appunto l'arrivo. Il percorso è di 175km. <br><b>Luogo Ritrovo:</b> Piazza Bra <br><b>Indirizzo Ritrovo:</b> VERONA <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Piazza Bra - VERONA <br><b>Orario Partenza:</b> 12:30 <br><b>Luogo Arrivo:</b> Viale Dieci Giugno - MONTE BERICO (VI) <br><b>Orario Arrivo:</b> 17:00 <br><b>Luogo Verifica:</b> martedì 13 ottobre, 14:30 <br><b>Punto Incontro DS:</b> Villa Cappello - CARTIGLIANO <br><b>Lunghezza KM:</b> 175 AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piazza Bra",
+    "indirizzo_ritrovo": "VERONA",
+    "orario_partenza": "12:30",
+    "km": "175 AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DEL VENETO Strada GIRO DEL VENETO ID Gara: 180725 | Data: 14/10/2026 INFORMAZIONI GENERALI Localita: Varie località",
+    "location_str": "VERONA, Piazza Bra, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-14",
+        "descrizione": "La gara prenderà il via da Piazza Bra', Verona, con un trasferimento di circa 8km, dove verrà dato il via ufficiale. il percorso sarà pianeggiante fino al comune di Barbarano Mossano dove inizierà un tratto vallonato fino ad Arcugnano, con l'ingresso in circuito di 15 da ripetere per intero cinque volte, con il sesto passaggio sotto l'arco di arrivo che sarà appunto l'arrivo. Il percorso è di 175km.",
+        "luogo_ritrovo": "Piazza Bra",
+        "indirizzo_ritrovo": "VERONA",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Piazza Bra - VERONA",
+        "orario_partenza": "12:30",
+        "luogo_arrivo": "Viale Dieci Giugno - MONTE BERICO (VI)",
+        "orario_arrivo": "17:00",
+        "km": "175"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "76_TARGA_CROCIFISSO_2026-10-18": {
+    "raceid": "178998",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=178998&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 76^ TARGA CROCIFISSO Strada 76^ TARGA CROCIFISSO ID Gara: 178998 | <br><b>Data:</b> 18/10/2026 INFORMAZIONI GENERALI Localita: POLIGNANO A MARE <br><b>Provincia:</b> BA <br><b>Categoria:</b> (1.12) Elite e Under 23 <br><b>Categorie Ammesse:</b> Under23 ed Elite <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Direttore di Corsa:</b> MESSUTI NICOLA Vice <br><b>Direttore di Corsa:</b> SOLIMENO ANTONIO <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> ASD PUGLIA CYCLING <br><b>Indirizzo:</b> VIA SAC. PROF. MAURO D'ADDATO 5 <br><b>CAP:</b> 76011 Citta: BISCEGLIE <br><b>Provincia:</b> BT <br><b>Telefono:</b> 3387880615 <br><b>Email:</b> pugliacycling@libero.it ISCRIZIONI <br><b>Luogo:</b> ASSOCIAZIONE FINANZIERI <br><b>Indirizzo:</b> VIA PRINCIPE AMEDEO 41, 70044 Polignano a mare, ba <br><b>Telefono:</b> 3471371631 <br><b>Email:</b> pugliacycling@libero.it <br><b>Iscrizioni Dal - Al:</b> 08/10/2026 - 16/10/2026 RITROVO PROVE 1 - 76^ TARGA CROCIFISSO <br><b>Prova:</b> 1 <br><b>Data:</b> 18/10/2026 <br><b>Descrizione:</b> Polignano a Mare Via Martiri di Dogali, Via Castellana (diritti) – sottopasso SS16 - SP 120 - Rotonda SP 120 / SP 114 a SX (Monopoli/Conversano) - SP 114 (Monopoli/Conversano) - COMUNE MONOPOLI SC Via Nicola Lagravinese, Via Luigi Capitanio, Via Aldo Moro - Complanare Sud (lato mare) SS16 - Via Pompeo Sarnelli, (Piazza Domenico Modugno), Via Pompeo Sarnelli, PIAZZA ALDO MORO (ARRIVO) Polignano a Mare (circuito di 27km da ripetere 6 volte). <br><b>Luogo Ritrovo:</b> POLIGNANO A MARE <br><b>Indirizzo Ritrovo:</b> ASS. FINANZIERI – VIA P. AMEDEO <br><b>Orario Ritrovo:</b> 08:30 <br><b>Luogo Partenza:</b> PIAZZA MORO <br><b>Orario Partenza:</b> 13:15 <br><b>Luogo Arrivo:</b> POLIGNANO A MARE - VIA POMPEO SARNELLI <br><b>Orario Arrivo:</b> 16:50 <br><b>Luogo Verifica:</b> 09:00 - 11:00 - POLIGNANO A MARE - ASS. FINANZIERI - VIA P. AMEDEO <br><b>Lunghezza KM:</b> 162 Servizi: BARI: Ospedale Di Venere; - Carbonara di Bari Via Ospedale Di Venere, 1 - 70012 BARI telefono: 0805015111 (CENTRALINO); BARI: Ospedale;San Paolo; – Bari via Caposcardicchio 70123 BARI - Quart. SAN PAOLO BA telefono:080 5843111 MONOPOLI: Ospedale &quot;San Giacomo; – Monopoli - Largo Veneziani, 21 - 70043 MONOPOLI (BA) telefono:080 4149111; PUTIGNANO: Ospedale S. Maria Degli Angeli – Putignano VIA CAPPUCCINI - 70017 PUTIGNANO BA telefono: 080 4050111 CLASSIFICHE Cat. Elite+Under Pos. Cat. Cod. FCI Nome Atleta Club 1 REG A374368 HARDING WILLIAM REES MG K-VIS COSTRUZIONI E AMBIENTE 2 UN 725087K FRIGGI VITTORIO MG K-VIS COSTRUZIONI E AMBIENTE 3 REG A350328 RUBIO SIERRA EDWIN FABIAN ARAN CUCINE VEJUS 4 UN 819687Y MARCOZZI MATTIA MG K-VIS COSTRUZIONI E AMBIENTE 5 EL 902193M CANTONI ANDREA MG K-VIS COSTRUZIONI E AMBIENTE 6 REG A371831 WOOD GEORGE MG K-VIS COSTRUZIONI E AMBIENTE 7 REG A371300 GAGGINI GIONA U.C. PREGNANA 8 UN A038984 SIMONETTI MATTIA A.S.D. U.C. PISTOIESE TEAM 9 EL A151403 RIZZI GABRIELE U.C. PREGNANA 10 UN A101641 CERQUETELLA CARLO A.S.D. U.C. PISTOIESE TEAM 11 UN A028640 DI VITA FEDERICO A.S.D. U.C. PISTOIESE TEAM 12 UN A269489 GAMBINO LORENZO U.C. PREGNANA 13 UN A190433 CALVETTI LEONARDO A.S.D. U.C. PISTOIESE TEAM 14 UN A361123 BERTI SERGIO ANTONIO U.C. PREGNANA 15 UN 830927P DE ANGELIS MIRCO ARAN CUCINE VEJUS 16 UN A059477 FERRANTI FEDERICO ARAN CUCINE VEJUS 17 UN A101641 CERQUETELLA CARLO A.S.D. U.C. PISTOIESE TEAM AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "POLIGNANO A MARE",
+    "indirizzo_ritrovo": "ASS. FINANZIERI – VIA P. AMEDEO",
+    "orario_partenza": "13:15",
+    "km": "162 Servizi: BARI: Ospedale Di Venere; - Carbonara di Bari Via Ospedale Di Venere, 1 - 70012 BARI",
+    "location_str": "ASS. FINANZIERI – VIA P. AMEDEO, POLIGNANO A MARE, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-18",
+        "descrizione": "Polignano a Mare Via Martiri di Dogali, Via Castellana (diritti) – sottopasso SS16 - SP 120 - Rotonda SP 120 / SP 114 a SX (Monopoli/Conversano) - SP 114 (Monopoli/Conversano) - COMUNE MONOPOLI\tSC Via Nicola Lagravinese, Via Luigi Capitanio, Via Aldo Moro - Complanare Sud (lato mare) SS16 - Via Pompeo Sarnelli, (Piazza Domenico Modugno), Via Pompeo Sarnelli, PIAZZA ALDO MORO (ARRIVO) Polignano a Mare (circuito di 27km da ripetere 6 volte).",
+        "luogo_ritrovo": "POLIGNANO A MARE",
+        "indirizzo_ritrovo": "ASS.  FINANZIERI – VIA P. AMEDEO",
+        "orario_ritrovo": "08:30",
+        "luogo_partenza": "PIAZZA MORO",
+        "orario_partenza": "13:15",
+        "luogo_arrivo": "POLIGNANO A MARE - VIA POMPEO SARNELLI",
+        "orario_arrivo": "16:50",
+        "km": "162"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "VENETO_CLASSIC_2026-10-18": {
+    "raceid": "180727",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180727&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara VENETO CLASSIC Strada VENETO CLASSIC ID Gara: 180727 | <br><b>Data:</b> 18/10/2026 INFORMAZIONI GENERALI Localita: Varie località <br><b>Provincia:</b> VR <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categorie Ammesse:</b> La corsa è riservata ai corridori di categoria Elite <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Direttore di Corsa:</b> SARDI ROBERTO Vice <br><b>Direttore di Corsa:</b> NEGRO ANDREA MARCO <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23 <br><b>CAP:</b> 36063 Citta: MAROSTICA <br><b>Provincia:</b> VI <br><b>Telefono:</b> 04441270164 <br><b>Email:</b> INFO@VENTUROSPORT.COM ISCRIZIONI <br><b>Luogo:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23, 36063 MAROSTICA, VI <br><b>Telefono:</b> 347 490 7684 <br><b>Email:</b> teams@ppsportevents.com Sito: https://www.girodelveneto.com <br><b>Iscrizioni Dal - Al:</b> 01/10/2026 - 13/10/2026 PROVE 1 - VENETO CLASSIC <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 18/10/2026 <br><b>Descrizione:</b> La gara partirà da Cittadella, in Piazza Pierobon e dopo 2 km circa verrà dato il via ufficiale con il Km 0. il percorso è in linea fino al paese di Breganze, dove inizieranno i circuiti proposti anche gli scorsi anni per la medesima gara. La gara vedrà il circuito di 12 km da ripetere due volte della salita della Rosina, e il circuito della Tisa di 15 km da ripetere per intero 4 volte, ma la Tisa verrà percorsa 6 volte in totale (come l'anno precedente). Nel finale ci sarà Diesel Farm e l'ultimo strappo di Contrà Soarda. La corsa prevede 160 km. <br><b>Indirizzo Ritrovo:</b> CITTADELLA <br><b>Orario Ritrovo:</b> 09:00 <br><b>Luogo Partenza:</b> CITTADELLA (PD) <br><b>Orario Partenza:</b> 13:00 <br><b>Luogo Arrivo:</b> Piazza Libertà - BASSANO DEL GRAPPA (VI) <br><b>Orario Arrivo:</b> 17:00 <br><b>Luogo Verifica:</b> sabato 17 ottobre, 14:30 <br><b>Punto Incontro DS:</b> Villa Cappello - CARTIGLIANO <br><b>Lunghezza KM:</b> 160 AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "CITTADELLA (PD)",
+    "indirizzo_ritrovo": "CITTADELLA",
+    "orario_partenza": "13:00",
+    "km": "160 AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara VENETO CLASSIC Strada VENETO CLASSIC ID Gara: 180727 | Data: 18/10/2026 INFORMAZIONI GENERALI Localita: Varie località",
+    "location_str": "CITTADELLA, CITTADELLA (PD), Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2026-10-18",
+        "descrizione": "La gara partirà da Cittadella, in Piazza Pierobon e dopo 2 km circa verrà dato il via ufficiale con il Km 0. il percorso è in linea fino al paese di Breganze, dove inizieranno i circuiti proposti anche gli scorsi anni per la medesima gara. La gara vedrà il circuito di 12 km da ripetere due volte della salita della Rosina, e il circuito della Tisa di 15 km da ripetere per intero 4 volte, ma la Tisa verrà percorsa 6 volte in totale (come l'anno precedente). Nel finale ci sarà Diesel Farm e l'ultimo strappo di Contrà Soarda. La corsa prevede 160 km.",
+        "luogo_ritrovo": null,
+        "indirizzo_ritrovo": "CITTADELLA",
+        "orario_ritrovo": "09:00",
+        "luogo_partenza": "CITTADELLA (PD)",
+        "orario_partenza": "13:00",
+        "luogo_arrivo": "Piazza Libertà - BASSANO DEL GRAPPA (VI)",
+        "orario_arrivo": "17:00",
+        "km": "160"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_ALLIEVE_DONNE_2026-10-24": {
+    "raceid": "183149",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183149&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVE DONNE Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVE DONNE ID Gara: 183149 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> ALLIEVI FEMMINILE <br><b>Categorie Ammesse:</b> ALLIEVE DONNE <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> ESORDIENTI - ALLIEVI NAZIONALE <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 Piasco, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVE DONNE <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, Via Assandria rotatoria, Via Assandria <br><b>Note:</b> Orario partenza: ore 12:00 partenza Allievi M, a seguire Allievi F, a seguire Junior F. Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 08:30 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 12:00 <br><b>Luogo Arrivo:</b> Via Assandria - a seguire <br><b>Orario Arrivo:</b> 13:00 <br><b>Luogo Verifica:</b> Dalle ore 08:30 alle ore 09:30 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 09:45 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 13 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 DA A218109 BRACCO NICOLE S.C. CESANO MADERNO 2 DA A224062 MARININI NINA BIESSE - CARRERA - PREMAC 3 DA A265319 BERTOLUCCI SVEVA BLU TEAM 4 DA A158247 CASTELLI TEODORA VANGI LADIES CYCLING TEAM 5 DA A208756 MOMBELLO ANNA CINGHIALI EVOLUTION ARMOFER 6 DA A129209 GEPPI ELENA VANGI LADIES CYCLING TEAM 7 DA A070453 RICCIARDI ELISABETTA GS CICLI FIORIN ASD 8 DA A158483 SANSOTTERA PAIUSCO ELISA JU GREEN A.S.D. GORLA MINORE 9 DA A160343 COLOMBO AURORA G.S. CICLI FIORIN CYCLING TEAM ASD 10 DA A216290 ELLI ARIANNA GS CICLI FIORIN ASD AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "ore 12:00 partenza Allievi M, a seguire Allievi F, a seguire Junior F. Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it",
+    "km": "13 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 DA A218109 BRACCO NICOLE S.C. CESANO MADERNO 2 DA A224062 MARININI NINA BIESSE - CARRERA - PREMAC 3 DA A265319 BERTOLUCCI SVEVA BLU TEAM 4 DA A158247 CASTELLI TEODORA VANGI LADIES CYCLING TEAM 5 DA A208756 MOMBELLO ANNA CINGHIALI EVOLUTION ARMOFER 6 DA A129209 GEPPI ELENA VANGI LADIES CYCLING TEAM 7 DA A070453 RICCIARDI ELISABETTA GS CICLI FIORIN ASD 8 DA A158483 SANSOTTERA PAIUSCO ELISA JU GREEN A.S.D. GORLA MINORE 9 DA A160343 COLOMBO AURORA G.S. CICLI FIORIN CYCLING TEAM ASD 10 DA A216290 ELLI ARIANNA GS CICLI FIORIN ASD AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVE DONNE Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVE DONNE ID Gara: 183149 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, Via Assandria rotatoria, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "08:30",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "12:00",
+        "luogo_arrivo": "Via Assandria - a seguire",
+        "orario_arrivo": "13:00",
+        "km": "13"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_ALLIEVI_2026-10-24": {
+    "raceid": "183150",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183150&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVI Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVI ID Gara: 183150 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> ALLIEVI MASCHILE <br><b>Categorie Ammesse:</b> ALLIEVI <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> ESORDIENTI - ALLIEVI NAZIONALE <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 PIASCO, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVI <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, Via Assandria rotatoria, Via Assandria <br><b>Note:</b> Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 08:30 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 12:00 <br><b>Luogo Arrivo:</b> Via Assandria - <br><b>Orario Arrivo:</b> 13:00 <br><b>Luogo Verifica:</b> Dalle ore 08:30 alle ore 09:30 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 09:45 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 13 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 AL A089890 MATTEINI SAMUELE ALBA OROBIA - BIASSONO 2 AL A206603 MUNTEANU DAVID ALEXANDRU S.C.COTIGNOLESE 3 AL A127468 CECCARELLO CARLO A.S.D. CICLISTICA MONSELICE 4 AL A149396 GRIGI DAVIDE ALBA OROBIA - BIASSONO 5 AL A120272 D'AIUTO SEBASTIANO GCD PEDALE MANZANESE 6 AL A101670 TETOLDINI ANDREA ALBA OROBIA - BIASSONO 7 AL A227825 MACAS JIMENEZ PIER DAVIDE LIBERTAS RAIFFEISEN LAIVES ASD 8 AL A208927 PAZZAGLINI ALESSANDRO ETHICA ZERO24 CYCLING TEAM ECOTEK 9 AL A152481 TRAINOTTI NICOLO' C.C. FORTI E VELOCI 10 AL A214756 VITALI GIULIO ETHICA ZERO24 CYCLING TEAM ECOTEK AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "12:00",
+    "km": "13 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 AL A089890 MATTEINI SAMUELE ALBA OROBIA - BIASSONO 2 AL A206603 MUNTEANU DAVID ALEXANDRU S.C.COTIGNOLESE 3 AL A127468 CECCARELLO CARLO A.S.D. CICLISTICA MONSELICE 4 AL A149396 GRIGI DAVIDE ALBA OROBIA - BIASSONO 5 AL A120272 D'AIUTO SEBASTIANO GCD PEDALE MANZANESE 6 AL A101670 TETOLDINI ANDREA ALBA OROBIA - BIASSONO 7 AL A227825 MACAS JIMENEZ PIER DAVIDE LIBERTAS RAIFFEISEN LAIVES ASD 8 AL A208927 PAZZAGLINI ALESSANDRO ETHICA ZERO24 CYCLING TEAM ECOTEK 9 AL A152481 TRAINOTTI NICOLO' C.C. FORTI E VELOCI 10 AL A214756 VITALI GIULIO ETHICA ZERO24 CYCLING TEAM ECOTEK AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVI Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE ALLIEVI ID Gara: 183150 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, Via Assandria rotatoria, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "08:30",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "12:00",
+        "luogo_arrivo": "Via Assandria -",
+        "orario_arrivo": "13:00",
+        "km": "13"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_CAT_DONNE_ELITE_UNDER_23_2026-10-24": {
+    "raceid": "183154",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183154&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 ID Gara: 183154 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> (1.15) Donne Elite <br><b>Categorie Ammesse:</b> DONNE ELITE DONNE UNDER 23 <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> DONNE ELITE NAZ/INT <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 Piasco, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria <br><b>Note:</b> Orario partenze: ore 13:30 partenza JUNIOR M, a seguire U23M, a seguire U23 e Elite Donne Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 13:30 <br><b>Luogo Arrivo:</b> Via Assandria - a seguire <br><b>Orario Arrivo:</b> 15:30 <br><b>Luogo Verifica:</b> Dalle ore 10:00 alle 10:50 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 11:00 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 REG A071577 LONGO BORGHINI ELISA UAE TEAM ADQ 2 DE 896013D VIGILIA ALESSIA UNO-X MOBILITY 3 REG 869705L BORGHESI LETIZIA AG INSURANCE SOUDAL TEAM 4 DE A015777 BUSSI VITTORIA TEAM ESSERE 5 DE A295005 MOSER CARMEN HORIZONS CYCLING CLUB Donne Under 23 Pos. Cat. Cod. FCI Nome Atleta Club 1 DU A153947 SILO GIADA UAE DEVELOPMENT TEAM 2 DU A030229 ONGARATO LIVIELLE HORIZONS CYCLING CLUB AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "13:30",
+    "km": "19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 REG A071577 LONGO BORGHINI ELISA UAE TEAM ADQ 2 DE 896013D VIGILIA ALESSIA UNO-X MOBILITY 3 REG 869705L BORGHESI LETIZIA AG INSURANCE SOUDAL TEAM 4 DE A015777 BUSSI VITTORIA TEAM ESSERE 5 DE A295005 MOSER CARMEN HORIZONS CYCLING CLUB Donne Under 23 Pos. Cat. Cod. FCI Nome Atleta Club 1 DU A153947 SILO GIADA UAE DEVELOPMENT TEAM 2 DU A030229 ONGARATO LIVIELLE HORIZONS CYCLING CLUB AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE CAT. DONNE ELITE/UNDER 23 ID Gara: 183154 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "13:30",
+        "luogo_arrivo": "Via Assandria - a seguire",
+        "orario_arrivo": "15:30",
+        "km": "19,7"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_JUNIORES_2026-10-24": {
+    "raceid": "183152",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183152&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES ID Gara: 183152 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> (1.14) Juniores <br><b>Categorie Ammesse:</b> JUNIORES <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> JUNIORES NAZ/INT <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 Piasco, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria <br><b>Note:</b> Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 13:30 <br><b>Luogo Arrivo:</b> Via Assandria - a seguire <br><b>Orario Arrivo:</b> 15:30 <br><b>Luogo Verifica:</b> Dalle ore 10:00 alle 10:50 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 11:00 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 JU A002442 PEZZO ROSOLA PATRIK NORDEST PETRUCCI ASSALI STEFEN 2 JU A177683 BALLIANA ENRICO ANDREA TEAM ECOTEK ZERO24 3 JU A062101 FAVERO PAOLO BUSTESE OLONIA A.S.D. 4 JU A075724 ZOCO MARCO BUSTESE OLONIA A.S.D. 5 JU A078671 MORETTI MATTIA TEAM NERI SOTTOLI LUCCHINI ENERGY 6 JU A077096 MARTINELLI ETTORE BUSTESE OLONIA A.S.D. 7 JU A053627 BATTISTONI ALESSANDRO POOL CANTU' GB TEAM A.S.D. 8 JU A215124 MENICI PIETRO TEAM NERI SOTTOLI LUCCHINI ENERGY 9 JU A150159 KOLARSKI ALEKSANDER SS AQUILA 10 JU A213017 VIERO GUIDO NORDEST PETRUCCI ASSALI STEFEN AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "13:30",
+    "km": "19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 JU A002442 PEZZO ROSOLA PATRIK NORDEST PETRUCCI ASSALI STEFEN 2 JU A177683 BALLIANA ENRICO ANDREA TEAM ECOTEK ZERO24 3 JU A062101 FAVERO PAOLO BUSTESE OLONIA A.S.D. 4 JU A075724 ZOCO MARCO BUSTESE OLONIA A.S.D. 5 JU A078671 MORETTI MATTIA TEAM NERI SOTTOLI LUCCHINI ENERGY 6 JU A077096 MARTINELLI ETTORE BUSTESE OLONIA A.S.D. 7 JU A053627 BATTISTONI ALESSANDRO POOL CANTU' GB TEAM A.S.D. 8 JU A215124 MENICI PIETRO TEAM NERI SOTTOLI LUCCHINI ENERGY 9 JU A150159 KOLARSKI ALEKSANDER SS AQUILA 10 JU A213017 VIERO GUIDO NORDEST PETRUCCI ASSALI STEFEN AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES ID Gara: 183152 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "13:30",
+        "luogo_arrivo": "Via Assandria - a seguire",
+        "orario_arrivo": "15:30",
+        "km": "19,7"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_JUNIORES_DONNE_2026-10-24": {
+    "raceid": "183151",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183151&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES DONNE Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES DONNE ID Gara: 183151 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> (1.16) Donne Juniores <br><b>Categorie Ammesse:</b> JUNIORES DONNE <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> DONNE JUNIOR NAZ/INT <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 Piasco, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES DONNE <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, Via Assandria rotatoria, Via Assandria <br><b>Note:</b> Orario partenza: ore 12:00 partenza Allievi M, a seguire Allievi F, a seguire Junior F. Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 08:30 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 12:00 <br><b>Luogo Arrivo:</b> Via Assandria - a seguire <br><b>Orario Arrivo:</b> 13:00 <br><b>Luogo Verifica:</b> Dalle ore 08:30 alle ore 09:30 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 09:45 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 13 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 DJ A041473 ACUTI MARIA BIESSE - CARRERA - PREMAC 2 DJ A128047 D'APOLLONIO REBECCA U.C.CONSCIO PEDALE DEL SILE 3 DJ A248658 SARTORETTO SAMIRA U.C.CONSCIO PEDALE DEL SILE 4 DJ A066721 BENUZZI LAURA ANNA CANTURINO 1902 A.S.D. 5 DJ A238784 DELLA VEDOVA MARTA S.C.V. BIKE CADORAGO ASD AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "ore 12:00 partenza Allievi M, a seguire Allievi F, a seguire Junior F. Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it",
+    "km": "13 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 DJ A041473 ACUTI MARIA BIESSE - CARRERA - PREMAC 2 DJ A128047 D'APOLLONIO REBECCA U.C.CONSCIO PEDALE DEL SILE 3 DJ A248658 SARTORETTO SAMIRA U.C.CONSCIO PEDALE DEL SILE 4 DJ A066721 BENUZZI LAURA ANNA CANTURINO 1902 A.S.D. 5 DJ A238784 DELLA VEDOVA MARTA S.C.V. BIKE CADORAGO ASD AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES DONNE Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE JUNIORES DONNE ID Gara: 183151 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, Via Assandria rotatoria, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "08:30",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "12:00",
+        "luogo_arrivo": "Via Assandria - a seguire",
+        "orario_arrivo": "13:00",
+        "km": "13"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "CAMPIONATO_ITALIANO_CRONOMETRO_INDIVIDUALE_UNDER_23_2026-10-24": {
+    "raceid": "183153",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183153&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 ID Gara: 183153 | <br><b>Data:</b> 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO <br><b>Provincia:</b> CN <br><b>Categoria:</b> (1.13) Under 23 <br><b>Categorie Ammesse:</b> UNDER 23 <br><b>Categoria Geografica:</b> Nazionale <br><b>Tipo di Gara:</b> Cronometro <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Direttore di Corsa:</b> RICCI PAOLO Vice <br><b>Direttore di Corsa:</b> BABINI RAFFAELE <br><b>Approvazione:</b> Approvata ORGANIZZATORE <br><b>Nome:</b> VELO CLUB ESPERIA PIASCO A.S.D. <br><b>Indirizzo:</b> PIAZZA TOMASO ROSSO 5 <br><b>CAP:</b> 12026 Citta: PIASCO <br><b>Provincia:</b> CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> INFO@ESPERIAPIASCO.IT ISCRIZIONI <br><b>Luogo:</b> Fattore K - Velo Club Esperia Piasco <br><b>Indirizzo:</b> Piazza Tomaso Rosso 5, 12026 Piasco, CN <br><b>Telefono:</b> 3478491585 <br><b>Email:</b> info@esperiapiasco.it Sito: www.esperiapiasco.it <br><b>Iscrizioni Dal - Al:</b> - 20/10/2026 RITROVO PROVE 1 - CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 <br><b>Prova:</b> 1 <br><b>Data:</b> 24/10/2026 <br><b>Descrizione:</b> Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria <br><b>Note:</b> Orario partenze: ore 13:30 partenza JUNIOR M, a seguire U23M, a seguire U23 e Elite Donne Per aggiornamenti fare riferimento al sito internet: www.esperiapiasco.it <br><b>Luogo Ritrovo:</b> Piasco <br><b>Indirizzo Ritrovo:</b> Piazza martiri della Liberazione- Comune di Piasco <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Via Umberto primo. n. 149 - a seguire <br><b>Orario Partenza:</b> 13:30 <br><b>Luogo Arrivo:</b> Via Assandria - a seguire <br><b>Orario Arrivo:</b> 15:30 <br><b>Luogo Verifica:</b> Dalle ore 10:00 alle 10:50 presso il Comune di Piasco in Piazza Martiri della Liberazione <br><b>Punto Incontro DS:</b> Alle ore 11:00 presso la sala consiliare del Comune di Piasco <br><b>Lunghezza KM:</b> 19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 UN 719389Q MILESI NICOLAS INEOS GRENADIERS ACADEMY 2 UN 793077V BASSO DAVIDE BELTRAMI TSA TRE COLLI 3 UN A110246 FRIGO DAVIDE INEOS GRENADIERS ACADEMY 4 UN A263213 CAPELLO ROBERTO EF EDUCATION - AEVOLO 5 UN A077098 COLOMBO RICCARDO HAGENS BERMAN JAYCO 6 UN 797246F CATTANI ALESSANDRO TEAM TECHNIPES #INEMILIAROMAGNA 7 UN A026390 ARRIGHETTI NICOLO' GENERAL STORE -ESSEGIBI-F.LLI CURIA 8 UN 781419V ALUNNI TOMMASO MG K-VIS COSTRUZIONI E AMBIENTE 9 UN A183802 BERNARDI THOMAS ASD SWATT CLUB 10 UN A086595 BANFI FABIO VELO CLUB MENDRISIO AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Piasco",
+    "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+    "orario_partenza": "13:30",
+    "km": "19,7 Servizi: Ospedale di riferimento Santa Croce di Cuneo e Santissima Annunziata di Savigliano. Santa Croce di Cuneo: Via Michele Coppino 26, Cuneo Santissima Annunziata: Via Ospedali 9, Savigliano (CN) Saranno presenti tre ambulanze della Croce Rossa di Busca/ Manta /Melle CLASSIFICHE Ordine d'arrivo Pos. Cat. Cod. FCI Nome Atleta Club 1 UN 719389Q MILESI NICOLAS INEOS GRENADIERS ACADEMY 2 UN 793077V BASSO DAVIDE BELTRAMI TSA TRE COLLI 3 UN A110246 FRIGO DAVIDE INEOS GRENADIERS ACADEMY 4 UN A263213 CAPELLO ROBERTO EF EDUCATION - AEVOLO 5 UN A077098 COLOMBO RICCARDO HAGENS BERMAN JAYCO 6 UN 797246F CATTANI ALESSANDRO TEAM TECHNIPES #INEMILIAROMAGNA 7 UN A026390 ARRIGHETTI NICOLO' GENERAL STORE -ESSEGIBI-F.LLI CURIA 8 UN 781419V ALUNNI TOMMASO MG K-VIS COSTRUZIONI E AMBIENTE 9 UN A183802 BERNARDI THOMAS ASD SWATT CLUB 10 UN A086595 BANFI FABIO VELO CLUB MENDRISIO AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 Strada CAMPIONATO ITALIANO CRONOMETRO INDIVIDUALE UNDER 23 ID Gara: 183153 | Data: 24/10/2026 INFORMAZIONI GENERALI Localita: PIASCO",
+    "location_str": "Piazza martiri della Liberazione- Comune di Piasco, Piasco, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": null,
+        "data": "2026-10-24",
+        "descrizione": "Via Umberto Primo n. 149, Via Venasca rotatoria, SP 8 Via G. Giolitti, SP 8 Via G. Giolitti rotatoria, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 Via Piasco rotatoria, SP 8 Via Piasco, SP 1 Via Prov. Costigliole rotatoria, SP 589 Via Saluzzo rotatoria, SP 8 via Piasco rotatoria, SP 8 Via Piasco, Via Assandria",
+        "luogo_ritrovo": "Piasco",
+        "indirizzo_ritrovo": "Piazza martiri della Liberazione- Comune di Piasco",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Via Umberto primo. n. 149 - a seguire",
+        "orario_partenza": "13:30",
+        "luogo_arrivo": "Via Assandria - a seguire",
+        "orario_arrivo": "15:30",
+        "km": "19,7"
+      }
+    ],
+    "lat": null,
+    "lng": null
   }
 }
