@@ -961,7 +961,7 @@ const DEFAULT_OG_IMG = `${SITE_URL}/assets/og-default.png`;
 // dai meta tag, e "Scrape Again" sul debugger a volte aggiorna solo i secondi —
 // un parametro di versione nell'URL costringe Facebook a trattarla come nuova.
 const OG_IMG_VERSION = 15;
-const GARA_OG_IMG_VERSION = 17;
+const GARA_OG_IMG_VERSION = 18;
 const _garaOgImageUrl = id => `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(id)}?v=${GARA_OG_IMG_VERSION}`;
 // Impronta dei risultati mostrati nell'immagine di anteprima di una gara:
 // l'URL dell'immagine dipendeva solo da OG_IMG_VERSION, quindi per Facebook
@@ -13914,6 +13914,10 @@ const { trovaSoggetto: _trovaSoggettoGara, dimensioniFoto: _dimensioniFotoGara }
 
 async function _ritaglioAutomaticoGara(raw, meta, w, h, adjust, verticalCenter) {
   const focus = await _trovaSoggettoGara(raw);
+  return _rettangoloRitaglioGara(meta, w, h, focus, adjust, verticalCenter);
+}
+
+function _rettangoloRitaglioGara(meta, w, h, focus, adjust, verticalCenter) {
   const size = _dimensioniFotoGara(meta);
   const rect = _calcolaRitaglioGara(size.width, size.height, w, h, focus, adjust || {}, verticalCenter);
   if (!rect) return null;
@@ -14137,7 +14141,19 @@ async function _garaFacebookPhoto(source, adjust, profile = false) {
     const sharp = require('sharp');
     const [w, h] = profile ? [278, 326] : [464, 630];
     const meta = await sharp(raw).metadata();
-    const crop = profile ? null : await _ritaglioAutomaticoGara(raw, meta, w, h, adjust, 0.45);
+    const focus = profile ? null : await _trovaSoggettoGara(raw);
+    if (focus?.group && !_hasImgAdjust(adjust)) {
+      const { width, height } = _dimensioniFotoGara(meta);
+      if (focus.w * width > Math.min(width, height * w / h) * 0.9) {
+        const [backdrop, group] = await Promise.all([
+          sharp(raw).rotate().resize(w, h, { fit: 'cover' }).blur(20).modulate({ brightness: 0.60 }).toBuffer(),
+          sharp(raw).rotate().resize(w, h, { fit: 'inside' }).toBuffer(),
+        ]);
+        const image = await sharp(backdrop).composite([{ input: group, gravity: 'centre' }]).jpeg({ quality: 90 }).toBuffer();
+        return 'data:image/jpeg;base64,' + image.toString('base64');
+      }
+    }
+    const crop = focus ? _rettangoloRitaglioGara(meta, w, h, focus, adjust, 0.45) : null;
     const photo = crop
       ? sharp(raw).rotate().extract(crop).resize(w, h, { fit: 'fill' })
       : !profile && _hasImgAdjust(adjust)
