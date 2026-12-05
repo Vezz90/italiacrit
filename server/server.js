@@ -10077,8 +10077,24 @@ Link: ${link}`
 // (foto/podio) e chi clicca arriva sul sito. Il link nudo al sito nel testo viene tolto.
 async function postGaraLinkToFacebook(post, caption) {
   const link = `${SITE_URL}/gara/${encodeURIComponent(post.gara_id)}`;
+  // 05/12/2026: deve rispondere la pagina che Facebook legge (stesso indirizzo e stesso user agent): con il database
+  // bloccato dava 502 e il post usciva con l'anteprima "italiacyclingstats.com 502" e senza immagine, che Facebook
+  // poi non aggiorna piu sui post gia pubblicati
+  if (!await _paginaGaraPronta(link)) {
+    throw new Error('La pagina della gara non risponde: il post resta in coda.');
+  }
   const text = String(caption || '').split('\n').filter(l => l.trim().replace(/\/$/, '') !== SITE_URL).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return postToFacebook(text, null, link);
+}
+async function _paginaGaraPronta(link) {
+  try {
+    const r = await fetch(link, {
+      headers: { 'User-Agent': 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)' },
+      redirect: 'follow', signal: AbortSignal.timeout(25000),
+    });
+    if (!r.ok) return false;
+    return /property=["']og:image["']/i.test(await r.text());
+  } catch { return false; }
 }
 async function postToFacebook(caption, photoUrl, linkUrl) {
   const pageId = process.env.FB_PAGE_ID;
@@ -12125,7 +12141,8 @@ async function _pubblicaArretrato() {
       _fbFeedCache = { ts: 0, posts: null };
       await kvWrite('social_arretrato', { ...st, ultimo: inizio, errore: null });
     } catch (e) {
-      const tentativi = (q.tentativi || 0) + 1;
+      // grafica o pagina non pronte (sito lento): si riprova al giro dopo senza consumare i 3 tentativi
+      const tentativi = (q.tentativi || 0) + (/resta in coda/.test(String(e.message || e)) ? 0 : 1);
       queue[i] = { ...q, caption, tentativi, error: String(e.message || e).slice(0, 200), status: tentativi >= 3 ? 'errore' : 'pending' };
       await kvWrite('social_arretrato', { ...st, ultimo: inizio, errore: String(e.message || e).slice(0, 200) });
     }
