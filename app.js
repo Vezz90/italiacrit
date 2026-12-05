@@ -33214,8 +33214,9 @@ function _photoCoverRect(img, W, H, adjust) {
 // Variante per la card "Vincitore": il testo occupa solo la parte bassa
 // (nome vincitore + nome gara + logo), quindi la foto resta chiara e ben
 // visibile su gran parte del riquadro, scurita solo dove serve.
-function _bgPhotoBottom(ctx, W, H, img, adjust) {
-  const { sx, sy, sw, sh } = _photoCoverRect(img, W, H, adjust);
+function _bgPhotoBottom(ctx, W, H, img, adjust, focus) {
+  const { sx, sy, sw, sh } = window.ICSFotoInquadratura?.calcola(img.naturalWidth, img.naturalHeight, W, H, focus, adjust, 0.43)
+    || _photoCoverRect(img, W, H, adjust);
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, 'rgba(0,0,0,0)');
@@ -33477,7 +33478,7 @@ function _garaTitleLines(ctx, title, size, width) {
   return lines;
 }
 
-function _drawGaraHero(ctx, w, h, d, logo, racePhoto, portrait, adjust, landscape) {
+function _drawGaraHero(ctx, w, h, d, logo, racePhoto, portrait, adjust, landscape, focus) {
   const unit = Math.min(w, h * 1.65) / 1080;
   const pad = 52 * unit;
   const artX = w * (landscape ? 0.26 : 0.34);
@@ -33491,7 +33492,8 @@ function _drawGaraHero(ctx, w, h, d, logo, racePhoto, portrait, adjust, landscap
 
   if (racePhoto) {
     const artW = w - artX;
-    const rect = _photoCoverRect(racePhoto, artW, h, {
+    const rect = window.ICSFotoInquadratura?.calcola(racePhoto.naturalWidth, racePhoto.naturalHeight, artW, h, focus, adjust, 0.45)
+      || _photoCoverRect(racePhoto, artW, h, {
       ...adjust, offsetY: adjust.offsetY + h * 0.23,
     });
     ctx.drawImage(racePhoto, rect.sx, rect.sy, rect.sw, rect.sh, artX, 0, artW, h);
@@ -33641,7 +33643,7 @@ function _drawGaraResultsTable(ctx, x, y, w, h, d, landscape) {
   });
 }
 
-function _drawGara(ctx, W, H, d, logo, racePhoto, portrait, xpixLogo, adjust) {
+function _drawGara(ctx, W, H, d, logo, racePhoto, portrait, xpixLogo, adjust, focus) {
   const landscape = W > H * 1.25;
   const footerH = Math.round(H * (landscape ? 0.07 : 0.05));
   const footerY = H - footerH;
@@ -33650,7 +33652,7 @@ function _drawGara(ctx, W, H, d, logo, racePhoto, portrait, xpixLogo, adjust) {
   const pad = Math.round(W * 0.048);
   ctx.fillStyle = '#0a1422';
   ctx.fillRect(0, 0, W, H);
-  _drawGaraHero(ctx, heroW, heroH, d, logo, racePhoto, portrait, adjust, landscape);
+  _drawGaraHero(ctx, heroW, heroH, d, logo, racePhoto, portrait, adjust, landscape, focus);
   ctx.fillStyle = '#44536b';
   if (landscape) ctx.fillRect(heroW, 0, 1, footerY);
   else ctx.fillRect(pad, heroH - 1, W - pad * 2, 1);
@@ -34318,6 +34320,33 @@ async function _garaQuickSharePhoto(payload) {
   return { ...payload, photo_url: icProxy(selected.url), photo_credit: xpix ? 'xpix.it' : 'ciclismo.info', photo_source: xpix ? 'xpix' : 'ic' };
 }
 
+let _garaFocusRequest;
+let _garaCropScript;
+function _focusFotoGara(race) {
+  const key = race._id + '|' + race.photo_url;
+  if (_garaFocusRequest?.key === key) return _garaFocusRequest.promise;
+  const promise = (async () => {
+    try {
+      const response = await _fetchTimeout(`${API_BASE}/gara-photo-focus/${encodeURIComponent(race._id)}`, {}, 2600);
+      if (response.status !== 200) return null;
+      const { source, focus } = await response.json();
+      if (!source || !focus) return null;
+      const url = new URL(race.photo_url, location.origin);
+      const sameSource = /^https?:\/\//i.test(source)
+        ? source === (url.searchParams.get('url') || url.href)
+        : url.pathname.endsWith('/photos/' + source.replace(/^\/+/, ''));
+      if (!sameSource) return null;
+      if (!window.ICSFotoInquadratura) {
+        _garaCropScript ||= _loadScript('/foto-inquadratura.js?v=1');
+        await _garaCropScript;
+      }
+      return focus;
+    } catch { return null; }
+  })();
+  _garaFocusRequest = { key, promise };
+  return promise;
+}
+
 // ── Generatore canvas ──────────────────────────────────────
 async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGaraStyle) {
   const p=SHARE_PLATFORMS[platKey]||SHARE_PLATFORMS.instagram;
@@ -34329,7 +34358,10 @@ async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGar
   if(type==='gara') {
     const isWinner = garaStyle === 'winner';
     const race = payload.lookupRacePhoto && !payload.photo_url ? await _garaQuickSharePhoto(payload) : payload;
-    const photoImg = race.photo_url ? await _fetchImgBlob(race.photo_url) : null;
+    const [photoImg, focus] = await Promise.all([
+      race.photo_url ? _fetchImgBlob(race.photo_url) : null,
+      race.photo_url && race._id ? _focusFotoGara(race) : null,
+    ]);
     const winner = race.results?.[0];
     const [portrait, xpixLogo] = await Promise.all([
       !isWinner && !photoImg && winner?.atleta_id
@@ -34341,11 +34373,11 @@ async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGar
     else if (race.photo_url) canvas.dataset.garaPhoto = 'failed';
     const adjust = _adjustFor(platKey);
     if (isWinner) {
-      if (photoImg) _bgPhotoBottom(ctx,p.w,p.h,photoImg,adjust);
+      if (photoImg) _bgPhotoBottom(ctx,p.w,p.h,photoImg,adjust,focus);
       else _bg(ctx,p.w,p.h);
       _drawGaraWinner(ctx,p.w,p.h,photoImg ? race : { ...race, photo_credit: '' },logo,xpixLogo);
     } else {
-      _drawGara(ctx,p.w,p.h,race,logo,photoImg,portrait,xpixLogo,adjust);
+      _drawGara(ctx,p.w,p.h,race,logo,photoImg,portrait,xpixLogo,adjust,focus);
     }
   } else {
     _bg(ctx,p.w,p.h);
@@ -34385,6 +34417,7 @@ const _SVGS = {
 // ── Modale principale ──────────────────────────────────────
 window.showShareModal = async function(type, payload) {
   _shareType=type; _sharePayload=payload; _sharePlatKey='instagram';
+  _garaFocusRequest = null;
   _shareGaraStyle='winner'; _shareImgAdjust={scale:1,offsetX:0,offsetY:0}; _shareAdjustPlat='instagram';
   _shareClassStyle='maglia';
   // "Riscalda" subito la generazione della grafica OG lato server (appena si
@@ -34442,7 +34475,7 @@ window.showShareModal = async function(type, payload) {
         <div style="display:flex;align-items:center;gap:8px">
           <span style="font-size:.72rem;color:var(--text-muted)">Zoom</span>
           <input type="range" id="share-zoom-slider" min="100" max="250" value="100" style="flex:1" oninput="window._onShareZoom(this.value)"/>
-          <button class="share-action-btn" style="padding:4px 10px;font-size:.72rem" onclick="window.resetShareImgAdjust()">↺ Reimposta</button>
+          <button class="share-action-btn" style="padding:4px 10px;font-size:.72rem" onclick="window.resetShareImgAdjust()">↺ Auto</button>
         </div>
       </div>` : ''}
       <div id="share-fb-text-box" style="display:none;margin-bottom:12px">
