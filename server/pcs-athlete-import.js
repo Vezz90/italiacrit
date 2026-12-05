@@ -1080,6 +1080,29 @@ async function upsertTeamHistory(sb, atletaId, teamHistory) {
       }
       console.log(`+ ${added} atleti "fantasma" da pcs_gara_results (non registrati FCI)`);
     }
+
+    // Atleti del ciclocross (05/12/2026): chi corre solo nel ciclocross non era mai cercato su PCS. Si prendono Elite,
+    // Under 23 e Juniores della stagione in corso e della precedente (file data/ciclocross, aggiornati da cx_import).
+    // Il nome nel file e "COGNOME NOME" tutto insieme: si usa quello della strada se c'e, altrimenti prima parola =
+    // cognome e il resto = nome (le varianti di pcsAthleteSlugCandidates coprono i cognomi composti).
+    let addedCx = 0;
+    try {
+      const cxDir = path.join(__dirname, '..', 'data', 'ciclocross');
+      const idx = JSON.parse(fs.readFileSync(path.join(cxDir, 'index.json'), 'utf8'));
+      const stagioni = (idx.seasons || []).slice().sort().slice(-2);
+      for (const st of stagioni) {
+        let cx = {};
+        try { cx = JSON.parse(fs.readFileSync(path.join(cxDir, st, 'athletes.json'), 'utf8')); } catch { continue; }
+        for (const a of Object.values(cx || {})) {
+          if (!a || !a.atleta_id || !/^(ELI|JUN)_/.test(a.categoria || '') || athMap.has(a.atleta_id)) continue;
+          const parole = String(a.nome || a.atleta_id.replace(/_\d{4}$/, '').replace(/_/g, ' ')).trim().split(/\s+/);
+          if (parole.length < 2) continue;
+          athMap.set(a.atleta_id, { atleta_id: a.atleta_id, cognome: parole[0], nome: parole.slice(1).join(' '), ciclocross: true });
+          addedCx++;
+        }
+      }
+    } catch (e) { console.log(`[ciclocross] elenco non letto: ${e.message}`); }
+    if (addedCx) console.log(`+ ${addedCx} atleti del ciclocross (Elite, U23, Juniores) mai comparsi su strada`);
   }
 
   // Atleti SOLO da roster (extra_roster.json + manual-athletes live): mai
