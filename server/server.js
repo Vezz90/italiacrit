@@ -11942,7 +11942,9 @@ app.post('/api/admin/social/publish-pending', requireAdmin, async (req, res) => 
 // Un post per ogni categoria di ogni gara gia corsa nella stagione. Si accoda tutto (senza pubblicare) e poi, solo se
 // l'admin lo accende, esce UN post ogni SOCIAL_ARRETRATO_MIN minuti tra le 7 e le 23 (ora italiana), dal piu vecchio.
 // Il testo (racconto AI) si scrive al momento di pubblicare, uno alla volta; prima di ogni post si controlla la pagina.
-const SOCIAL_ARRETRATO_MIN = 15;
+const SOCIAL_ARRETRATO_MIN = 15;   // velocita predefinita; l'admin la sceglie dal pannello tra 1, 2, 5 e 15 minuti
+const _ARRETRATO_PASSI = [1, 2, 5, 15];
+const _ogniMin = st => (_ARRETRATO_PASSI.includes(Number(st && st.ogni_min)) ? Number(st.ogni_min) : SOCIAL_ARRETRATO_MIN);
 async function _cxVincitoriStagione() {
   const cx = await _cxDati();
   const out = new Map();
@@ -11988,7 +11990,7 @@ app.get('/api/admin/social/cx-arretrato', requireAdmin, async (req, res) => {
     }));
     res.json({
       anteprima,
-      attivo: !!st.attivo, ogni_min: SOCIAL_ARRETRATO_MIN, ultimo: st.ultimo || null, ultimo_errore: st.errore || null,
+      attivo: !!st.attivo, ogni_min: _ogniMin(st), passi: _ARRETRATO_PASSI, ultimo: st.ultimo || null, ultimo_errore: st.errore || null,
       in_coda: attesa.length, pubblicati: queue.filter(p => p.status === 'posted').length, errori: queue.filter(p => p.status === 'errore').length,
       disponibili: (await _cxVincitoriStagione()).length,
       prossimi: attesa.slice(0, 10).map(p => ({ gara: p.gara_name, categoria: p.category, vincitore: p.winner, data: p.date, gara_id: p.gara_id })),
@@ -11997,11 +11999,12 @@ app.get('/api/admin/social/cx-arretrato', requireAdmin, async (req, res) => {
 });
 app.post('/api/admin/social/cx-arretrato/stato', requireAdmin, async (req, res) => {
   try {
-    const attivo = !!(req.body && req.body.attivo);
-    if (attivo && !_fbConfigured()) return res.status(400).json({ error: 'Facebook non configurato' });
     const st = await kvRead('social_arretrato', {});
-    await kvWrite('social_arretrato', { ...st, attivo, cambiato: new Date().toISOString(), da: req.user && req.user.id });
-    res.json({ ok: true, attivo });
+    const attivo = req.body && 'attivo' in req.body ? !!req.body.attivo : !!st.attivo;
+    if (attivo && !_fbConfigured()) return res.status(400).json({ error: 'Facebook non configurato' });
+    const ogni = req.body && _ARRETRATO_PASSI.includes(Number(req.body.ogni_min)) ? Number(req.body.ogni_min) : _ogniMin(st);
+    await kvWrite('social_arretrato', { ...st, attivo, ogni_min: ogni, cambiato: new Date().toISOString(), da: req.user && req.user.id });
+    res.json({ ok: true, attivo, ogni_min: ogni });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 let _arretratoInCorso = false;
@@ -12010,7 +12013,7 @@ async function _pubblicaArretrato() {
   const ora = Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(new Date()));
   if (ora < 7 || ora >= 23) return;
   const st = await kvRead('social_arretrato', {});
-  if (!st.attivo || (st.ultimo && Date.now() - Date.parse(st.ultimo) < SOCIAL_ARRETRATO_MIN * 60e3)) return;
+  if (!st.attivo || (st.ultimo && Date.now() - Date.parse(st.ultimo) < _ogniMin(st) * 60e3 - 5000)) return;
   _arretratoInCorso = true;
   try {
     const queue = await readSocialQueue();
