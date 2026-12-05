@@ -203,12 +203,29 @@
       const s = await window.ICSHomeDati.storia(genere, categoria).catch(err => { console.warn('[home] storia', err); return false; });
       if (mio !== giro || !ospite) return;
       H = s || false; q('storia').innerHTML = storia();
+      salvaIstantanea(mio);
     } catch (err) {
       console.error('[home]', err);
       if (mio !== giro || !ospite) return;
       dentro.querySelector('.corpo').classList.remove('attesa-dati');
       q('season').innerHTML = '<p class="empty" role="alert">Non sono riuscito a preparare i dati. <button type="button" data-riprova>Riprova</button></p>';
     }
+  }
+
+  // Copia della home (05/12/2026): all'apertura successiva index.html la mostra subito, mentre il sito prepara quella
+  // aggiornata (su telefono il calcolo dei dati richiede molti secondi). Solo la home di partenza: strada, tutti, tutte.
+  function salvaIstantanea(mio) {
+    if (cx() || genere !== 'tutte' || categoria) return;
+    setTimeout(() => {
+      if (mio !== giro || !ospite || !dentro) return;
+      try {
+        const testo = x => x.innerHTML.replace(/<dialog[\s\S]*?<\/dialog>/g, '');
+        const u = typeof authUser === 'function' ? authUser() : null;
+        const copia = { v: window.ICS_NUOVO_V, chi: u ? `${u.id}|${u.role}` : '', quando: Date.now(), a: testo(radice), b: testo(dentro) };
+        const json = JSON.stringify(copia);
+        if (json.length < 1.5e6) localStorage.setItem('ics-home-copia', json); else localStorage.removeItem('ics-home-copia');
+      } catch (e) { /* memoria piena o bloccata: niente copia */ }
+    }, 3000);
   }
 
   function clic(ev) {

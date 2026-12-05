@@ -92,6 +92,51 @@
   <button type="button" hidden onclick="location.reload()">Riprova</button>
 </div>
 <script>
+/* Copia della home (05/12/2026): all'apertura della home si mostra subito l'ultima home vista in questo browser
+   (salvata da nuovo/home-pagina.js), mentre il sito prepara quella aggiornata; su telefono il calcolo dei dati
+   richiede molti secondi. Solo stesso utente, copia di al massimo 7 giorni; si toglie appena la home vera e pronta. */
+(function () {
+  try {
+    if (location.pathname !== '/' || (location.hash && location.hash !== '#/') || localStorage.getItem('ics-vecchia') === '1') return;
+    var c = JSON.parse(localStorage.getItem('ics-home-copia') || 'null');
+    if (!c || !c.a || !c.b || Date.now() - c.quando > 7 * 864e5 || !document.body.attachShadow) return;
+    var u = JSON.parse(localStorage.getItem('italiacrit-user') || 'null');
+    if ((u && u.id != null ? u.id + '|' + u.role : '') !== c.chi) return;
+    var h = document.documentElement, ospite = document.createElement('div');
+    ospite.id = 'n-copia-home';
+    ospite.style.cssText = 'position:absolute;top:0;left:0;width:100%;z-index:2147483001;background:#f3f5f8;visibility:hidden';
+    var r = ospite.attachShadow({ mode: 'open' });
+    r.innerHTML = c.a + '<style>.radice{visibility:visible!important;min-height:0!important}button,select,input{pointer-events:none}'
+      + '.barra-copia{position:fixed;top:0;left:0;height:3px;width:40%;background:#e0135c;animation:bc 1.2s ease-in-out infinite}'
+      + '@keyframes bc{0%{left:-40%}100%{left:100%}}</style><div class="barra-copia"></div>';
+    var g = r.getElementById('g-host');
+    if (g) { var d = g.attachShadow({ mode: 'open' }); d.innerHTML = c.b + '<style>button,select,input{pointer-events:none}</style>'; }
+    document.body.insertBefore(ospite, document.body.firstChild);
+    h.classList.add('ics-copia');
+    var st = document.createElement('style');
+    st.textContent = 'html.ics-copia #attesa-pagina{display:none!important}';
+    document.head.appendChild(st);
+    // si mostra quando i suoi stili sono caricati (al massimo 1,5 s), per non vedere la pagina scomposta
+    var fogli = [].slice.call(r.querySelectorAll('link[rel=stylesheet]')).concat(g && g.shadowRoot ? [].slice.call(g.shadowRoot.querySelectorAll('link[rel=stylesheet]')) : []);
+    var mostra = function () { ospite.style.visibility = 'visible'; };
+    var resto = fogli.length; if (!resto) mostra();
+    fogli.forEach(function (l) { l.addEventListener('load', function () { if (--resto === 0) mostra(); }); l.addEventListener('error', function () { if (--resto === 0) mostra(); }); });
+    setTimeout(mostra, 1500);
+    var inizio = Date.now();
+    var togli = function () { clearInterval(t); ospite.remove(); h.classList.remove('ics-copia'); };
+    var t = setInterval(function () {
+      var errore = document.querySelector('#attesa-pagina button:not([hidden])');
+      // la home vera e pronta quando ha finito di disegnare i dati (non basta che ci sia)
+      var vera = document.getElementById('n-home-pagina'), gv = vera && vera.shadowRoot && vera.shadowRoot.getElementById('g-host');
+      var corpo = gv && gv.shadowRoot && gv.shadowRoot.querySelector('.corpo');
+      var pronta = corpo && !corpo.classList.contains('attesa-dati') && !h.classList.contains('ics-attesa-pagina') && !h.classList.contains('n-cambio');
+      var altrove = location.pathname !== '/' || (location.hash && location.hash !== '#/');
+      if (errore || (pronta && !altrove) || (altrove && !h.classList.contains('n-cambio')) || Date.now() - inizio > 90000) togli();
+    }, 200);
+  } catch (e) { /* senza copia: schermata di caricamento normale */ }
+})();
+</script>
+<script>
   // Tema chiaro/scuro: il CSS di base (design.css) è scuro finché il body
   // non ha la classe .light-mode (vedi "body:not(.light-mode)" vs
   // "body.light-mode") — quella classe la aggiungeva SOLO app.js dentro
@@ -271,9 +316,9 @@
 <script>
 /* Gli script della pagina provengono dallo stesso dominio dell’HTML. */
 (function () {
-  var L = ['app.js?v=1165', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=20', 'elenchi.js?v=5', 'almanacco.js?v=15', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=39', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1165', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=20', 'elenchi.js?v=5', 'almanacco.js?v=15', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=40', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (nel pannello /admin solo la testata). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
-  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=11', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=10', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=10', 'nuovo/classifica-vista.js?v=10', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=13', 'nuovo/atleta-vista.js?v=10', 'nuovo/atleta-pagina.js?v=11', 'nuovo/home-dati.js?v=10', 'nuovo/home-pagina.js?v=10'];
+  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=11', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=10', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=8', 'nuovo/risultati-pagina.js?v=10', 'nuovo/classifica-vista.js?v=10', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=8', 'nuovo/atleta-dati.js?v=13', 'nuovo/atleta-vista.js?v=10', 'nuovo/atleta-pagina.js?v=11', 'nuovo/home-dati.js?v=10', 'nuovo/home-pagina.js?v=11'];
   var vecchia = false;
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);
@@ -282,7 +327,7 @@
   } catch (e) { /* senza memoria del browser resta accesa la nuova */ }
   try {
     // anche nel pannello admin: il contenuto resta quello di sempre, la testata e quella nuova (cornice.js)
-    if (!vecchia) { window.ICS_NUOVO_V = 10; L = L.concat(N);
+    if (!vecchia) { window.ICS_NUOVO_V = 11; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       document.documentElement.classList.add('n-cambio', 'ics-attesa-pagina');
       setTimeout(function () { if (!window.ICSN) erroreCaricamento(); }, 20000);

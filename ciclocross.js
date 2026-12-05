@@ -799,7 +799,13 @@
     const t1 = setInterval(() => { if (typeof globalData === 'undefined' || !globalData) return; clearInterval(t1); for (const k of ['gara', 'atleta', 'team']) openIfCxOnly(k, curId(k)); autoTeam(curId('team')); }, 400);
     setTimeout(() => clearInterval(t1), 60000);
 
-    if (isAdmin()) { const t0 = setInterval(() => { if (typeof globalData !== 'undefined' && globalData) { clearInterval(t0); setTimeout(() => { if (mode === 'strada') ensureIds(); }, 3500); } }, 300); setTimeout(() => clearInterval(t0), 60000); }
+    // dati del ciclocross preparati in sottofondo, ma solo dopo che la prima pagina e comparsa (05/12/2026): prima partivano
+    // 3,5 s dopo i dati della strada e su telefono rubavano tempo alla home ancora in calcolo
+    if (isAdmin()) {
+      const visibile = () => typeof globalData !== 'undefined' && globalData && !document.documentElement.classList.contains('ics-attesa-pagina') && !document.documentElement.classList.contains('n-cambio') && !document.getElementById('n-copia-home');   // e la home vera ha sostituito la copia
+      const t0 = setInterval(() => { if (!visibile()) return; clearInterval(t0); (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { if (mode === 'strada') ensureIds(); }, { timeout: 4000 }); }, 300);
+      setTimeout(() => { clearInterval(t0); if (mode === 'strada' && typeof globalData !== 'undefined' && globalData) ensureIds(); }, 60000);
+    }
     // Ripristina la specialità scelta (dopo che l'app ha caricato i dati)
     let saved = 'strada'; try { localStorage.removeItem(MODE_KEY); } catch (e) {}   // all'apertura: sempre strada (la specialita' non viene ricordata)
     if (saved === 'ciclocross' && isAdmin()) {
