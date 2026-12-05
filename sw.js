@@ -1,4 +1,4 @@
-const CACHE_NAME = 'italiacrit-cache-v1071';
+const CACHE_NAME = 'italiacrit-cache-v1072';
 
 // File statici: messi in cache e serviti velocemente
 const STATIC_ASSETS = [
@@ -158,8 +158,10 @@ self.addEventListener('push', event => {
   const title = data.title || 'Italia Cycling Stats';
   const options = {
     body: data.body || '',
-    icon: './assets/logo.png?v=3',
-    badge: './assets/logo.png?v=3',
+    // icona: il logo su fondo scuro; badge (barra di stato Android): sagoma bianca su trasparente, il telefono la colora
+    // da sola (05/12/2026: con logo.png il badge era un quadrato bianco e il logo non si vedeva)
+    icon: './assets/icon-192.png?v=1',
+    badge: './assets/badge-ics.png?v=1',
     data: { url: data.url || '/' },
     vibrate: [100, 50, 100],
   };

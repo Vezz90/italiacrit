@@ -243,7 +243,7 @@ async function notifyAdminsReview(kind, added, pending) {
 function notifyProfileContention(kind, profileName, user, ownerName) {
   const chi = (user && (user.display_name || user.email)) || 'Un utente';
   const etichetta = { athlete: 'atleta', team: 'squadra', media: 'profilo media' }[kind] || 'profilo';
-  return sendPushToAdmins({
+  return notifyAdmins({
     title: `⚠️ Richiesta su ${etichetta} già collegato`,
     body: `${chi} chiede «${profileName || '?'}»${ownerName ? `, già di ${ownerName}` : ''}`,
     url: '/#/admin?tab=utenti-pending',
@@ -256,11 +256,32 @@ function notifyProfileRequest(kind, profileName, user, ownerName) {
   if (ownerName) return notifyProfileContention(kind, profileName, user, ownerName);
   const chi = (user && (user.display_name || user.email)) || 'Un utente';
   const etichetta = { athlete: 'atleta', team: 'squadra', family: 'familiare', media: 'profilo media' }[kind] || 'profilo';
-  return sendPushToAdmins({
+  return notifyAdmins({
     title: `🆕 Richiesta di collegamento (${etichetta})`,
     body: `${chi} chiede «${profileName || '?'}»`,
     url: '/#/admin?tab=utenti-pending',
   }).catch(e => console.warn('[profili] avviso admin:', e.message));
+}
+
+// Avviso agli amministratori (05/12/2026): nella campanella del sito e, se l'hanno attivata, notifica sul telefono.
+// Prima molti avvisi erano solo push: senza notifiche attive sul telefono l'admin non se ne accorgeva.
+async function notifyAdmins({ title, body = '', url = '/#/admin', type = 'admin' }) {
+  try {
+    const admin = await rawQuery(`SELECT id FROM users WHERE role = 'admin'`).then(r => r.rows);
+    await Promise.all(admin.map(a => queries.createNotification({ user_id: a.id, type, title, body, data: { url } }).catch(() => {})));
+  } catch (e) { console.warn('[notify] admin:', e.message); }
+  return sendPushToAdmins({ title, body, url }).catch(() => ({ sent: 0 }));
+}
+
+// nuovo iscritto: l'admin lo vede nella campanella e sul telefono (05/12/2026: prima nessun avviso)
+const _RUOLI_ISCRITTO = { appassionato: 'appassionato', atleta: 'atleta', team: 'squadra', genitore: 'genitore', parente: 'familiare', media: 'fotografo / media' };
+function _avvisaNuovoIscritto(user, come) {
+  if (!user) return;
+  notifyAdmins({
+    title: '👤 Nuovo iscritto',
+    body: `${user.display_name || user.email || 'Un utente'} · ${_RUOLI_ISCRITTO[user.role] || user.role || ''} · con ${come}`,
+    url: '/#/admin?tab=utenti-lista',
+  }).catch(() => {});
 }
 
 // Invia una push alle sole subscription di un utente specifico
@@ -2767,6 +2788,7 @@ app.post('/api/auth/register', authLimit('register'), async (req, res) => {
       email_verificata: false,
     });
     const verifica_inviata = await _inviaVerificaEmail(user).catch((e) => { console.warn('[verifica-email]', e.message); return false; });
+    _avvisaNuovoIscritto(user, 'email');
     res.status(201).json({ token: makeToken(user), user, verifica_inviata });
   } catch (e) {
     res.status(500).json({ error: 'Errore durante la registrazione' });
@@ -2859,6 +2881,7 @@ app.post('/api/auth/google/register', authLimit('google'), async (req, res) => {
       display_name: display_name?.trim() || name || email.split('@')[0],
       email_verificata: true,
     });
+    _avvisaNuovoIscritto(user, 'Google');
     res.status(201).json({ token: makeToken(user), user });
   } catch (e) {
     res.status(401).json({ error: 'Registrazione con Google non riuscita: ' + e.message });
@@ -12473,48 +12496,64 @@ app.post('/api/follow/team/:id', requireAuth, async (req, res) => {
 // ── Notifica follower dopo scrape ─────────────────────────────────────────────
 // Chiamata da notify-results: trova atleti con nuovi risultati oggi e notifica
 // i loro follower (esclude l'atleta stesso se ha un profilo utente).
-async function notifyFollowers() {
+// Notifiche a chi segue atleti e squadre (05/12/2026). Prima partivano solo dalla chiamata notify-results del
+// workflow GitHub (marzo-ottobre) e solo per la strada: da novembre i risultati li aggiornano le automazioni del PC,
+// che non chiamano il server, e nessuno riceveva nulla. Ora il server controlla da solo ogni 20 minuti i risultati
+// di oggi e di ieri (strada e ciclocross) e avvisa una sola volta per risultato (registro in kv_store, resiste ai riavvii).
+let _notificheInCorso = null;
+function notifyFollowers() {
+  if (!_notificheInCorso) _notificheInCorso = _notificaSeguaci().finally(() => { _notificheInCorso = null; });
+  return _notificheInCorso;
+}
+async function _notificaSeguaci() {
   try {
-    const results = readDataJson('results_raw.json') || [];
-    const today     = new Date().toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    // Atleti con risultati recenti
-    const recentAtleti = new Set();
-    const atletaResults = {}; // atleta_id → best result today
-    for (const r of results) {
-      const d = (r.data || '').slice(0, 10);
-      if (d !== today && d !== yesterday) continue;
-      if (!r.atleta_id) continue;
-      recentAtleti.add(r.atleta_id);
-      if (!atletaResults[r.atleta_id] || Number(r.posizione) < Number(atletaResults[r.atleta_id].posizione))
-        atletaResults[r.atleta_id] = r;
-    }
-    if (!recentAtleti.size) return;
-    // Carica tutti i follow in un unico query per efficienza
-    const allFollows = await queries.getAllAtletaFollows();
-    const byAtleta = {}; // atleta_id → Set<user_id>
-    for (const { user_id, atleta_id } of allFollows) {
-      if (!byAtleta[atleta_id]) byAtleta[atleta_id] = new Set();
-      byAtleta[atleta_id].add(user_id);
-    }
-    for (const atletaId of recentAtleti) {
-      const followers = byAtleta[atletaId];
-      if (!followers?.size) continue;
-      const r = atletaResults[atletaId];
-      const nome = `${r.cognome || ''} ${r.nome || ''}`.trim();
-      const pos  = r.posizione ? `${r.posizione}° posto` : 'nuovo risultato';
-      const gara = r.nome_gara || r.gara_id || '';
-      for (const userId of followers) {
-        sendPushToUser(userId, {
-          title: `🚴 ${nome} — ${pos}`,
-          body:  `${gara}${r.categoria ? ' · ' + r.categoria : ''}`,
-          url:   `/#/gara/${encodeURIComponent(r.gara_id || '')}`,
-        }).catch(() => {});
+    const oggi = new Date().toISOString().slice(0, 10), ieri = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const recenti = r => { const d = String(r.data || '').slice(0, 10); return d === oggi || d === ieri; };
+    const strada = ((await readDataJsonFromGH('results_raw.json').catch(() => null)) || []).filter(recenti);
+    const cx = (((await _cxDati().catch(() => null)) || {}).rows || []).filter(recenti);
+    const righe = [...strada.map(r => ({ ...r, _disc: 'strada' })), ...cx.map(r => ({ ...r, _disc: 'ciclocross' }))];
+    if (!righe.length) return;
+    const [segueAtleti, segueSquadre, inviate] = await Promise.all([
+      queries.getAllAtletaFollows(), rawQuery(`SELECT user_id, team_id FROM team_follows`).then(r => r.rows).catch(() => []),
+      kvRead('notifiche_risultati_inviate', {}),
+    ]);
+    const perAtleta = new Map(), perSquadra = new Map();
+    for (const { user_id, atleta_id } of segueAtleti) { if (!perAtleta.has(atleta_id)) perAtleta.set(atleta_id, new Set()); perAtleta.get(atleta_id).add(user_id); }
+    for (const { user_id, team_id } of segueSquadre) { if (!perSquadra.has(team_id)) perSquadra.set(team_id, new Set()); perSquadra.get(team_id).add(user_id); }
+    // per ogni atleta e squadra seguiti: il miglior piazzamento per gara
+    const migliore = new Map();
+    for (const r of righe) {
+      const pos = Number(r.posizione) || 999;
+      for (const [chi, id] of [['a', r.atleta_id], ['t', r.team_id]]) {
+        if (!id || !(chi === 'a' ? perAtleta : perSquadra).has(id)) continue;
+        const k = `${chi}|${id}|${r.gara_id}`, prima = migliore.get(k);
+        if (!prima || pos < (Number(prima.posizione) || 999)) migliore.set(k, r);
       }
     }
-    console.log(`[follow] Notifiche follower inviate per ${recentAtleti.size} atleti`);
-  } catch (e) { console.warn('[follow] notifyFollowers error:', e.message); }
+    let n = 0;
+    for (const [k, r] of migliore) {
+      if (inviate[k]) continue;
+      inviate[k] = oggi;
+      const squadra = k.startsWith('t|');
+      const chi = squadra ? (r.team || r.team_id) : `${r.cognome || ''} ${r.nome || ''}`.trim();
+      const pos = r.posizione ? `${r.posizione}° posto` : 'nuovo risultato';
+      const title = `${squadra ? '🛡️' : '🚴'} ${chi} — ${pos}`;
+      const body = `${r.nome_gara || r.gara_id || ''}${r.categoria ? ' · ' + r.categoria : ''}${r._disc === 'ciclocross' ? ' · ciclocross' : ''}`;
+      const url = `/#/gara/${encodeURIComponent(r.gara_id || '')}`;
+      for (const userId of (squadra ? perSquadra : perAtleta).get(squadra ? r.team_id : r.atleta_id)) {
+        queries.createNotification({ user_id: userId, type: 'risultato', title, body, data: { url } }).catch(() => {});
+        sendPushToUser(userId, { title, body, url }).catch(() => {});
+        n++;
+      }
+    }
+    // il registro tiene solo gli ultimi 4 giorni
+    const limite = new Date(Date.now() - 4 * 864e5).toISOString().slice(0, 10);
+    for (const k of Object.keys(inviate)) if (inviate[k] < limite) delete inviate[k];
+    await kvWrite('notifiche_risultati_inviate', inviate);
+    if (n) console.log(`[follow] ${n} notifiche di risultati inviate`);
+  } catch (e) { console.warn('[follow] notifiche:', e.message); }
 }
+if (process.env.RENDER) setInterval(() => notifyFollowers().catch(() => {}), 20 * 60 * 1000);
 
 // Precarica la grafica OG (foto/podio) delle gare con risultati appena
 // importati, chiamando in autonomia il proprio endpoint subito dopo lo

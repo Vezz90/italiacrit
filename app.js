@@ -832,9 +832,12 @@ async function renderNotifPanel() {
     listEl.innerHTML = notifications.map(n => {
       const ago = formatTimeAgo(n.created_at);
       const cls = n.read ? 'notif-item read' : 'notif-item unread';
+      // link della notifica (solo indirizzi interni del sito): un clic porta li (05/12/2026)
+      let dati = n.data; try { if (typeof dati === 'string') dati = JSON.parse(dati); } catch (_) { dati = {}; }
+      const url = dati && typeof dati.url === 'string' && /^\/(?!\/)/.test(dati.url) ? dati.url : '';
       return `<div class="${cls}" data-id="${n.id}">
         <div class="notif-dot"></div>
-        <div class="notif-content">
+        <div class="notif-content"${url ? ` role="link" tabindex="0" style="cursor:pointer" onclick="document.getElementById('notif-panel')?.remove();location.href='${escJs(url)}'"` : ''}>
           <div class="notif-title">${esc(n.title)}</div>
           ${n.body ? `<div class="notif-body">${esc(n.body)}</div>` : ''}
           <div class="notif-time">${ago}</div>
