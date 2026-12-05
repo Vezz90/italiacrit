@@ -15100,7 +15100,9 @@ window.adminNav = async function(section) {
         const { queue = [] } = await apiCall('/admin/social/queue');
         const autoCfg = await apiCall('/admin/social/auto').catch(() => ({ enabled: false, fb_configured: false }));
         const vidCfg = await apiCall('/admin/social/video-auto').catch(() => ({ enabled: true, fb_configured: false, posted: [], errors: [] }));
-        const pending  = queue.filter(p => p.status === 'pending');
+        const arr = await apiCall('/admin/social/cx-arretrato').catch(() => null);
+        // l'arretrato del ciclocross ha il suo riquadro: centinaia di schede con anteprima renderebbero la pagina lentissima
+        const pending  = queue.filter(p => p.status === 'pending' && !p.arretrato);
         const done     = queue.filter(p => p.status !== 'pending').slice(-10).reverse();
         const fbSet    = true; // mostrato nel pannello scraper
         const statusBadge = s => {
@@ -15148,6 +15150,15 @@ window.adminNav = async function(section) {
               ${(vidCfg.errors || []).length ? `<small style="color:#ef4444">Ultimo errore: ${esc(vidCfg.errors[0].error)}</small>` : ''}</div>
             <button class="adm-switch" role="switch" aria-checked="${!!vidCfg.enabled}" ${vidCfg.fb_configured || vidCfg.enabled ? '' : 'disabled'} onclick="window._sqVideoAuto(${!vidCfg.enabled})"><i></i></button>
           </div>
+          ${arr ? `<div class="adm-auto ${arr.attivo ? 'on' : ''}">
+            <div class="adm-auto-t"><b>Arretrato ciclocross su Facebook</b>
+              <span>Un post per ogni categoria di ogni gara già corsa in questa stagione${arr.disponibili ? ` (${arr.disponibili} in tutto)` : ''}. ${arr.attivo ? `ACCESO: esce un post ogni ${arr.ogni_min} minuti, dalle 7 alle 23, dal più vecchio; prima di ognuno si controlla che non sia già sulla pagina.` : 'Spento: niente viene pubblicato finché non lo accendi.'}</span>
+              <small>In coda: <b>${arr.in_coda}</b> · pubblicati: <b>${arr.pubblicati}</b>${arr.errori ? ` · non riusciti: <b>${arr.errori}</b>` : ''}${arr.in_coda ? ` · fine prevista in circa ${Math.ceil(arr.in_coda / Math.floor(16 * 60 / arr.ogni_min))} giorni` : ''}${arr.ultimo ? ` · ultimo: ${esc(new Date(arr.ultimo).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}` : ''}</small>
+              ${arr.ultimo_errore ? `<small style="color:#ef4444">Ultimo errore: ${esc(arr.ultimo_errore)}</small>` : ''}
+              ${arr.prossimi.length ? `<small style="display:block;margin-top:6px">Prossimi: ${arr.prossimi.map(x => `<a href="#/gara/${esc(encodeURIComponent(x.gara_id))}">${esc(x.data)} · ${esc(x.gara)} · ${esc(x.categoria)} · 🥇 ${esc(x.vincitore)}</a>`).join('<br>')}</small>` : ''}
+              ${!arr.in_coda && !arr.pubblicati ? `<button onclick="window._sqArretratoCoda()" style="margin-top:8px;background:var(--red-hot);color:#fff;border:none;padding:7px 14px;border-radius:var(--r-sm);font-weight:600;cursor:pointer">Metti in coda l'arretrato (nessun post esce ancora)</button>` : ''}</div>
+            <button class="adm-switch" role="switch" aria-checked="${!!arr.attivo}" ${arr.in_coda || arr.attivo ? '' : 'disabled'} onclick="window._sqArretrato(${!arr.attivo})"><i></i></button>
+          </div>` : ''}
           <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
             <button onclick="window._sqQueueNow()" style="background:var(--red-hot);color:#fff;border:none;padding:8px 18px;border-radius:var(--r-sm);font-weight:600;cursor:pointer">🔄 Genera post adesso</button>
             ${autoCfg.fb_configured && pending.length ? `<button onclick="window._sqPublishAll()" style="background:var(--bg-elevated);border:1px solid var(--border-subtle);padding:8px 18px;border-radius:var(--r-sm);font-weight:600;cursor:pointer;color:var(--text-primary)">📤 Pubblica ora i post in attesa</button>` : ''}
@@ -15194,6 +15205,16 @@ window.adminNav = async function(section) {
         window._sqPublishAll = async () => {
           if (!confirm('Pubblicare adesso su Facebook i post in attesa (al massimo 6, solo gare di oggi e ieri)?')) return;
           try { const r = await apiCall('/admin/social/publish-pending', { method: 'POST' }); showToast(r.skipped ? `⏸ Non pubblicato: ${r.skipped}` : r.error ? `⚠️ ${r.error}` : `📤 Pubblicati ${r.posted || 0} post`, r.skipped || r.error ? 'error' : undefined); adminNav('social-queue'); }
+          catch (e) { showToast(e.message, 'error'); }
+        };
+        window._sqArretratoCoda = async () => {
+          try { const r = await apiCall('/admin/social/cx-arretrato', { method: 'POST' }); showToast(`✓ ${r.aggiunti} post dell'arretrato in coda (non ancora pubblicati)`); adminNav('social-queue'); }
+          catch (e) { showToast(e.message, 'error'); }
+        };
+        window._sqArretrato = async (on) => {
+          if (on && !confirm(`Accendere l'arretrato del ciclocross?
+Uscirà un post su Facebook ogni ${arr ? arr.ogni_min : 15} minuti, dalle 7 alle 23, finché la coda è vuota. Puoi spegnerlo quando vuoi.`)) return;
+          try { await apiCall('/admin/social/cx-arretrato/stato', { method: 'POST', body: { attivo: !!on } }); showToast(on ? '✅ Arretrato acceso' : 'Arretrato spento'); adminNav('social-queue'); }
           catch (e) { showToast(e.message, 'error'); }
         };
         window._sqQueueNow = async () => {

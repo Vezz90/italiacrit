@@ -10460,6 +10460,15 @@ async function queueSocialPostsForToday() {
         if (!winners[r.gara_id]) winners[r.gara_id] = { ...r, data_gara: d };
       }
     } catch (e) { console.warn('[social] gare manuali admin non lette:', e.message); }
+    // ciclocross (05/12/2026): anche i vincitori del ciclocross di oggi e ieri, una voce per gara e categoria
+    try {
+      const cx = await _cxDati();
+      for (const r of (cx?.rows || [])) {
+        const d = String(r.data || '').slice(0, 10);
+        if ((d !== today && d !== yesterday) || Number(r.posizione) !== 1 || !r.gara_id) continue;
+        if (!winners[r.gara_id]) winners[r.gara_id] = { ...r, data_gara: d };
+      }
+    } catch (e) { console.warn('[social] ciclocross non letto:', e.message); }
     const garaIds = Object.keys(winners);
     if (!garaIds.length) return;
     const queue = await readSocialQueue();
@@ -11928,6 +11937,98 @@ app.post('/api/admin/social/publish-pending', requireAdmin, async (req, res) => 
     res.json({ ok: true, ...(await publishPendingSocialAuto({ force: true })) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
+// ── Arretrato del ciclocross su Facebook (05/12/2026) ──────────────────────────────────────────────────────────────
+// Un post per ogni categoria di ogni gara gia corsa nella stagione. Si accoda tutto (senza pubblicare) e poi, solo se
+// l'admin lo accende, esce UN post ogni SOCIAL_ARRETRATO_MIN minuti tra le 7 e le 23 (ora italiana), dal piu vecchio.
+// Il testo (racconto AI) si scrive al momento di pubblicare, uno alla volta; prima di ogni post si controlla la pagina.
+const SOCIAL_ARRETRATO_MIN = 15;
+async function _cxVincitoriStagione() {
+  const cx = await _cxDati();
+  const out = new Map();
+  for (const r of (cx?.rows || [])) if (Number(r.posizione) === 1 && r.gara_id && !out.has(r.gara_id)) out.set(r.gara_id, r);
+  return [...out.values()].sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.gara_id).localeCompare(String(b.gara_id)));
+}
+app.post('/api/admin/social/cx-arretrato', requireAdmin, async (req, res) => {
+  try {
+    const ieri = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    const queue = await readSocialQueue(), gia = new Set(queue.map(p => p.gara_id));
+    let aggiunti = 0;
+    for (const r of await _cxVincitoriStagione()) {
+      const d = String(r.data || '').slice(0, 10);
+      if (!d || d >= ieri || gia.has(r.gara_id)) continue;   // oggi e ieri li accoda gia il giro normale
+      queue.push({
+        id: `${r.gara_id}_${Date.now()}_${aggiunti}`, created_at: new Date().toISOString(), gara_id: r.gara_id,
+        gara_name: r.nome_gara || r.gara_id, winner: `${r.cognome || ''} ${r.nome || ''}`.trim(), category: `${r.categoria || ''}${r.genere === 'F' ? ' donne' : ''}`,
+        winner_team: r.team || '', date: d, caption: '', photo_url: `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(r.gara_id)}`,
+        status: 'pending', arretrato: true, disciplina: 'ciclocross',
+      });
+      aggiunti++;
+    }
+    await writeSocialQueue(queue);
+    res.json({ ok: true, aggiunti });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/admin/social/cx-arretrato', requireAdmin, async (req, res) => {
+  try {
+    const queue = (await readSocialQueue()).filter(p => p.arretrato);
+    const st = await kvRead('social_arretrato', {});
+    const attesa = queue.filter(p => p.status === 'pending');
+    res.json({
+      attivo: !!st.attivo, ogni_min: SOCIAL_ARRETRATO_MIN, ultimo: st.ultimo || null, ultimo_errore: st.errore || null,
+      in_coda: attesa.length, pubblicati: queue.filter(p => p.status === 'posted').length, errori: queue.filter(p => p.status === 'errore').length,
+      disponibili: (await _cxVincitoriStagione()).length,
+      prossimi: attesa.slice(0, 10).map(p => ({ gara: p.gara_name, categoria: p.category, vincitore: p.winner, data: p.date, gara_id: p.gara_id })),
+    });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/admin/social/cx-arretrato/stato', requireAdmin, async (req, res) => {
+  try {
+    const attivo = !!(req.body && req.body.attivo);
+    if (attivo && !_fbConfigured()) return res.status(400).json({ error: 'Facebook non configurato' });
+    const st = await kvRead('social_arretrato', {});
+    await kvWrite('social_arretrato', { ...st, attivo, cambiato: new Date().toISOString(), da: req.user && req.user.id });
+    res.json({ ok: true, attivo });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+let _arretratoInCorso = false;
+async function _pubblicaArretrato() {
+  if (_arretratoInCorso || !_fbConfigured()) return;
+  const ora = Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Rome' }).format(new Date()));
+  if (ora < 7 || ora >= 23) return;
+  const st = await kvRead('social_arretrato', {});
+  if (!st.attivo || (st.ultimo && Date.now() - Date.parse(st.ultimo) < SOCIAL_ARRETRATO_MIN * 60e3)) return;
+  _arretratoInCorso = true;
+  try {
+    const queue = await readSocialQueue();
+    const i = queue.findIndex(p => p.arretrato && p.status === 'pending');
+    if (i < 0) { await kvWrite('social_arretrato', { ...st, attivo: false, finito: new Date().toISOString() }); return; }   // finito: si spegne
+    const q = queue[i];
+    const fp = await fetchFbPagePosts({ fresh: true });
+    if (!fp) { await kvWrite('social_arretrato', { ...st, errore: 'non riesco a leggere la pagina Facebook: riprovo al prossimo giro' }); return; }
+    fp._own = new Map(queue.filter(x => x.fb_post_id).map(x => [String(x.fb_post_id), x.gara_id]));
+    const gia = fbPostFor(q, fp);
+    if (gia) { queue[i] = { ...q, status: 'posted', fb_existing: true, posted_at: gia.created || new Date().toISOString() }; await writeSocialQueue(queue); return; }   // gia sulla pagina: si passa al prossimo giro senza consumare l'attesa
+    let caption = String(q.caption || '').trim();
+    if (!caption) caption = await _generateAndStoreGaraNarrative(q.gara_id, {}).catch(() => null) || '';
+    if (!caption) caption = `🏁 ${q.gara_name}\n🥇 ${q.winner}${q.category ? ' — ' + q.category : ''}${q.winner_team ? ' (' + q.winner_team + ')' : ''}\n📅 ${q.date}\n#ciclocross #ciclismo`;
+    const media = await _socialMediaFor(q.gara_id).catch(() => ({}));
+    caption = _withCredit(caption, media.credit);
+    try {
+      const fb = await postGaraLinkToFacebook(q, caption);
+      queue[i] = { ...q, caption, status: 'posted', auto: true, error: null, fb_post_id: fb.id || fb.post_id || null, posted_at: new Date().toISOString() };
+      _fbFeedCache = { ts: 0, posts: null };
+      await kvWrite('social_arretrato', { ...st, ultimo: new Date().toISOString(), errore: null });
+    } catch (e) {
+      const tentativi = (q.tentativi || 0) + 1;
+      queue[i] = { ...q, caption, tentativi, error: String(e.message || e).slice(0, 200), status: tentativi >= 3 ? 'errore' : 'pending' };
+      await kvWrite('social_arretrato', { ...st, ultimo: new Date().toISOString(), errore: String(e.message || e).slice(0, 200) });
+    }
+    await writeSocialQueue(queue);
+  } catch (e) { console.warn('[social] arretrato:', e.message); }
+  finally { _arretratoInCorso = false; }
+}
+if (process.env.RENDER) setInterval(() => _pubblicaArretrato().catch(() => {}), 60 * 1000);
 
 // Pubblicazione da pagina gara (pulsante admin): stato/anteprima e invio del singolo post
 async function _garaSocialInfo(garaId) {
