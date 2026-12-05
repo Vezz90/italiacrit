@@ -15153,6 +15153,7 @@ window.adminNav = async function(section) {
           ${arr ? `<div class="adm-auto ${arr.attivo ? 'on' : ''}">
             <div class="adm-auto-t"><b>Arretrato ciclocross su Facebook</b>
               <span>Un post per ogni categoria di ogni gara già corsa in questa stagione${arr.disponibili ? ` (${arr.disponibili} in tutto)` : ''}. ${arr.attivo ? `ACCESO: esce un post ogni ${arr.ogni_min} minuti, dalle 7 alle 23, dal più vecchio; prima di ognuno si controlla che non sia già sulla pagina.` : 'Spento: niente viene pubblicato finché non lo accendi.'}</span>
+              <small>Pubblica dal giorno: <input type="date" value="${esc(arr.dal || '')}" onchange="window._sqArretratoDal(this.value)" style="font:inherit;padding:1px 4px">${arr.dal ? ` <button onclick="window._sqArretratoDal('')" style="font:inherit;font-size:.75rem;padding:1px 6px;cursor:pointer">tutti</button>` : ''}${arr.saltati ? ` · <b>${arr.saltati}</b> post precedenti restano in coda ma non escono` : ''}</small>
               <small>Velocità: <select onchange="window._sqArretratoOgni(this.value)" style="font:inherit;padding:1px 4px">${(arr.passi || [15]).map(m => `<option value="${m}" ${m === arr.ogni_min ? 'selected' : ''}>un post ogni ${m} minut${m === 1 ? 'o' : 'i'}</option>`).join('')}</select>${arr.ogni_min <= 2 ? ' <span style="color:#f59e0b">⚠ con tanti post in un giorno Facebook può ridurre la visibilità della pagina o bloccare per un po’ la pubblicazione</span>' : ''}</small>
               <small>In coda: <b>${arr.in_coda}</b> · pubblicati: <b>${arr.pubblicati}</b>${arr.errori ? ` · non riusciti: <b>${arr.errori}</b>` : ''}${arr.in_coda ? (() => { const min = arr.in_coda * arr.ogni_min, gg = Math.floor(min / (16 * 60)); return ` · fine prevista: ${gg ? `circa ${gg + 1} giorni` : `circa ${Math.ceil(min / 60)} ore di pubblicazione (dalle 7 alle 23)`}`; })() : ''}${arr.ultimo ? ` · ultimo: ${esc(new Date(arr.ultimo).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}` : ''}</small>
               ${arr.ultimo_errore ? `<small style="color:#ef4444">Ultimo errore: ${esc(arr.ultimo_errore)}</small>` : ''}
@@ -15219,6 +15220,10 @@ window.adminNav = async function(section) {
         };
         window._sqArretratoCoda = async () => {
           try { const r = await apiCall('/admin/social/cx-arretrato', { method: 'POST' }); showToast(`✓ ${r.aggiunti} post dell'arretrato in coda (non ancora pubblicati)`); adminNav('social-queue'); }
+          catch (e) { showToast(e.message, 'error'); }
+        };
+        window._sqArretratoDal = async (d) => {
+          try { await apiCall('/admin/social/cx-arretrato/stato', { method: 'POST', body: { dal: d || '' } }); showToast(d ? `Si pubblica dal ${d.split('-').reverse().join('/')}` : 'Si pubblicano tutti i post'); adminNav('social-queue'); }
           catch (e) { showToast(e.message, 'error'); }
         };
         window._sqArretratoOgni = async (m) => {

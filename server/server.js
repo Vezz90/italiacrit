@@ -11944,6 +11944,8 @@ app.post('/api/admin/social/publish-pending', requireAdmin, async (req, res) => 
 // Il testo (racconto AI) si scrive al momento di pubblicare, uno alla volta; prima di ogni post si controlla la pagina.
 const SOCIAL_ARRETRATO_MIN = 15;   // velocita predefinita; l'admin la sceglie dal pannello tra 1, 2, 5 e 15 minuti
 const _ARRETRATO_PASSI = [1, 2, 5, 15];
+const _dalGiorno = st => (/^\d{4}-\d{2}-\d{2}$/.test(String(st && st.dal || '')) ? st.dal : '');
+const _daPubblicare = (p, st) => p.arretrato && p.status === 'pending' && (!_dalGiorno(st) || String(p.date || '') >= _dalGiorno(st));
 const _ogniMin = st => (_ARRETRATO_PASSI.includes(Number(st && st.ogni_min)) ? Number(st.ogni_min) : SOCIAL_ARRETRATO_MIN);
 async function _cxVincitoriStagione() {
   const cx = await _cxDati();
@@ -11975,7 +11977,8 @@ app.get('/api/admin/social/cx-arretrato', requireAdmin, async (req, res) => {
   try {
     const queue = (await readSocialQueue()).filter(p => p.arretrato);
     const st = await kvRead('social_arretrato', {});
-    const attesa = queue.filter(p => p.status === 'pending');
+    const attesa = queue.filter(p => _daPubblicare(p, st));
+    const saltati = queue.filter(p => p.status === 'pending' && !_daPubblicare(p, st)).length;
     // anteprima dei prossimi 5 (05/12/2026): grafica e testo come usciranno; se il resoconto non c'e ancora lo si prepara
     // in sottofondo (uno per gara, con l'AI) e compare al prossimo caricamento
     const anteprima = await Promise.all(attesa.slice(0, 5).map(async q => {
@@ -11990,7 +11993,7 @@ app.get('/api/admin/social/cx-arretrato', requireAdmin, async (req, res) => {
     }));
     res.json({
       anteprima,
-      attivo: !!st.attivo, ogni_min: _ogniMin(st), passi: _ARRETRATO_PASSI, ultimo: st.ultimo || null, ultimo_errore: st.errore || null,
+      attivo: !!st.attivo, ogni_min: _ogniMin(st), passi: _ARRETRATO_PASSI, dal: _dalGiorno(st), saltati, ultimo: st.ultimo || null, ultimo_errore: st.errore || null,
       in_coda: attesa.length, pubblicati: queue.filter(p => p.status === 'posted').length, errori: queue.filter(p => p.status === 'errore').length,
       disponibili: (await _cxVincitoriStagione()).length,
       prossimi: attesa.slice(0, 10).map(p => ({ gara: p.gara_name, categoria: p.category, vincitore: p.winner, data: p.date, gara_id: p.gara_id })),
@@ -12003,8 +12006,9 @@ app.post('/api/admin/social/cx-arretrato/stato', requireAdmin, async (req, res) 
     const attivo = req.body && 'attivo' in req.body ? !!req.body.attivo : !!st.attivo;
     if (attivo && !_fbConfigured()) return res.status(400).json({ error: 'Facebook non configurato' });
     const ogni = req.body && _ARRETRATO_PASSI.includes(Number(req.body.ogni_min)) ? Number(req.body.ogni_min) : _ogniMin(st);
-    await kvWrite('social_arretrato', { ...st, attivo, ogni_min: ogni, cambiato: new Date().toISOString(), da: req.user && req.user.id });
-    res.json({ ok: true, attivo, ogni_min: ogni });
+    const dal = req.body && 'dal' in req.body ? (/^\d{4}-\d{2}-\d{2}$/.test(String(req.body.dal)) ? req.body.dal : '') : _dalGiorno(st);
+    await kvWrite('social_arretrato', { ...st, attivo, ogni_min: ogni, dal, cambiato: new Date().toISOString(), da: req.user && req.user.id });
+    res.json({ ok: true, attivo, ogni_min: ogni, dal });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 let _arretratoInCorso = false;
@@ -12017,7 +12021,7 @@ async function _pubblicaArretrato() {
   _arretratoInCorso = true;
   try {
     const queue = await readSocialQueue();
-    const i = queue.findIndex(p => p.arretrato && p.status === 'pending');
+    const i = queue.findIndex(p => _daPubblicare(p, st));
     if (i < 0) { await kvWrite('social_arretrato', { ...st, attivo: false, finito: new Date().toISOString() }); return; }   // finito: si spegne
     const q = queue[i];
     const fp = await fetchFbPagePosts({ fresh: true });
