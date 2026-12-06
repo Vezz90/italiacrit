@@ -486,7 +486,8 @@
     ]);
     const m = String(info.data_nascita || '').match(/^(\d{1,2}) (\w+) (\d{4})/);
     const iso = m && MESI.includes(m[2].toLowerCase()) ? `${m[3]}-${String(MESI.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}` : '';
-    const social = Object.fromEntries(['instagram', 'facebook', 'strava', 'website'].map(k => [k, String(ov[k + '_url'] || '')]).filter(x => x[1].startsWith('https://')));
+    // la modifica dal sito salva "instagram", l'importazione "instagram_url": valgono entrambi (anche il solo nome utente)
+    const social = Object.fromEntries(['instagram', 'facebook', 'strava', 'website'].map(k => [k, _normSocialUrl(k, ov[k + '_url'] || ov[k] || '')]).filter(x => /^https?:\/\//i.test(x[1])));
     const out = { id: i, nome: a.nome || '', cognome: a.cognome || '', genere: a.genere || 'M', categoria: CATEGORIE[codiceCat.split('_')[0]] || '', codice: codiceCat, nascita: iso,
       classe: ov.anno_nascita || iso.slice(0, 4), social, pcs: ov.pcs_slug || '', discipline: {} };
 
