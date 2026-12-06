@@ -31,7 +31,20 @@
   function strada() {
     const cx = !!(globalData && globalData.meta && globalData.meta.disciplina === 'ciclocross');
     const G = cx && window.CX ? window.CX.otherGd() : globalData;
-    const classifica = c => (cx && window.__roadLoadRanking ? window.__roadLoadRanking(c) : loadRanking(c));
+    // La classifica e sempre quella della strada, anche se nel frattempo il sito passa al ciclocross
+    // (un atleta solo del ciclocross apre il ciclocross da se mentre la scheda si sta caricando):
+    // la funzione del sito in quel momento darebbe la classifica del ciclocross, o filtrerebbe con i dati sbagliati.
+    const classifica = async c => {
+      const fn = window.__roadLoadRanking || loadRanking;
+      if (globalData === G) { const r = await fn(c); if (globalData === G) return r; }
+      await fn(c).catch(() => {});   // corregge in memoria il file della classifica (esclusioni, risultati a mano)
+      const dati = (await loadJson(`${activeSeason ? `data/seasons/${activeSeason}/rankings` : 'data/rankings'}/${c}.json`)) || [];
+      const delta = G._deltaTipoGara?.get(c)?.atleta_id;
+      let out = delta?.size ? dati.map(x => ({ ...x, punti: (x.punti || 0) + (delta.get(x.atleta_id) || 0) })).sort((a, b) => b.punti - a.punti).map((x, n) => ({ ...x, pos: n + 1 })) : dati.map(x => ({ ...x }));
+      const donne = G._femaleIds;
+      if (donne) out = out.filter(a => (c.endsWith('_F') ? donne.has(a.atleta_id) : !donne.has(a.atleta_id)));
+      return out;
+    };
     const gare = {};
     for (const r of G.resultsRaw) {
       const g = gare[r.gara_id] || (gare[r.gara_id] = {});
@@ -248,7 +261,7 @@
     const n = String(nome || '').toUpperCase();
     return /CRONOSCALATA/.test(n) ? 'CRONOSCALATA' : /CRONOMETRO|\bITT\b|TIME TRIAL/.test(n) ? 'CRONOMETRO' : 'STRADA';
   }
-  async function titoli(S, i) {
+  async function titoli(S, i, schede = []) {
     const out = [], nuovo = (anno, tipo, pos, prova_, gara, regione = '', medaglia = false) => out.push({ anno: String(anno), tipo, pos, prova: prova_, gara: gara || '', regione: regione || '', medaglia });
     const annoCorrente = S.raw.reduce((m, r) => (String(r.data || '').slice(0, 4) > m ? r.data.slice(0, 4) : m), '');
     const mondo = /CAMPIONAT\w*.*(EUROPE\w*|DEL MONDO|MONDIAL\w*)|(EUROPE\w*|MONDIAL\w*).*CAMPIONAT/;
@@ -265,6 +278,16 @@
     for (const r of archivio?.t || []) if (r[4] === i) nuovo(r[0], r[1] ? 'it' : 'reg', r[9], r[10], r[8], r[3]);
     for (const r of stagioni?.t || []) if (r.aid === i && String(r.y) !== annoCorrente) nuovo(r.y, 'it', 1, r.prova, r.gara);
     for (const r of medaglie?.t || []) if (r[5] === i) nuovo(r[0], r[1] ? 'wc' : 'eu', r[4], provaDi(r[9], r[3]), r[9], '', true);
+    // schede di altri siti (ciclocross): titoli italiani e medaglie di Europei e Mondiali; la stagione e quella della gara
+    const CATEGORIA = { U23: 'Under 23', U19: 'Juniores', U17: 'Allievi', ELITE: 'Elite' };
+    for (const x of schede) if ((x.disciplina || 'ciclocross') === 'ciclocross') for (const m of x.medaglie || []) {
+      const anno = +m.anno, pos = +m.pos, tipo = { CN: 'it', CC: 'eu', CM: 'wc' }[m.tipo];
+      if (!anno || !tipo || !(pos >= 1 && pos <= 3) || (tipo === 'it' && pos !== 1)) continue;
+      const da = tipo === 'eu' ? anno : anno - 1;   // gli Europei sono in autunno, Italiani e Mondiali in inverno
+      const nome = { it: 'Campionato Italiano', eu: 'Campionato Europeo', wc: 'Campionato del Mondo' }[tipo];
+      const cat = CATEGORIA[String(m.cat || '').toUpperCase()] || m.cat || '';
+      nuovo(`${da}/${String(da + 1).slice(-2)}`, tipo, pos, 'CICLOCROSS', [nome, cat, m.luogo].filter(Boolean).join(' · '), '', tipo !== 'it');
+    }
     const chiave = t => [t.anno, t.tipo, t.prova, t.medaglia ? t.pos : 1].join('|');
     const gia = new Set(out.map(chiave));
     for (const x of p) {   // ProCyclingStats: solo cio che manca
@@ -598,7 +621,7 @@
         : null;
       await Promise.all([
         grafici(), record,
-        titoli(S, i).then(t => { out.titoli = t; avvisa(); }).catch(e => console.warn('[atleta] titoli', e)),
+        titoli(S, i, out.archivio).then(t => { out.titoli = t; avvisa(); }).catch(e => console.warn('[atleta] titoli', e)),
         Promise.resolve(extraPronti).then(() => Promise.all([
           galleria(out).then(() => avvisa()).catch(e => console.warn('[atleta] foto', e)),
           video(S, out).catch(e => console.warn('[atleta] video', e)),
