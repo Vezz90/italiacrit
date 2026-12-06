@@ -12166,15 +12166,33 @@ if (process.env.RENDER) setInterval(() => _pubblicaArretrato().catch(() => {}), 
 // Pubblicazione da pagina gara (pulsante admin): stato/anteprima e invio del singolo post
 async function _garaSocialInfo(garaId) {
   const resultsRaw = (await readDataJsonFromGH('results_raw.json')) || [];
-  const rows = resultsRaw.filter(r => r.gara_id === garaId);
+  let rows = resultsRaw.filter(r => r.gara_id === garaId);
+  // le gare di ciclocross non sono in results_raw.json: senza nome e data il controllo "gia pubblicata"
+  // (fbPostFor) confronta solo le parole del nome e scambia per doppione ogni gara con lo stesso organizzatore
+  if (!rows.length) rows = await _cxRigheGara(garaId).catch(() => []);
   const w = rows.find(r => Number(r.posizione) === 1) || rows[0] || {};
   return { gara_name: w.nome_gara || garaId, winner: `${w.cognome || ''} ${w.nome || ''}`.trim(), category: w.categoria || '', winner_team: w.team || '', date: String(w.data || '').slice(0, 10) };
+}
+async function _cxRigheGara(id) {
+  // stagione corrente con gli ordini d'arrivo inseriti a mano, poi tutte le stagioni
+  const d = await _datiGara(id, [], []).catch(() => null);
+  let rows = ((d && d.resultsRaw) || []).filter(r => r.gara_id === id);
+  if (rows.length) return rows;
+  const tutte = await _cxTutte();
+  rows = tutte.filter(r => r.gara_id === id);
+  return rows.length ? rows : tutte.filter(r => String(r.gara_id).startsWith(id + '_'));
+}
+// se i dati non danno la data della gara, nome e data dalla voce in coda social (se c'e)
+function _infoDaCoda(info, queue, id) {
+  if (info.date) return info;
+  const q = (queue || []).find(p => p.gara_id === id && p.date);
+  return q ? { ...info, gara_name: q.gara_name || info.gara_name, date: String(q.date).slice(0, 10) } : info;
 }
 app.get('/api/admin/social/gara/:id', requireAdmin, async (req, res) => {
   try {
     const id = req.params.id;
-    const info = await _garaSocialInfo(id);
     const queue = await readSocialQueue();
+    const info = _infoDaCoda(await _garaSocialInfo(id), queue, id);
     const mine = queue.filter(p => p.gara_id === id);
     const done = mine.find(p => p.status === 'posted');
     if (done) return res.json({ fb_configured: _fbConfigured(), posted: true, posted_at: done.posted_at || null });
@@ -12202,7 +12220,7 @@ app.post('/api/admin/social/gara/:id/publish', requireAdmin, async (req, res) =>
     const id = req.params.id;
     const caption = String((req.body && req.body.caption) || '').trim();
     if (!caption) return res.status(400).json({ error: 'Testo vuoto' });
-    const info = await _garaSocialInfo(id);
+    const info = _infoDaCoda(await _garaSocialInfo(id), await readSocialQueue(), id);
     const fp = await fetchFbPagePosts({ fresh: true });
     if (!fp) return res.status(409).json({ error: 'Non riesco a leggere i post della pagina Facebook: per evitare doppioni non pubblico. Riprova tra poco.' });
     if (fbPostFor({ gara_id: id, gara_name: info.gara_name, date: info.date }, fp)) return res.status(409).json({ error: 'Questa gara risulta già pubblicata sulla pagina Facebook.', already: true });
