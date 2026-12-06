@@ -57,10 +57,52 @@
         if (nome === 'modifica') return u?.role === 'admin' ? window.openAdminEdit('atleta', a.id) : window.navTo('/profilo');
         if (nome === 'foto') { const b = nelSito(a.id, '.photo-cam-btn'); return b ? b.click() : entra('Il caricamento della foto non è disponibile per questa scheda'); }
         if (nome === 'gestione:nuovo') return comandiTitoli(a.id)[0].fai();
+        if (nome === 'gestione:archivio') return importaScheda(a);
         if (nome.startsWith('gestione:')) return window.adminDeleteRegionalTitle(+nome.split(':')[1]);
       },
-      gestione: () => comandiTitoli(i).map(({ chiave, testo }) => ({ chiave, testo }))
+      gestione: () => [...comandiTitoli(i).map(({ chiave, testo }) => ({ chiave, testo })), { chiave: 'archivio', testo: '+ Importa scheda da un altro sito' }]
     };
+  }
+
+  // l'amministratore incolla il sorgente della scheda del corridore su un altro sito (es. cyclocross24):
+  // prima l'anteprima di cosa si salva, poi il salvataggio; la scheda si rilegge da sola
+  function importaScheda(a) {
+    const D = document, el = (t, css, html) => { const x = D.createElement(t); if (css) x.style.cssText = css; if (html != null) x.innerHTML = html; return x; };
+    const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const velo = el('div', 'position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px');
+    const box = el('div', 'background:#fff;color:#101b2e;border-radius:12px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:20px;font:15px/1.45 "Source Sans 3",sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)');
+    box.innerHTML = `<h3 style="margin:0 0 8px;font-size:1.2rem">Importa scheda da un altro sito</h3>
+      <p style="margin:0 0 10px;color:#5b6a80">Atleta: <b>${e(a.cognome)} ${e(a.nome)}</b>. Apri la scheda del corridore sul sito (per ora: cyclocross24.com), tasto destro → <b>Visualizza sorgente pagina</b>, seleziona tutto (Ctrl+A), copia e incolla qui.</p>
+      <textarea style="width:100%;height:140px;box-sizing:border-box;font:12px monospace;border:1px solid #cfd6e0;border-radius:8px;padding:8px" placeholder="Incolla qui il sorgente della pagina…"></textarea>
+      <div data-esito style="margin-top:10px"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button data-chiudi style="padding:8px 14px;border-radius:8px;border:1px solid #cfd6e0;background:#fff;cursor:pointer">Chiudi</button><button data-vedi style="padding:8px 14px;border-radius:8px;border:0;background:#e0135c;color:#fff;cursor:pointer">Anteprima</button><button data-salva hidden style="padding:8px 14px;border-radius:8px;border:0;background:#12803c;color:#fff;cursor:pointer">Salva nella scheda</button></div>`;
+    velo.appendChild(box); D.body.appendChild(velo);
+    const area = box.querySelector('textarea'), esito = box.querySelector('[data-esito]'), vedi = box.querySelector('[data-vedi]'), salva = box.querySelector('[data-salva]');
+    const chiudi = () => velo.remove();
+    box.querySelector('[data-chiudi]').onclick = chiudi;
+    velo.addEventListener('click', ev => { if (ev.target === velo) chiudi(); });
+    area.addEventListener('input', () => { salva.hidden = true; });
+    const invia = async definitivo => {
+      const html = area.value.trim();
+      if (!html) { esito.innerHTML = '<p style="color:#c0182f">Incolla prima il sorgente della pagina.</p>'; return; }
+      vedi.disabled = salva.disabled = true; esito.innerHTML = '<p style="color:#5b6a80">Leggo la pagina…</p>';
+      try {
+        const r = await apiCall((definitivo ? '/admin/archivio/' : '/archivio-anteprima/') + encodeURIComponent(a.id), { method: 'POST', body: { html } });
+        const d = r.dati, gare = d.stagioni.reduce((n, s) => n + s.gare.length, 0), nuovi = Object.entries(r.nuovi || {});
+        const stesso = String(d.cognome || '').toUpperCase().split(/\s+/).some(w => w && String(a.cognome || '').toUpperCase().includes(w));
+        esito.innerHTML = `${stesso ? '' : '<p style="color:#c0182f"><b>Attenzione:</b> il cognome della pagina non corrisponde a questo atleta.</p>'}
+          <p><b>${e(d.nome)} ${e(d.cognome)}</b>${d.nascita ? ` · nato/a il ${e(d.nascita.split('-').reverse().join('/'))}` : ''}${d.nazionalita ? ' · ' + e(d.nazionalita) : ''}${d.categoria ? ' · ' + e(d.categoria) : ''}</p>
+          <p>${d.stagioni.length} stagioni, ${gare} gare (${e(d.stagioni.at(-1)?.stagione || '')} → ${e(d.stagioni[0]?.stagione || '')})${d.medaglie?.length ? `, ${d.medaglie.length} medaglie ai campionati` : ''}${d.uci ? `, ranking UCI ${d.uci.pos}°` : ''}</p>
+          <p>${nuovi.length ? 'Da aggiungere alla scheda (mancano): ' + nuovi.map(([k, v]) => `<b>${e(k === 'anno_nascita' ? 'anno di nascita' : k)}</b> ${e(v)}`).join(' · ') : 'Social e anno di nascita: già presenti nella scheda, non li cambio.'}</p>
+          ${definitivo ? '<p style="color:#12803c"><b>Salvato.</b> La scheda si aggiorna tra pochi secondi (Carriera → Ciclocross).</p>' : ''}`;
+        salva.hidden = definitivo;
+        if (definitivo) setTimeout(chiudi, 2500);   // la scheda si rilegge da sola (ics:modificato)
+      } catch (err) { esito.innerHTML = `<p style="color:#c0182f">${e(err.message || 'Errore')}</p>`; }
+      finally { vedi.disabled = salva.disabled = false; }
+    };
+    vedi.onclick = () => invia(false);
+    salva.onclick = () => invia(true);
+    area.focus();
   }
 
   async function apri(i) {

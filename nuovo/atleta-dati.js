@@ -479,17 +479,18 @@
     const codiceCat = valida(getRankingFileCode(athleteHomeCat(i) || a.categoria)) || valida(a.categoria);
     // le richieste partono insieme: chi arriva dopo le trova gia in viaggio
     for (const p of [pcsGrezzi(i), carriere(), cross(), prova(api('ciclismo-media/atleta/' + encodeURIComponent(i)), null), prova(api('regional-champions'), null), prova(api('pcs-team-history/' + encodeURIComponent(i)), null)]) p.catch(() => {});
-    const [ov, info, classifica] = await Promise.all([
+    const [ov, info, classifica, archivio] = await Promise.all([
       prova(api('admin/override/entity/atleta/' + encodeURIComponent(i)), {}).then(v => v?.overrides || {}),
       ciclismo(i),
       codiceCat ? prova(S.classifica(codiceCat), []) : [],
+      prova(api('archivio/atleta/' + encodeURIComponent(i)), null),   // schede di altri siti incollate dall'admin
     ]);
     const m = String(info.data_nascita || '').match(/^(\d{1,2}) (\w+) (\d{4})/);
-    const iso = m && MESI.includes(m[2].toLowerCase()) ? `${m[3]}-${String(MESI.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}` : '';
+    const iso = m && MESI.includes(m[2].toLowerCase()) ? `${m[3]}-${String(MESI.indexOf(m[2].toLowerCase()) + 1).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}` : (Object.values(archivio || {}).map(x => x?.nascita).find(x => /^\d{4}-\d{2}-\d{2}$/.test(x || '')) || '');
     // la modifica dal sito salva "instagram", l'importazione "instagram_url": valgono entrambi (anche il solo nome utente)
     const social = Object.fromEntries(['instagram', 'facebook', 'strava', 'website'].map(k => [k, _normSocialUrl(k, ov[k + '_url'] || ov[k] || '')]).filter(x => /^https?:\/\//i.test(x[1])));
     const out = { id: i, nome: a.nome || '', cognome: a.cognome || '', genere: a.genere || 'M', categoria: CATEGORIE[codiceCat.split('_')[0]] || '', codice: codiceCat, nascita: iso,
-      classe: ov.anno_nascita || iso.slice(0, 4), social, pcs: ov.pcs_slug || '', discipline: {} };
+      classe: ov.anno_nascita || iso.slice(0, 4), social, pcs: ov.pcs_slug || '', archivio: Object.values(archivio && typeof archivio === 'object' ? archivio : {}).filter(x => x && Array.isArray(x.stagioni)), discipline: {} };
 
     const mieDi = x => (S.G.athletes[x]?.risultati || []).filter(r => r.tipo !== 'pista').map(r => rigaStrada(S, r));
     const s = blocco(i, classifica.map(x => ({ ...x })), mieDi);

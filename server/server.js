@@ -4451,6 +4451,74 @@ app.get('/api/admin/override/entity/:type/:id', async (req, res) => {
     res.json({ overrides: map });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// ── Schede di altri siti incollate dall'admin (archivio dell'atleta) ──
+// L'amministratore apre la scheda del corridore su un sito che sappiamo leggere, ne copia il sorgente e lo incolla nella
+// pagina atleta: il sito si riconosce dall'indirizzo della pagina e si salvano solo i fatti (risultati di tutte le
+// stagioni, classifiche, medaglie, ranking) in kv_store 'archivio:<atleta_id>' -> { <fonte>: dati }; social e anno di
+// nascita vanno negli override dell'atleta solo se mancano. Nessuna immagine. Un nuovo sito = un nuovo lettore qui sotto.
+const { leggiCx24 } = require('./cx24');
+const LETTORI_SCHEDA = [
+  { fonte: 'cyclocross24', host: /(^|\.)cyclocross24\.com$/i, disciplina: 'ciclocross', leggi: leggiCx24 },
+];
+function _lettoreScheda(html) {
+  const u = (String(html).match(/<link[^>]+rel=['"]canonical['"][^>]*href=['"]([^'"]+)/i) || String(html).match(/<meta[^>]+property=['"]og:url['"][^>]*content=['"]([^'"]+)/i) || [])[1];
+  let host = ''; try { host = new URL(u).hostname; } catch {}
+  return { host, lettore: LETTORI_SCHEDA.find(l => l.host.test(host)) };
+}
+const _archivioMem = new Map();   // atleta_id -> { ts, v }
+const _archivioId = id => /^[A-Za-z0-9_'.-]{2,80}$/.test(String(id || ''));
+// anteprima su un indirizzo fuori da /api/admin: il sito ricarica la scheda dopo ogni modifica admin, qui non si modifica nulla
+app.post(['/api/admin/archivio/:atleta_id', '/api/archivio-anteprima/:atleta_id'], requireAdmin, async (req, res) => {
+  try {
+    const id = req.params.atleta_id;
+    if (!_archivioId(id)) return res.status(400).json({ error: 'Atleta non valido' });
+    const html = String((req.body && req.body.html) || '');
+    if (html.length < 200) return res.status(400).json({ error: 'Incolla il sorgente completo della pagina del corridore' });
+    if (html.length > 5e6) return res.status(413).json({ error: 'Pagina troppo grande' });
+    const { host, lettore } = _lettoreScheda(html);
+    if (!lettore) return res.status(422).json({ error: `Non so ancora leggere le pagine di ${host || 'questo sito'}. Siti che so leggere: ${LETTORI_SCHEDA.map(l => l.fonte).join(', ')}.` });
+    let dati;
+    try { dati = lettore.leggi(html); } catch (e) { return res.status(422).json({ error: e.message }); }
+    dati = { ...dati, fonte: lettore.fonte, disciplina: lettore.disciplina };
+    const ov = {};
+    for (const o of await queries.getEntityOverrides('atleta', id)) ov[o.field] = o.new_value;
+    const nuovi = {};
+    for (const k of ['instagram', 'facebook', 'strava', 'website']) if (dati.social?.[k] && !ov[k] && !ov[k + '_url']) nuovi[k] = dati.social[k];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dati.nascita || '') && !ov.anno_nascita) nuovi.anno_nascita = dati.nascita.slice(0, 4);
+    if (!req.path.startsWith('/api/admin/')) return res.json({ anteprima: true, dati, nuovi });
+    dati.importato = new Date().toISOString();
+    const tutte = (await kvRead('archivio:' + id, null)) || {};
+    tutte[lettore.fonte] = dati;
+    await kvWrite('archivio:' + id, tutte);
+    for (const [field, new_value] of Object.entries(nuovi)) await queries.setEntityOverride({ entity_type: 'atleta', entity_id: id, field, new_value, edited_by: req.user.id });
+    _archivioMem.delete(id);
+    res.json({ ok: true, dati, nuovi });
+  } catch (e) { console.warn('[archivio]', e.message); res.status(500).json({ error: e.message }); }
+});
+app.delete('/api/admin/archivio/:atleta_id/:fonte', requireAdmin, async (req, res) => {
+  try {
+    const id = req.params.atleta_id;
+    if (!_archivioId(id)) return res.status(400).json({ error: 'Atleta non valido' });
+    const tutte = (await kvRead('archivio:' + id, null)) || {};
+    delete tutte[req.params.fonte];
+    await kvWrite('archivio:' + id, tutte);
+    _archivioMem.delete(id);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.get('/api/archivio/atleta/:atleta_id', async (req, res) => {
+  try {
+    const id = req.params.atleta_id;
+    if (!_archivioId(id)) return res.status(400).json({ error: 'Atleta non valido' });
+    let c = _archivioMem.get(id);
+    if (!c || Date.now() - c.ts > 10 * 60e3) {
+      c = { ts: Date.now(), v: (await kvRead('archivio:' + id, null)) || null };
+      if (_archivioMem.size > 3000) _archivioMem.clear();
+      _archivioMem.set(id, c);
+    }
+    res.json(c.v);
+  } catch (e) { res.status(500).json({ error: 'non disponibile' }); }
+});
 
 app.get('/api/admin/all-entity-overrides', requireAdmin, async (req, res) => {
   try { res.json({ overrides: await queries.getAllEntityOverrides() }); }

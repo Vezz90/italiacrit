@@ -129,7 +129,28 @@ function paginaStatistiche(p,d){
 }
 const recordDisponibili=stagioni=>disciplina==='strada'&&stagioni.length>0&&stagioni.every(s=>s.record);
 function notaRecord(){return '<p class="nota">Vittorie e podi usano gli stessi risultati dei Record di sempre. I risultati del profilo includono anche piazzamenti fuori da quel conteggio.</p>'}
+// schede di altri siti incollate dall'amministratore: tutte le stagioni della specialita, anche le gare all'estero
+const TIPI_TITOLO={CN:'Campionato italiano',CM:'Mondiale',CE:'Europeo',EK:'Europeo'};
+function archivioCx(p){
+  return (p.archivio||[]).filter(x=>x.disciplina===disciplina&&x.stagioni.length).map(x=>archivioUno(x)).join('');
+}
+function archivioUno(x){
+  const pos=g=>typeof g.pos==='number'?`<span class="p p${g.pos}">${g.pos}°</span>`:`<span class="p">${esc(g.pos||'—')}</span>`;
+  const anno=s=>`${s.slice(0,4)}/${s.slice(7,9)}`;
+  const tot=x.stagioni.flatMap(s=>s.gare),vinte=tot.filter(g=>g.pos===1).length,podi=tot.filter(g=>typeof g.pos==='number'&&g.pos<=3).length;
+  const testa=`<dl class="righe">${[['Gare',tot.length],['Vittorie',vinte],['Podi',podi],['Stagioni',x.stagioni.length],...(x.uci?[['Ranking UCI',`${x.uci.pos}°${x.uci.stagione?' ('+anno(x.uci.stagione)+')':''}`]]:[])].map(([n,v])=>`<dt>${n}</dt><dd class="grande">${typeof v==='number'?num(v):esc(v)}</dd>`).join('')}</dl>`;
+  const medaglie=x.medaglie?.length?`<p style="margin-top:10px">${x.medaglie.map(m=>`<b>${m.pos}°</b> ${esc(TIPI_TITOLO[m.tipo]||m.tipo)} ${esc(m.cat)} ${m.anno} <small>(${esc(m.luogo)})</small>`).join(' · ')}</p>`:'';
+  const stagioni=x.stagioni.map((s,i)=>{const v=s.gare.filter(g=>g.pos===1).length;
+    return `<details ${i<2?'open':''}><summary><b>${anno(s.stagione)}</b><span>${s.categoria?esc(s.categoria)+' · ':''}${s.gare.length} ${s.gare.length===1?'gara':'gare'}${v?` · ${v} ${v===1?'vittoria':'vittorie'}`:''}</span></summary>
+      <div class="largo-scorri"><table class="tutti"><thead><tr><th>Data</th><th>Pos</th><th>Gara</th><th>Cat.</th><th>Classe</th></tr></thead><tbody>${s.gare.map(g=>`<tr><td class="data">${data(g.data)} ${g.data.slice(0,4)}</td><td>${pos(g)}</td><td class="nome">${esc(g.gara)}${g.paese&&g.paese!=='Italia'?` <small>${esc(g.paese)}</small>`:''}</td><td>${esc(g.cat)}</td><td>${esc(g.classe)}</td></tr>`).join('')}</tbody></table></div></details>`}).join('');
+  const classifiche=x.classifiche?.length?`<p class="nota" style="margin-top:10px">Classifiche: ${x.classifiche.map(c=>`${esc(c.nome)} ${anno(c.stagione)} ${esc(c.cat)}: <b>${esc(String(c.pos??'—'))}${typeof c.pos==='number'?'°':''}</b>`).join(' · ')}</p>`:'';
+  return scheda_(`Tutte le stagioni ${disciplina==='strada'?'su strada':'nel ciclocross'}`,testa+medaglie+stagioni+classifiche,'tutta',`${anno(x.stagioni.at(-1).stagione)}–${anno(x.stagioni[0].stagione)}`);
+}
 function paginaCarriera(p){
+  if(!p.discipline[disciplina])return archivioCx(p);
+  return paginaCarriera_(p)+archivioCx(p);
+}
+function paginaCarriera_(p){
   const anni=Object.keys(p.discipline[disciplina]).sort(),st=anni.map(y=>{const s=p.discipline[disciplina][y];return{y,s,c:quanti(gareDi(s))}});
   const tot=quanti(st.flatMap(x=>gareDi(x.s))), tutteVittorie=tot.v;
   const record=recordDisponibili(st.map(x=>x.s));
@@ -395,7 +416,7 @@ function disegna(){
   const storia=`<section class="card larga"><div class="testa"><h2>Posizione anno per anno</h2><span class="nota">strada</span></div><table>
       <tr><th>Anno</th><th>Categoria</th><th class="dx">Posizione</th><th class="dx">Punti</th></tr>
       ${p.storia.map(([y,cat,pos,pt])=>`<tr class="${y===stagione?'io':''}"><td><b>${y}</b></td><td>${cat}</td><td class="dx"><b>${pos?pos+'°':'—'}</b></td><td class="dx">${pt==null?'—':num(pt)}</td></tr>`).join('')}</table></section>`;
-  const sempre=['Carriera','Albo d’oro'].includes(scheda)&&p.discipline[disciplina];
+  const sempre=['Carriera','Albo d’oro'].includes(scheda)&&p.discipline[disciplina]||scheda==='Carriera'&&!!archivioCx(p);
   if(scheda==='Forma')corpo='<div class="tutta" id="posto-forma"></div>';
   else if(vuoto&&!sempre){const altri=Object.keys(p.discipline[disciplina]||{}).sort().reverse();
     corpo=`<section class="card tutta vuoto"><p>${esc(bello(p.nome))} ${esc(bello(p.cognome))} ${Object.keys(p.discipline).length?`non ha risultati ${disciplina==='strada'?'su strada':'nel ciclocross'} nel ${stagione}`:'non ha ancora risultati registrati'}.</p>${altri.length?`<p style="margin-top:12px">Ha risultati nel ${altri.map(x=>`<button class="link" data-y="${x.slice(0,4)}">${x}</button>`).join(' · ')}</p>`:''}</section>${scheda==='Panoramica'?schedaArticoli():''}`}
