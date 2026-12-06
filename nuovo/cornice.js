@@ -165,7 +165,9 @@
     let inCoda = false;
     new MutationObserver(() => {
       if (inCoda) return; inCoda = true;
-      queueMicrotask(() => { inCoda = false; if (!radice.querySelector('.titolo-pagina, .filtri, .cerca-gare')) return; if (!stile_.isConnected) radice.appendChild(stile_); fasce(radice); sopra(radice); snellisci(radice); });
+      // pagina chiusa (ospite tolto dal documento): niente da sistemare. Prima isConnected restava falso, lo stile veniva
+      // riaggiunto a ogni giro e ogni aggiunta faceva ripartire l'osservatore: il sito si bloccava (es. da atleta al pannello admin)
+      queueMicrotask(() => { inCoda = false; if (!ospite.isConnected || !radice.querySelector('.titolo-pagina, .filtri, .cerca-gare')) return; if (stile_.parentNode !== radice) radice.appendChild(stile_); fasce(radice); sopra(radice); snellisci(radice); });
     }).observe(radice, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
     window.ICSTraduci?.(radice);
     return { ospite, radice };

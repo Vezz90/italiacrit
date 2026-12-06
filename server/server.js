@@ -1387,10 +1387,12 @@ async function _cxRigheManuali(cal, res, { aggiornaFirma = true } = {}) {
   }
   return extra.length ? [...(res || []), ...extra] : res;
 }
-async function _cxDati() {
-  const idx = await readDataJsonFromGH('ciclocross/index.json');
+// fresh: rilegge dal sito senza la copia in memoria di 30 minuti (coda social: come per la strada, i risultati appena caricati
+// devono entrare subito; prima restava la copia letta all'avvio del server e le gare del giorno non andavano su Facebook)
+async function _cxDati({ fresh = false } = {}) {
+  const idx = await readDataJsonFromGH('ciclocross/index.json', { fresh });
   if (!idx?.current) return null;
-  const [cal, res0] = await Promise.all([readDataJsonFromGH(`ciclocross/${idx.current}/calendar.json`), readDataJsonFromGH(`ciclocross/${idx.current}/results.json`)]);
+  const [cal, res0] = await Promise.all([readDataJsonFromGH(`ciclocross/${idx.current}/calendar.json`, { fresh }), readDataJsonFromGH(`ciclocross/${idx.current}/results.json`, { fresh })]);
   if (!cal || !res0) return null;
   const [res, correzioni] = await Promise.all([_cxRigheManuali(cal, res0), _leggiCorrezioniGare().catch(() => undefined)]);
   if (_cxSrc !== res0 || _cxNum !== _cxFirmaManuali || _cxCorrections !== correzioni) {
@@ -10607,7 +10609,7 @@ async function queueSocialPostsForToday() {
     } catch (e) { console.warn('[social] gare manuali admin non lette:', e.message); }
     // ciclocross (05/12/2026): anche i vincitori del ciclocross di oggi e ieri, una voce per gara e categoria
     try {
-      const cx = await _cxDati();
+      const cx = await _cxDati({ fresh: true });
       for (const r of (cx?.rows || [])) {
         const d = String(r.data || '').slice(0, 10);
         if ((d !== today && d !== yesterday) || Number(r.posizione) !== 1 || !r.gara_id) continue;
