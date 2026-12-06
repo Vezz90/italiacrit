@@ -1,13 +1,18 @@
 {
  "gruppi_fuori_classifica": {
   "GENERALE '40": 50,
+  "MASTER F2": 21,
+  "MW": 14,
+  "MASTER F3": 13,
   "Master 3à Fascia": 12,
   "Master 1à fascia": 11,
+  "MASTER F1": 10,
   "EWS-W3-W4-W5-W6-W7": 8,
   "Master 2à Fascia": 7,
   "MASTER DONNE": 5,
   "MASTER FASCIA 2": 4,
   "MASTER FASCIA 3": 4,
+  "MASTER F4": 3,
   "DONNE MASTER": 2,
   "Master 4à fascia": 2,
   "MASTER FASCIA 1": 1,
@@ -38,5 +43,5 @@
    "A273171"
   ]
  },
- "righe_doppie_nella_stessa_gara": 4
+ "righe_doppie_nella_stessa_gara": 5
 }
