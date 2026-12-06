@@ -47,7 +47,10 @@ jobs:
           git config user.email "bot@italiacrit.it"
           git config user.name "ItaliacritBot"
           git add data/ciclocross/
-          if git diff --staged --quiet; then
+          # index.json cambia a ogni giro (ora di aggiornamento): da solo non e' una novita' (niente commit ne' notifiche)
+          if git diff --staged --quiet -- data/ciclocross ':(exclude)data/ciclocross/index.json'; then
+            git reset -q
+            git checkout -- data/ciclocross/
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "ciclocross: $(date -u '+%Y-%m-%d %H:%M') UTC"
