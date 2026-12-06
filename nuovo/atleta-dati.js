@@ -534,6 +534,21 @@
       b.categoria = CATEGORIE[mia.cat.split('_')[0]] || '';
       (out.discipline.ciclocross || (out.discipline.ciclocross = {}))[chiave.replace('-', '/')] = b;
     }
+    // schede di altri siti: le gare che il sito non ha (estero, gare non salvate) si aggiungono alla stagione,
+    // senza punti, come i piazzamenti di ProCyclingStats su strada; una stagione che il sito non ha diventa storica
+    for (const x of out.archivio.filter(x => (x.disciplina || 'ciclocross') === 'ciclocross')) for (const st of x.stagioni) {
+      const m = String(st.stagione || '').match(/^(\d{4})-(\d{4})$/);
+      if (!m) continue;
+      const etichetta = `${m[1]}/${m[2].slice(2)}`, cx = out.discipline.ciclocross || (out.discipline.ciclocross = {});
+      const b = cx[etichetta] || (cx[etichetta] = { storico: true, soloArchivio: true, team: '', team_id: '', pos: 0, punti: null, vicini: [], ris: [], extra: [],
+        categoria: /U19|JUN/i.test(st.categoria || '') ? CATEGORIE.JUN : CATEGORIE.ELI });
+      const giorni = new Set([...b.ris, ...b.extra].map(r => r[0]));
+      const righe = (st.gare || []).filter(g => /^\d{4}-\d{2}-\d{2}$/.test(g.data || '') && !giorni.has(g.data))
+        .map(g => [g.data, (g.gara || '') + (g.paese && !/^Italia$/i.test(g.paese) ? ` · ${g.paese}` : ''), num(g.pos), 0, 0, g.classe || '', '', '', `ARC_${x.fonte}_${g.id || g.data}`, '']);
+      const lista = b.soloArchivio ? b.ris : b.extra;
+      lista.push(...righe);
+      lista.sort(inverso(y => y[0]));
+    }
     for (const [disciplina, stagioni] of Object.entries(out.discipline)) {
       for (const [etichetta, b] of Object.entries(stagioni)) {
         const anno = Number(etichetta.slice(0, 4));
@@ -552,6 +567,7 @@
     const passate = [], attuali = [];
     for (const [disciplina, stagioni] of Object.entries(out.discipline)) for (const [etichetta, b] of Object.entries(stagioni)) {
       Object.assign(b, { andamento: [], rivali: [], video: [], galleria: [] });
+      if (b.soloArchivio) continue;   // nessuna classifica del sito: niente grafici ne rivali
       (disciplina === 'strada' && b.storico ? passate : attuali).push([disciplina, etichetta, b]);
       if (b.pos) b.inArrivo = true;
     }

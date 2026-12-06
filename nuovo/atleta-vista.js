@@ -60,7 +60,7 @@ function blocchi(l){
 // quante gare mostrare senza spezzare una corsa a tappe
 function primeGare(l,n){const out=[];let k=0;for(const b of blocchi(l)){if(k>=n)break;const righe=b.righe?b.righe.map(x=>x.r):[b.r];out.push(...righe);k+=righe.length}return out}
 const celle=r=>`<td class="largo">${molt(r)||'—'}</td><td class="largo dx">${esc(r[6])||'—'}</td><td class="largo dx">${esc(r[7])||'—'}</td><td class="pts dx">${r[3]??'—'}</td><td class="info">${molt(r)?`<span>${molt(r)}</span>`:''}${r[6]?`<span>${esc(r[6])} km</span>`:''}${r[7]?`<span>media ${esc(r[7])}</span>`:''}</td>`;
-const garaDi=r=>/^(EXT_|PCS_)|\||^$/.test(String(r[8]||''))?'':`data-vai-a="/gara/${encodeURIComponent(r[8])}"`;
+const garaDi=r=>/^(EXT_|PCS_|ARC_)|\||^$/.test(String(r[8]||''))?'':`data-vai-a="/gara/${encodeURIComponent(r[8])}"`;
 const rigaGara=r=>`<tr class="${r[3]===0?'fuori':''}" ${garaDi(r)}><td class="data">${data(r[0])}</td><td>${posto(r)}</td><td class="nome">${esc(r[1]===r[1].toUpperCase()?bello(r[1]):r[1])}</td>${celle(r)}</tr>`;
 function righeCorsa(c,squadra){
   const giorni=c.righe.map(x=>x.r[0]).sort(),da=giorni[0],a=giorni.at(-1),quando=da===a?data(da):da.slice(0,7)===a.slice(0,7)?`${+da.slice(8)}–${data(a)}`:`${data(da)} – ${data(a)}`;
