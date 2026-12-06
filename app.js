@@ -15291,6 +15291,11 @@ Uscirà un post su Facebook ogni ${arr ? arr.ogni_min : 15} minuti, dalle 7 alle
                Ultimo run GitHub Actions — <strong>${run.conclusion || run.status}</strong> · ${new Date(run.updated_at||run.created_at).toLocaleString('it')}
              </a>`
           : `<span style="color:var(--text-muted)">Nessun run trovato (serve GH_DISPATCH_TOKEN)</span>`;
+        // ciclocross: dal 06/12/2026 gira su GitHub (prima sul PC)
+        const cxRun = s.last_cx_run;
+        const cxHtml = cxRun
+          ? `<a href="${esc(cxRun.html_url)}" target="_blank" rel="noopener" style="color:var(--accent)">Ultimo run ciclocross — <strong>${esc(cxRun.conclusion || cxRun.status)}</strong> · ${new Date(cxRun.updated_at||cxRun.created_at).toLocaleString('it')}</a>`
+          : `<span style="color:var(--text-muted)">Ciclocross: nessun run ancora</span>`;
         main.innerHTML = `
           <div class="admin-page-header">
             <h1 class="admin-page-title">🤖 Scraper & Configurazione</h1>
@@ -15314,11 +15319,13 @@ Uscirà un post su Facebook ogni ${arr ? arr.ogni_min : 15} minuti, dalle 7 alle
               <div style="font-size:.9rem;margin-bottom:4px">${tick(s.last_trigger_ts)}</div>
               <div style="font-size:.78rem;color:var(--text-muted)">Ultima sync foto/video: ${tick(s.last_sync_ts)}</div>
               <div style="font-size:.82rem;margin-top:10px">${runHtml}</div>
+              <div style="font-size:.82rem;margin-top:6px">${cxHtml}</div>
             </div>
           </div>
 
           <div style="display:flex;gap:10px;margin-bottom:28px;flex-wrap:wrap">
             <button id="trigger-scrape-btn" onclick="window._triggerScrape()" style="background:var(--red-hot);color:#fff;border:none;padding:9px 20px;border-radius:var(--r-sm);font-weight:600;cursor:pointer">🚀 Trigger scrape manuale</button>
+            <button id="trigger-cx-btn" onclick="window._triggerScrape('cx')" style="background:var(--red-hot);color:#fff;border:none;padding:9px 20px;border-radius:var(--r-sm);font-weight:600;cursor:pointer">🚀 Avvia ciclocross</button>
             <button onclick="adminNav('scraper')" style="background:var(--bg-elevated);border:1px solid var(--border-subtle);padding:9px 16px;border-radius:var(--r-sm);cursor:pointer;color:var(--text-primary)">🔄 Aggiorna stato</button>
           </div>
 
@@ -15338,14 +15345,15 @@ Uscirà un post su Facebook ogni ${arr ? arr.ogni_min : 15} minuti, dalle 7 alle
           </details>`;
 
         window._pcScraperPanel();
-        window._triggerScrape = async () => {
-          const btn = document.getElementById('trigger-scrape-btn');
+        window._triggerScrape = async (quale) => {
+          const cx = quale === 'cx', btn = document.getElementById(cx ? 'trigger-cx-btn' : 'trigger-scrape-btn');
+          const testo = btn ? btn.textContent : '';
           if (btn) { btn.disabled = true; btn.textContent = '⏳ Invio…'; }
           try {
-            const r = await apiCall('/admin/scraper/trigger', { method: 'POST' });
+            const r = await apiCall('/admin/scraper/trigger', { method: 'POST', body: cx ? { quale: 'cx' } : {} });
             showToast('🚀 ' + r.message);
           } catch(e) { showToast(e.message, 'error'); }
-          if (btn) { btn.disabled = false; btn.textContent = '🚀 Trigger scrape manuale'; }
+          if (btn) { btn.disabled = false; btn.textContent = testo; }
         };
       } catch(e) {
         main.innerHTML = `<div style="color:#ef4444;padding:20px">Errore: ${esc(e.message)}</div>`;

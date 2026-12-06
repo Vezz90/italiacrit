@@ -1,0 +1,68 @@
+name: Ciclocross FCI
+
+# Risultati del ciclocross da federciclismo.it (scraper/cx_import.py), come lo scrape della strada:
+# pubblica data/ciclocross/ e avvisa il server (notifiche e coda social, che legge i dati gia' aggiornati).
+# Prima girava sul PC alle 6:45 (attivita ItaliaCrit-CX-Import), spenta il 06/12/2026 quando e' passata qui.
+on:
+  schedule:
+    # nella stagione (settembre-febbraio) ogni 30 minuti, tutti i giorni, come la strada: i risultati possono uscire a qualunque ora
+    - cron: '*/30 * * 1,2,9-12 *'
+    # fuori stagione una volta al giorno (6:45 italiane): a luglio-agosto prende il calendario nuovo
+    - cron: '45 4 * 3-8 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cx-import
+  cancel-in-progress: false
+
+jobs:
+  cx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Dipendenze (solo quelle dello scraper ciclocross)
+        run: pip install requests==2.31.0 beautifulsoup4==4.12.3
+
+      - name: Scarica calendario e risultati del ciclocross
+        run: python scraper/cx_import.py
+        env:
+          PYTHONUNBUFFERED: '1'
+
+      - name: Commit e push dei dati
+        id: commitstep
+        run: |
+          git config user.email "bot@italiacrit.it"
+          git config user.name "ItaliacritBot"
+          git add data/ciclocross/
+          if git diff --staged --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "ciclocross: $(date -u '+%Y-%m-%d %H:%M') UTC"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            for i in 1 2 3 4 5; do
+              git pull --rebase --autostash origin main && git push && { echo "push OK"; break; }
+              echo "push fallito, riprovo $i…"; sleep $((RANDOM % 6 + 4))
+            done
+          fi
+
+      - name: Avvisa il server (solo se ci sono novita)
+        if: steps.commitstep.outputs.changed == 'true'
+        run: |
+          curl -s -X POST https://italiacrit.onrender.com/api/internal/notify-results \
+            -H "Content-Type: application/json" \
+            -H "x-notify-token: ${{ secrets.SCRAPE_NOTIFY_TOKEN }}" \
+            --max-time 30 \
+            -d '{"title":"🏁 Ciclocross: risultati aggiornati","body":"Nuove classifiche del ciclocross disponibili"}' || true

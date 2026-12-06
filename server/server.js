@@ -4992,7 +4992,7 @@ let _lastMonthlyRecapCheck = 0;
 let _lastNarrativeSweep = 0;
 // Triggera il workflow scrape su GitHub Actions (indipendente dal cron GitHub
 // che è inaffidabile). Richiede GH_DISPATCH_TOKEN (PAT con scope actions:write).
-function triggerScrapeWorkflow() {
+function triggerScrapeWorkflow(file = 'scrape.yml') {   // scrape.yml (strada) o cx-import.yml (ciclocross)
   const token = process.env.GH_DISPATCH_TOKEN;
   const repo  = process.env.GH_REPO || 'Vezz90/italiacrit';
   if (!token) { console.warn('[cron] GH_DISPATCH_TOKEN mancante — scrape non triggerato'); return; }
@@ -5000,7 +5000,7 @@ function triggerScrapeWorkflow() {
   const body  = JSON.stringify({ ref: 'main' });
   const req = https.request({
     hostname: 'api.github.com',
-    path: `/repos/${repo}/actions/workflows/scrape.yml/dispatches`,
+    path: `/repos/${repo}/actions/workflows/${file}/dispatches`,
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${token}`,
@@ -5079,7 +5079,7 @@ app.get('/api/cron/test-scrape', requireAdmin, async (req, res) => {
 app.get('/api/admin/scraper/status', requireAdmin, async (req, res) => {
   const token = process.env.GH_DISPATCH_TOKEN;
   const repo  = process.env.GH_REPO || 'Vezz90/italiacrit';
-  let lastRun = null;
+  let lastRun = null, lastCxRun = null;
   if (token) {
     try {
       const ghRes = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/scrape.yml/runs?per_page=1`, {
@@ -5088,6 +5088,13 @@ app.get('/api/admin/scraper/status', requireAdmin, async (req, res) => {
       const data = await ghRes.json();
       const run = data.workflow_runs?.[0];
       if (run) lastRun = { id: run.id, status: run.status, conclusion: run.conclusion, created_at: run.created_at, updated_at: run.updated_at, html_url: run.html_url };
+    } catch (e) { /* non bloccare */ }
+    try {
+      const cxRes = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/cx-import.yml/runs?per_page=1`, {
+        headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github.v3+json', 'User-Agent': 'ItaliacritServer/1.0' }
+      });
+      const run = (await cxRes.json()).workflow_runs?.[0];
+      if (run) lastCxRun = { id: run.id, status: run.status, conclusion: run.conclusion, created_at: run.created_at, updated_at: run.updated_at, html_url: run.html_url };
     } catch (e) { /* non bloccare */ }
   }
   res.json({
@@ -5098,13 +5105,15 @@ app.get('/api/admin/scraper/status', requireAdmin, async (req, res) => {
     last_trigger_ts: _lastScrapeTrigger || null,
     last_sync_ts:    _lastCronSync      || null,
     last_gh_run:     lastRun,
+    last_cx_run:     lastCxRun,
   });
 });
 
 app.post('/api/admin/scraper/trigger', requireAdmin, async (req, res) => {
   if (!process.env.GH_DISPATCH_TOKEN) return res.status(400).json({ error: 'GH_DISPATCH_TOKEN non configurato su Render' });
-  triggerScrapeWorkflow();
-  res.json({ ok: true, message: 'Dispatch inviato a GitHub Actions — controlla lo stato tra 1-2 minuti' });
+  const cx = (req.body || {}).quale === 'cx';
+  triggerScrapeWorkflow(cx ? 'cx-import.yml' : 'scrape.yml');
+  res.json({ ok: true, message: cx ? 'Ciclocross avviato su GitHub: i risultati arrivano in pochi minuti' : 'Dispatch inviato a GitHub Actions — controlla lo stato tra 1-2 minuti' });
 });
 
 app.get('/api/cron/tick', _tickLimiter, (req, res) => {
