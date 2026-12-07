@@ -1,10 +1,15 @@
 {
  "gruppi_fuori_classifica": {
-  "MASTER F2": 21,
-  "MW": 14,
-  "MASTER F3": 13,
-  "MASTER F1": 10,
-  "MASTER F4": 3
+  "MASTER F2": 40,
+  "MASTER F1": 32,
+  "MASTER F3": 32,
+  "MW": 18,
+  "Fascia 2": 17,
+  "MASTER F4": 11,
+  "Fascia 1": 8,
+  "Fascia 3": 6,
+  "Fascia 4": 4,
+  "WOMAN": 1
  },
  "gruppi_non_riconosciuti": {
   "55-59 M": 11,
