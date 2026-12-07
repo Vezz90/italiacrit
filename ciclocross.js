@@ -427,6 +427,14 @@
     route();
   }
   window.cxSetMode = setMode;
+  // Link condiviso a una classifica di ciclocross (/classifica/AL_M____cx2026-27, vedi il router in app.js)
+  async function apriLink() {
+    const k = window._cxDaAprire;
+    if (!k || typeof globalData === 'undefined' || !globalData) return;
+    window._cxDaAprire = null;
+    try { await setMode('ciclocross'); if (cxData && k !== cxData.key) await setCxSeason(k); } catch (e) { console.warn('[ciclocross] link', e); }
+  }
+  window.cxApriLink = apriLink;
 
   // ── Selettore "Strada | Ciclocross" nelle pagine, prima di Uomini/Donne ──
   // Stesso componente del sito (.hx-seg): sta nella barra dei filtri, quindi si vede anche da mobile.
@@ -813,7 +821,7 @@
     new MutationObserver(() => { if (_t) return; _t = setTimeout(() => { _t = null; addSegs(); leaveAutoCx(); }, 60); }).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('ics-career', onCareer);
     // la prima pagina puo' essere gia' stata disegnata prima di questo script
-    const t1 = setInterval(() => { if (typeof globalData === 'undefined' || !globalData) return; clearInterval(t1); for (const k of ['gara', 'atleta', 'team']) openIfCxOnly(k, curId(k)); autoTeam(curId('team')); }, 400);
+    const t1 = setInterval(() => { if (typeof globalData === 'undefined' || !globalData) return; clearInterval(t1); apriLink(); for (const k of ['gara', 'atleta', 'team']) openIfCxOnly(k, curId(k)); autoTeam(curId('team')); }, 400);
     setTimeout(() => clearInterval(t1), 60000);
 
     // dati del ciclocross preparati in sottofondo, ma solo dopo che la prima pagina e comparsa (05/12/2026): prima partivano

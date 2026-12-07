@@ -5185,6 +5185,20 @@ function route() {
   // #/classifica/ES1_M/team/vittorie — così un link condiviso mentre si
   // guarda "Vittorie" (o la vista Team) riapre esattamente quella vista
   // invece di tornare sempre a Punti/Atleti.
+  // Link condiviso sui social: "AL_M__TOSCANA__11" (categoria, regione, mese) e, per il ciclocross, anche "__cx2026-27".
+  // Prima l'id intero finiva al posto della categoria e la classifica si apriva vuota.
+  const _mClassCond = (hash.match(/\/classifica\/([^/?#]+)(?:\/(atleti|team))?(?:\/(punti|vittorie))?\/?$/) || []);
+  if (_mClassCond[1] && decodeURIComponent(_mClassCond[1]).includes('__')) {
+    const [cat, reg = '', mese = '', disc = ''] = decodeURIComponent(_mClassCond[1]).split('__');
+    rankDisciplina = 'strada';
+    rankCat = cat; rankGender = cat.endsWith('_F') ? 'F' : 'M';
+    rankView = _mClassCond[2] || 'atleti'; rankSort = _mClassCond[3] === 'vittorie' ? 'vittorie' : 'punti'; rankPanel = 'classifica';
+    rankFilter = ''; rankRegion = reg.replace(/_/g, ' '); rankMonth = /^(0[1-9]|1[0-2])$/.test(mese) ? mese : '';
+    _classHistoricalYear = null;
+    const cx = (disc.match(/^cx(\d{4}-\d{2})$/) || [])[1];
+    if (cx && window._cxLinkAperto !== hash) { window._cxLinkAperto = hash; window._cxDaAprire = cx; window.cxApriLink?.(); }   // ciclocross.js passa al ciclocross e ridisegna
+    return renderClassifica();
+  }
   // Link diretto a un pannello (storia/albo) di una categoria — usato dai
   // badge nel profilo atleta/team ("leader della classifica da X sett.")
   // per aprire la pagina già sul pannello giusto invece che sulla tabella.
@@ -34699,7 +34713,7 @@ function _clCardCanvas(i, photo, logo) {
   const fadeT = ctx.createLinearGradient(0, 0, 0, 240); fadeT.addColorStop(0, 'rgba(0,0,0,.6)'); fadeT.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = fadeT; ctx.fillRect(0, 0, W, 240);
   // intestazione
   if (logo) { const lh = 50, lw = logo.width * lh / logo.height; ctx.drawImage(logo, M, 38, lw, lh); }
-  const per = f.mese ? String(_sharePayload.month || '') : String(Number(_loadedSeasonYear()));
+  const per = String(_sharePayload.month || Number(_loadedSeasonYear()));   // nel ciclocross month contiene sempre la stagione (2026/27)
   const lbl = [_sharePayload.catLabel, f.reg ? f.reg : 'Italia', per].filter(Boolean).join(' · ').toUpperCase();
   ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.font = `700 22px ${F}`; ctx.textAlign = 'right'; ctx.fillText(_clFit(ctx, lbl, 640), W - M, 72); ctx.textAlign = 'left';
   // posizione: blocco giallo inclinato
@@ -34818,7 +34832,7 @@ async function _clLoadPhotos() {
   const box = document.getElementById('share-cl-photos'); if (!box) return;
   const ids = (_sharePayload?.rows || []).slice(0, 10).map(r => r.atleta_id).filter(Boolean);
   if (!ids.length || (_sharePayload?.view || 'atleti') !== 'atleti') { box.style.display = 'none'; return; }
-  try { ((await apiCall('/admin/social/class-photos?uno=1&ids=' + encodeURIComponent(ids.join(',')))).items || []).forEach(it => { if (!_clCands[it.atleta_id]) _clCands[it.atleta_id] = it; }); } catch (_) { /* senza foto */ }
+  try { ((await apiCall('/admin/social/class-photos?uno=1&id=' + encodeURIComponent(_sharePayload?._id || '') + '&ids=' + encodeURIComponent(ids.join(',')))).items || []).forEach(it => { if (!_clCands[it.atleta_id]) _clCands[it.atleta_id] = it; }); } catch (_) { /* senza foto */ }
   _clRenderPhotos();
 }
 
@@ -35024,7 +35038,7 @@ const OG_BASE = 'https://italiacyclingstats.com/og';
 function _ogUrl(type, payload) {
   const id = payload?._id;
   if (!id) return null;
-  if (type === 'class' && (payload._view === 'team' || payload._sort === 'vittorie')) return `${OG_BASE}/classifica/${encodeURIComponent(id)}/${payload._view || 'atleti'}${payload._sort === 'vittorie' ? '/vittorie' : ''}`;
+  if (type === 'class' && (payload.view === 'team' || payload.sort === 'vittorie')) return `${OG_BASE}/classifica/${encodeURIComponent(id)}/${payload.view || 'atleti'}${payload.sort === 'vittorie' ? '/vittorie' : ''}`;
   return `${OG_BASE}/${type}/${encodeURIComponent(id)}`;
 }
 // URL da condividere/incollare, con l'eventuale regolazione zoom/posizione
@@ -35237,14 +35251,17 @@ window.shareClassifica=async function(){
   // stessi filtri (catCode/regione/mese) leggendo resultsRaw, quindi basta
   // codificarli nell'id — nessun dato serve essere salvato lato server.
   const _idParts = [rankCat, rankRegion ? rankRegion.toUpperCase().replace(/\s+/g,'_') : '', rankMonth || ''];
+  // ciclocross: disciplina e stagione nel link, altrimenti il server ricostruisce la classifica della strada
+  const _cxStag = globalData?.meta?.disciplina === 'ciclocross' ? String(globalData.meta.stagione || '') : '';
+  if (_cxStag) _idParts.push('cx' + _cxStag.replace('/', '-'));
   window.showShareModal('class',{
     _id: _idParts.join('__'),
     view: isTeam ? 'team' : 'atleti', sort: wins ? 'vittorie' : 'punti', metric: wins ? 'vittorie' : 'punti',
     kindLabel: [isTeam ? 'TEAM' : '', wins ? 'VITTORIE' : ''].filter(Boolean).join(' · '),
-    catLabel:catLabel(rankCat),
+    catLabel:(_cxStag ? 'Ciclocross ' : '') + catLabel(rankCat),
     scope:rankRegion?'regionale':'nazionale',
     region:rankRegion||'',
-    month:monthLabel,
+    month:[monthLabel, _cxStag].filter(Boolean).join(' '),
     rows
   });
 };

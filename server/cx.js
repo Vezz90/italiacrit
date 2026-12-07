@@ -16,16 +16,37 @@ function seasonOfRace(id) {
 }
 
 const PUNTI = [0, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
-function classificaGara(g, valore) {
+function classificaGara(g, valore, regionale = false) {
   const [manuale, coefficiente] = String(valore || '').split('|');
   const ci = manuale ? manuale === 'campionato_italiano' : /\bcampionat[oi]\s+italian[oi]\b/i.test(g.nome) && !/societ/i.test(g.nome);
-  const cr = manuale ? manuale === 'campionato_regionale' : !ci && /\bcampionat[oi]\s+regional[ei]\b/i.test(g.nome);
+  const cr = manuale ? manuale === 'campionato_regionale' : !ci && (regionale || /\bcampionat[oi]\s+regional[ei]\b/i.test(g.nome));
   const tipo = manuale || (ci ? 'campionato_italiano' : cr ? 'campionato_regionale' : String(g.geo || 'Regionale').toLowerCase());
   const moltiplicatore = Number(coefficiente) || (ci || tipo === 'internazionale' ? 3 : cr || tipo === 'nazionale' ? 2 : 1);
   return { tipo, moltiplicatore, campionato_regionale: cr, campionato_italiano: ci };
 }
 
-function buildCx(cal, res, corrections = {}) {
+// Squadra del sito per un club FCI, con le stesse regole di teamOf() in ciclocross.js (nomi alternativi, poi nome uguale)
+const normClub = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/\b(A\.?S\.?D\.?|S\.?S\.?D\.?|A\.?S\.?|S\.?R\.?L\.?|S\.?P\.?A\.?|ASD|SSD|TEAM|CICLISMO|ASS\.?)\b/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
+function trovaSquadra(teams = {}, aliases = {}) {
+  const perNome = {}, compatto = {};
+  const peso = (t) => ((t.atleti || []).length ? 1 : 0) + ((t.risultati || []).length ? 2 : 0);
+  for (const t of Object.values(teams || {})) {
+    const n = normClub(t.nome), c = n.replace(/ /g, '');
+    if (!n) continue;
+    if (!perNome[n]) perNome[n] = t;
+    if (!compatto[c] || peso(t) > peso(compatto[c])) compatto[c] = t;
+  }
+  const chiave = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim();
+  return (club) => {
+    const al = (aliases || {})[chiave(club)], n = normClub(club);
+    const t = (al && teams && teams[al]) || perNome[n] || compatto[n.replace(/ /g, '')];
+    return t ? { id: t.id, nome: t.nome } : { id: slug(club) || 'SENZA_TEAM', nome: club || '' };
+  };
+}
+
+// regionali: gare (id di calendario) con un titolo regionale assegnato, che valgono doppio come sul sito; squadra: vedi trovaSquadra
+function buildCx(cal, res, corrections = {}, { regionali = new Set(), squadra = (club) => ({ id: slug(club), nome: club || '' }) } = {}) {
   const gare = {};
   for (const g of cal || []) gare[g.fci_id] = g;
   const list = (res || []).map(r => ({ ...r, _pc: 0 }));
@@ -51,7 +72,7 @@ function buildCx(cal, res, corrections = {}) {
   const rows = [];
   const calendar = [...new Map((cal || []).filter(g => g.data).map(g => {
     const id = calendarId(g);
-    return [id, { id, nome: g.nome, data: g.data, ...classificaGara(g, corrections[id]?.tipo_manifestazione),
+    return [id, { id, nome: g.nome, data: g.data, ...classificaGara(g, corrections[id]?.tipo_manifestazione, regionali.has(id)),
       regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '', categoria: g.categorie_ammesse || g.classe || '' }];
   })).values()];
   for (const r of list) {
@@ -60,11 +81,12 @@ function buildCx(cal, res, corrections = {}) {
     const calId = calendarId(g);
     const base = r.cat.replace(/_[MF]$/, ''), genere = r.cat.endsWith('_F') ? 'F' : 'M';
     const parts = String(r.nome || '').trim().split(/\s+/);
-    const classifica = classificaGara(g, corrections[calId]?.tipo_manifestazione);
+    const classifica = classificaGara(g, corrections[calId]?.tipo_manifestazione, regionali.has(calId));
+    const sq = squadra(r.club);
     const punti_base = PUNTI[pos] || 0;
     rows.push({ _cx: true, gara_id: `${calId}_${r.cat}`, nome_gara: g.nome, data: g.data, categoria: CAT_LABEL[base] || base, genere,
       ...classifica, punti_base, punti_effettivi: punti_base * classifica.moltiplicatore, regione: String(g.regione || '').toUpperCase(),
-      posizione: pos, cognome: parts.shift() || '', nome: parts.join(' '), atleta_id: r.atleta_id, team: r.club || '', team_id: slug(r.club), tempo: r.tempo || '', km: '', media: '' });
+      posizione: pos, cognome: parts.shift() || '', nome: parts.join(' '), atleta_id: r.atleta_id, team: sq.nome, team_id: sq.id, tempo: r.tempo || '', km: '', media: '' });
   }
   return { rows, calendar };
 }
@@ -88,4 +110,4 @@ function frase(nome, s) {
   return `${nome}, ${dove}: ${cosa}.`;
 }
 
-module.exports = { buildCx, riassunto, frase, slug, raceBaseId, calendarId, seasonOfRace };
+module.exports = { buildCx, trovaSquadra, riassunto, frase, slug, raceBaseId, calendarId, seasonOfRace };

@@ -1401,6 +1401,28 @@ async function _cxDati({ fresh = false } = {}) {
   }
   return _cxBuilt;
 }
+// Classifiche condivise: l'id e "CATEGORIA__REGIONE__MESE" per la strada e "CATEGORIA__REGIONE__MESE__cx2026-27" per il ciclocross
+// (disciplina e stagione nel link: senza, Facebook mostrava la classifica della strada).
+function _classIdParti(id) {
+  const [catCode, regionSlug = '', month = '', disc = ''] = String(id || '').split('__');
+  return { catCode, regionSlug, month, cxKey: (disc.match(/^cx(\d{4}-\d{2})$/) || [])[1] || '' };
+}
+// Una stagione di ciclocross calcolata come la pagina Classifica (ordini d'arrivo a mano, correzioni, titoli regionali, squadre del sito)
+async function _cxStagioneClassifica(key) {
+  const idx = await readDataJsonFromGH('ciclocross/index.json');
+  if (!idx?.seasons?.includes(key)) return null;
+  const [cal, res0] = await Promise.all([readDataJsonFromGH(`ciclocross/${key}/calendar.json`), readDataJsonFromGH(`ciclocross/${key}/results.json`)]);
+  if (!cal || !res0) return null;
+  const [res, correzioni, teams, titoli, alias] = await Promise.all([
+    _cxRigheManuali(cal, res0, { aggiornaFirma: false }), _leggiCorrezioniGare().catch(() => undefined), readDataJsonFromGH('teams.json'),
+    supabase.from('regional_champion_titles').select('gara_id').not('gara_id', 'is', null).order('anno', { ascending: false }).then(r => r.data || [], () => []),
+    supabase.from('team_aliases').select('alias, team_id').limit(1000).then(r => r.data || [], () => []),
+  ]);
+  return { ...cxLib.buildCx(cal, res, correzioni, {
+    regionali: new Set(titoli.map(t => cxLib.raceBaseId(t.gara_id))),
+    squadra: cxLib.trovaSquadra(teams || {}, Object.fromEntries(alias.map(a => [a.alias, a.team_id]))),
+  }), stagione: key.replace('-', '/') };
+}
 // Calendario e risultati di una gara: su strada; se la strada non la conosce, quelli del ciclocross
 // cognome da "COGNOME NOME": con le particelle (DI, DE, DEL, DALLA...) il cognome ha due parole
 const _cognomeDi = (nome) => { const p = String(nome || '').trim().split(/\s+/); return /^(DI|DE|DEL|DELLA|DELLE|DEI|DEGLI|DA|DAL|DALLA|DALL'|LA|LO|LE|LI|D'|MC|MAC|VAN|VON)$/i.test(p[0] || '') && p.length > 2 ? p[0] + ' ' + p[1] : (p[0] || ''); };
@@ -2110,8 +2132,8 @@ function _calCatMatches(catText, catCode) {
     default: return false;
   }
 }
-function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, ufficiali }) {
-  const [catCode, regionSlug, month] = decodeURIComponent(id).split('__');
+function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, ufficiali, cxStagione }) {
+  const [catCode, regionSlug, month] = String(id).split('__');
   const gender = catCode.endsWith('_F') ? 'F' : 'M';
   const region = regionSlug ? regionSlug.replace(/_/g, ' ') : '';
   const inCat = (resultsRaw || []).filter(r => r.data && r.data <= today && r.genere === gender && _rankingCodeFromRow(r) === catCode
@@ -2122,10 +2144,13 @@ function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, uffic
   const future = (calendar || []).filter(g => g.data && g.data > today
     && (!region || (g.regione || '').toUpperCase() === region.toUpperCase())
     && (!month || g.data.split('-')[1] === month)
-    && _calCatMatches(g.categoria, catCode)).sort((a, b) => a.data.localeCompare(b.data));
+    && (cxStagione ? !/\bmaster\b|\bamatori\b|\bstage\b|relay/i.test(g.nome) : _calCatMatches(g.categoria, catCode))).sort((a, b) => a.data.localeCompare(b.data));   // nel ciclocross si corre per tutte le categorie nella stessa gara
   const R = future.length;
   // una vittoria vale sempre 15 punti x moltiplicatore della gara (verificato su tutte le gare 2026): e il massimo che una gara puo dare
-  const palio = future.reduce((t, g) => t + 15 * (Number(g.moltiplicatore) || 1), 0);
+  // nel ciclocross ci sono piu gare lo stesso giorno in regioni diverse: un atleta ne corre una sola, conta la piu pesante
+  const perGiorno = {};
+  if (cxStagione) future.forEach(g => { perGiorno[g.data] = Math.max(perGiorno[g.data] || 0, 15 * (Number(g.moltiplicatore) || 1)); });
+  const palio = cxStagione ? Object.values(perGiorno).reduce((t, v) => t + v, 0) : future.reduce((t, g) => t + 15 * (Number(g.moltiplicatore) || 1), 0);
   const ago30 = new Date(Date.parse(today) - 30 * 86400000).toISOString().slice(0, 10);
   const lead = rows[0].punti;
   const rowsOf = id => inCat.filter(x => x.atleta_id === id);
@@ -2178,15 +2203,15 @@ function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, uffic
       ...(i > 0 && R > 0 ? { puo_ancora_superare_il_primo: dist < palio } : {}),
     };
   });
-  const yr = Number(ctx && ctx.anno) || Number(today.slice(0, 4));
+  const yr = cxStagione ? Number(cxStagione.slice(0, 4)) + (month && Number(month) < 7 ? 1 : 0) : Number(ctx && ctx.anno) || Number(today.slice(0, 4));
   const fineMese = month ? new Date(Date.UTC(yr, parseInt(month, 10), 0)).toISOString().slice(0, 10) : null;
   const stato = month ? (today > fineMese ? 'mese_concluso' : 'mese_in_corso') : R === 0 ? 'conclusa' : R <= 3 ? 'ultime_gare' : played.size < 4 ? 'inizio' : 'in_corso';
   return {
-    categoria: _CLASS_CAT_LABELS[catCode] || catCode, regione: region || null, mese: month ? _CLASS_MONTHS[parseInt(month, 10)] : null,
+    disciplina: cxStagione ? 'ciclocross' : 'strada', categoria: _CLASS_CAT_LABELS[catCode] || catCode, regione: region || null, mese: month ? _CLASS_MONTHS[parseInt(month, 10)] : null,
     oggi: today, stato_stagione: stato,
     contesto_del_post: {
       cosa_mostra_la_grafica: `${ctx && ctx.vista === 'team' ? 'classifica a squadre' : 'classifica atleti'} ${ctx && ctx.ordinamento === 'vittorie' ? 'ordinata per NUMERO DI VITTORIE (nelle righe, "punti" e il numero di vittorie)' : 'ordinata per punti'}`,
-      periodo: month ? `SOLO il mese di ${_CLASS_MONTHS[parseInt(month, 10)]} ${yr}: contano soltanto i risultati di quel mese, non e la classifica generale della stagione` : `intera stagione ${yr} (classifica generale)`,
+      periodo: month ? `SOLO il mese di ${_CLASS_MONTHS[parseInt(month, 10)]} ${yr}: contano soltanto i risultati di quel mese, non e la classifica generale della stagione` : `intera stagione ${cxStagione ? 'di ciclocross ' + cxStagione : yr} (classifica generale)`,
       territorio: region ? `solo le gare in ${region}` : 'tutta Italia',
       righe_nella_grafica: rows.length,
     },
@@ -2217,17 +2242,20 @@ app.post('/api/admin/classifica-share-text/:id', requireAdmin, async (req, res) 
     const key = id + '|' + ctx.vista + '|' + ctx.ordinamento + '|' + rows.map(r => `${r.atleta_id}:${r.punti}`).join(',');
     const hit = _classTextCache.get(key);
     if (hit && !regen && Date.now() - hit.at < 6 * 3600e3) return res.json({ text: hit.text, cached: true });
-    const [resultsRaw, calendar] = await Promise.all([readDataJsonFromGH('results_raw.json'), readDataJsonFromGH('calendar.json')]);
+    const { cxKey } = _classIdParti(id);
+    const cx = cxKey ? await _cxStagioneClassifica(cxKey) : null;
+    if (cxKey && !cx) return res.json({ text: null, reason: 'ciclocross_non_disponibile' });
+    const [resultsRaw, calendar] = cx ? [cx.rows, cx.calendar] : await Promise.all([readDataJsonFromGH('results_raw.json'), readDataJsonFromGH('calendar.json')]);
     const today0 = new Date().toISOString().slice(0, 10);
     let facts;
     if (ctx.vista === 'team') {
       // classifica a squadre: le righe sono squadre, non atleti (niente duelli tra atleti)
-      const [catCode, regionSlug, month] = decodeURIComponent(id).split('__');
+      const { catCode, regionSlug, month } = _classIdParti(id);
       facts = {
-        categoria: _CLASS_CAT_LABELS[catCode] || catCode, oggi: today0,
+        disciplina: cx ? 'ciclocross' : 'strada', categoria: _CLASS_CAT_LABELS[catCode] || catCode, oggi: today0,
         contesto_del_post: {
           cosa_mostra_la_grafica: `classifica a squadre ${ctx.ordinamento === 'vittorie' ? 'ordinata per NUMERO DI VITTORIE (accanto ai nomi c\'e il numero di vittorie)' : 'ordinata per punti'}`,
-          periodo: month ? `SOLO il mese di ${_CLASS_MONTHS[parseInt(month, 10)]}: contano soltanto i risultati di quel mese` : `intera stagione ${Number(today0.slice(0, 4))} (classifica generale)`,
+          periodo: month ? `SOLO il mese di ${_CLASS_MONTHS[parseInt(month, 10)]}: contano soltanto i risultati di quel mese` : `intera stagione ${cx ? 'di ciclocross ' + cx.stagione : Number(today0.slice(0, 4))} (classifica generale)`,
           territorio: regionSlug ? `solo le gare in ${regionSlug.replace(/_/g, ' ')}` : 'tutta Italia', righe_nella_grafica: rows.length,
         },
         squadre: rows.map((r, i) => ({ posizione: i + 1, squadra: `${r.nome} ${r.cognome}`.trim(), valore: r.punti, dettaglio: r.team || '' })),
@@ -2236,10 +2264,10 @@ app.post('/api/admin/classifica-share-text/:id', requireAdmin, async (req, res) 
     } else {
       let ufficiali = null;                                         // classifica generale: i conteggi sono quelli del file ufficiale del sito
       try {
-        const [cc, rg, mm] = decodeURIComponent(id).split('__');
-        if (!rg && !mm) { const rk = await (await fetch(`${SITE_URL}/data/rankings/${cc}.json`, { signal: AbortSignal.timeout(12000) })).json(); ufficiali = Object.fromEntries((rk || []).map(a => [a.atleta_id, a])); }
+        const { catCode: cc, regionSlug: rg, month: mm } = _classIdParti(id);
+        if (!cx && !rg && !mm) { const rk = await (await fetch(`${SITE_URL}/data/rankings/${cc}.json`, { signal: AbortSignal.timeout(12000) })).json(); ufficiali = Object.fromEntries((rk || []).map(a => [a.atleta_id, a])); }
       } catch (_) { /* si contano dai risultati */ }
-      facts = _classAnalysisFacts({ id, rows, resultsRaw, calendar, today: today0, ctx, ufficiali });
+      facts = _classAnalysisFacts({ id, rows, resultsRaw, calendar, today: today0, ctx, ufficiali, cxStagione: cx?.stagione });
     }
     const msg = await ai.messages.create({
       model: 'claude-sonnet-5',
@@ -2248,6 +2276,8 @@ app.post('/api/admin/classifica-share-text/:id', requireAdmin, async (req, res) 
       messages: [{ role: 'user', content: `Sei il cronista di italiacyclingstats.com, sito italiano di statistiche del ciclismo giovanile e dilettanti. Scrivi in italiano il testo di un post Facebook/Instagram che accompagna la grafica della classifica descritta nei dati. Deve far venire voglia di leggere: racconta una storia vera, con ritmo ed emozione, ma ogni numero e ogni fatto deve venire dai dati.
 
 Stile: giornalismo sportivo vivo e umano, frasi brevi e frasi più lunghe alternate, qualche immagine efficace (mai ridondante), rispetto per ragazzi e ragazze che gareggiano. Si può usare qualche emoji sportiva nel testo (non troppe). Niente cliché vuoti ("saldamente", "momento di forma eccellente", "da sottolineare", "si fa notare", "segno di"), niente esclamazioni a raffica, niente gergo tecnico. Non ripetere due volte la stessa informazione.
+
+DISCIPLINA (campo "disciplina"): se e "ciclocross" il post parla SOLO di ciclocross: scrivi "ciclocross" nel titolo, nomina la stagione come nei dati (es. 2026/27) e usa #Ciclocross tra gli hashtag; non parlare mai di strada.
 
 CONTESTO DEL POST (campo "contesto_del_post", leggilo prima di scrivere): la grafica puo mostrare periodi e filtri diversi, e il testo deve raccontare QUELLO e non altro. Se il periodo e un MESE: la classifica conta solo i punti presi in quel mese, quindi racconta il mese (chi ha vinto di piu, chi ha guadagnato di piu, le gare del mese), non la stagione: non dire che "chiude la stagione" e non confrontare con la classifica generale se non e nei dati; se lo stato e "mese_in_corso" di' che mancano ancora gare, se e "mese_concluso" chiudi sul mese. Se c'e un territorio (regione), e una classifica regionale: nominala nel titolo e nel racconto. Se la grafica e ordinata per vittorie, il valore accanto ai nomi e il numero di vittorie e non i punti. Se e a squadre, le righe sono squadre. Se il periodo e l'intera stagione ed lo stato e "conclusa", e il racconto di fine stagione.
 
@@ -2618,8 +2648,9 @@ function _rankingCodeFromRow(r) {
 async function _computeClassRanking(rawId, opts = {}) {
   const view = opts.view === 'team' ? 'team' : 'atleti';
   const sort = opts.sort === 'vittorie' ? 'vittorie' : 'punti';
-  const [catCode, regionSlug, month] = decodeURIComponent(rawId).split('__');
-  const resultsRaw = (await readDataJsonFromGH('results_raw.json')) || [];
+  const { catCode, regionSlug, month, cxKey } = _classIdParti(rawId);
+  const cx = cxKey ? await _cxStagioneClassifica(cxKey) : null;
+  const resultsRaw = cxKey ? (cx?.rows || []) : (await readDataJsonFromGH('results_raw.json')) || [];
   const gender = catCode.endsWith('_F') ? 'F' : 'M';
   const region = regionSlug ? regionSlug.replace(/_/g, ' ') : '';
   const agg = {};
@@ -2639,10 +2670,10 @@ async function _computeClassRanking(rawId, opts = {}) {
   const scoreKey = sort === 'vittorie' ? 'wins' : 'punti';
   const ranking = Object.values(agg).sort((a, b) => b[scoreKey] - a[scoreKey]).slice(0, 10)
     .map((r, i) => ({ ...r, pos: i + 1, score: r[scoreKey] }));
-  const catLabelText = _CLASS_CAT_LABELS[catCode] || catCode.replace(/_/g, ' ');
+  const catLabelText = (cxKey ? 'Ciclocross ' : '') + (_CLASS_CAT_LABELS[catCode] || catCode.replace(/_/g, ' '));
   const scopeLabel = region ? `Classifica ${region}` : 'Classifica Nazionale';
-  const monthLabel = month ? _CLASS_MONTHS[parseInt(month, 10)] : '';
-  return { catCode, region, month, view, sort, catLabelText, scopeLabel, monthLabel, ranking };
+  const monthLabel = [month ? _CLASS_MONTHS[parseInt(month, 10)] : '', cx ? cx.stagione : ''].filter(Boolean).join(' ');
+  return { cx, catCode, region, month, view, sort, catLabelText, scopeLabel, monthLabel, ranking };
 }
 
 app.get('/og/class/:id', async (req, res) => {
@@ -14989,13 +15020,13 @@ app.get('/api/og-image/class/:id', async (req, res) => {
   try {
     const cacheKey = `class_${req.params.id}`;
     const buf = await _ogGenerateDeduped(cacheKey, async () => {
-      const { catLabelText, region, monthLabel, ranking } = await _computeClassRanking(req.params.id);
+      const { cx, catLabelText, region, monthLabel, ranking } = await _computeClassRanking(req.params.id);
       if (!ranking.length) return null;
       // con la foto dell'ultima vittoria del primo (se esiste): foto a sinistra, classifica a destra
       try {
         const lead = ranking[0];
         if (lead && lead.atleta_id) {
-          const items = await _fotoClassifica([lead.atleta_id]);
+          const items = await _fotoClassifica([lead.atleta_id], false, cx);
           const it = items.find(x => x.tipo === 'vittoria') || items[0];
           if (it) {
             const photoW = 440, panel = buildClassSplitPanelSvg({ catLabel: catLabelText, region, month: monthLabel, rows: ranking, panelW: 1200 - photoW, H: 630 });
@@ -15437,19 +15468,20 @@ async function _redazioneFoto({ garaIds = [], atletaIds = [], vittorie = {}, per
 
 // Foto per i post di classifica: per ciascun atleta (fino a 10) la migliore foto disponibile, in quest'ordine:
 // 1) la foto della sua ultima vittoria, 2) una in cui e' taggato, 3) una di una gara dove e' arrivato sul podio o nei primi 10, 4) la foto profilo.
-async function _fotoClassifica(ids, uno = false) {
+// cx (stagione di ciclocross, vedi _cxStagioneClassifica): solo foto di gare di ciclocross, mai della strada
+async function _fotoClassifica(ids, uno = false, cx = null) {
   ids = ids.filter(Boolean).slice(0, uno ? 10 : 3);
   if (!ids.length) return [];
   const set = new Set(ids);
   const [raw, calendar, xpix, ic] = await Promise.all([
-    readDataJsonFromGH('results_raw.json').catch(() => []), readDataJsonFromGH('calendar.json').catch(() => []),
+    cx ? cx.rows : readDataJsonFromGH('results_raw.json').catch(() => []), cx ? cx.calendar : readDataJsonFromGH('calendar.json').catch(() => []),
     readXpixPhotos().catch(() => ({})), readICPhotos().catch(() => ({})),
   ]);
   // piazzamenti nei primi 10 (scraper + inseriti a mano), dal piu recente
   const res = {};
   const addR = r => { if (!set.has(r.atleta_id)) return; const pos = Number(r.posizione); if (!(pos >= 1 && pos <= 10)) return; (res[r.atleta_id] = res[r.atleta_id] || []).push({ g: r.gara_id, d: String(r.data || '').slice(0, 10), n: r.nome_gara, pos }); };
   (raw || []).forEach(addR);
-  try { ((await queries.getAllManualResults()) || []).forEach(addR); } catch (_) { /* solo scraper */ }
+  if (!cx) try { ((await queries.getAllManualResults()) || []).forEach(addR); } catch (_) { /* solo scraper */ }
   Object.values(res).forEach(l => l.sort((x, y) => y.d.localeCompare(x.d)));
   // foto caricate e approvate: una sola lettura
   const up = new Map();
@@ -15462,10 +15494,13 @@ async function _fotoClassifica(ids, uno = false) {
   } catch (_) { /* solo album esterni */ }
   const ha = (csv, a) => String(csv || '').split(',').map(x => x.trim()).includes(a);
   const upUrl = f => `${SUPABASE_PUB}/photos/${encodeURIComponent(f.filename)}`;
-  const calIdOf = g => { try { const c = _findCalEntryForNativeGaraId(calendar, g); return c && c.id; } catch (_) { return null; } };
-  const dellaGara = (g, aid, stretto = false) => {                      // la foto di quella gara: prima quella col suo nome, poi (solo se ha vinto) la principale: in una gara persa e' quasi sempre il vincitore
+  const gareCx = cx ? new Set(cx.calendar.map(g => g.id)) : null;
+  const ammessa = g => !gareCx || gareCx.has(cxLib.raceBaseId(g));
+  const calIdOf = g => { if (cx) return cxLib.raceBaseId(g); try { const c = _findCalEntryForNativeGaraId(calendar, g); return c && c.id; } catch (_) { return null; } };
+  const dellaGara = (g, aid, strettoGara = false) => {                      // la foto di quella gara: prima quella col suo nome, poi (solo se ha vinto) la principale: in una gara persa e' quasi sempre il vincitore
     const cogn = aid.split('_')[0];
     for (const k of [...new Set([g, g.replace(/^\d+_/, ''), calIdOf(g)].filter(Boolean))]) {
+      const stretto = strettoGara || (!!cx && k !== g);   // ciclocross: la foto della gara intera puo essere di un'altra categoria
       const l = up.get(k) || [];
       const f = l.find(x => ha(x.atleta_ids, aid)) || l.find(x => String(x.caption || '').toUpperCase().includes(cogn)) || (stretto ? null : l[0]);
       if (f) return { url: upUrl(f), credito: f.photographer || f.display_name || '' };
@@ -15479,14 +15514,14 @@ async function _fotoClassifica(ids, uno = false) {
     return null;
   };
   const taggata = aid => {
-    for (const [gid, l] of up) { const f = l.find(x => ha(x.atleta_ids, aid)); if (f) return { url: upUrl(f), credito: f.photographer || f.display_name || '', g: gid }; }
-    for (const [src, nome] of [[xpix, 'xpix.it'], [ic, 'ciclismo.info']]) for (const [gid, e] of Object.entries(src || {})) { const u = Object.keys((e && e.tags) || {}).find(t => ha(e.tags[t], aid)); if (u) return { url: u, credito: nome, g: gid }; }
+    for (const [gid, l] of up) { if (!ammessa(gid)) continue; const f = l.find(x => ha(x.atleta_ids, aid)); if (f) return { url: upUrl(f), credito: f.photographer || f.display_name || '', g: gid }; }
+    for (const [src, nome] of [[xpix, 'xpix.it'], [ic, 'ciclismo.info']]) for (const [gid, e] of Object.entries(src || {})) { if (!ammessa(gid)) continue; const u = Object.keys((e && e.tags) || {}).find(t => ha(e.tags[t], aid)); if (u) return { url: u, credito: nome, g: gid }; }
     return null;
   };
   const taggateTutte = (aid, max) => {
     const o = [];
-    for (const [gid, l] of up) for (const f of l) if (ha(f.atleta_ids, aid)) o.push({ url: upUrl(f), credito: f.photographer || f.display_name || '', g: gid });
-    for (const [src, nome] of [[xpix, 'xpix.it'], [ic, 'ciclismo.info']]) for (const [gid, e] of Object.entries(src || {})) for (const t of Object.keys((e && e.tags) || {})) if (ha(e.tags[t], aid)) o.push({ url: t, credito: nome, g: gid });
+    for (const [gid, l] of up) if (ammessa(gid)) for (const f of l) if (ha(f.atleta_ids, aid)) o.push({ url: upUrl(f), credito: f.photographer || f.display_name || '', g: gid });
+    for (const [src, nome] of [[xpix, 'xpix.it'], [ic, 'ciclismo.info']]) for (const [gid, e] of Object.entries(src || {})) if (ammessa(gid)) for (const t of Object.keys((e && e.tags) || {})) if (ha(e.tags[t], aid)) o.push({ url: t, credito: nome, g: gid });
     return o.slice(0, max);
   };
   const items = [];
@@ -15516,7 +15551,9 @@ async function _fotoClassifica(ids, uno = false) {
 app.get('/api/admin/social/class-photos', requireAdmin, async (req, res) => {
   try {
     const ids = String(req.query.ids || '').split(',').map(s => s.trim()).filter(Boolean);
-    res.json({ items: await _fotoClassifica(ids, req.query.uno === '1') });
+    const { cxKey } = _classIdParti(req.query.id);
+    const cx = cxKey ? await _cxStagioneClassifica(cxKey) : null;
+    res.json({ items: cxKey && !cx ? [] : await _fotoClassifica(ids, req.query.uno === '1', cx) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
