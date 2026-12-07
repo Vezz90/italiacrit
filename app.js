@@ -30906,7 +30906,7 @@ function _calResultsIndexByDate() {
     const m = r.gara_id.match(/_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
     if (!m) continue;
     const day = (idx[r.data] = idx[r.data] || {});
-    if (!day[r.gara_id]) day[r.gara_id] = { code: m[1], t: _calNameTokens(r.nome_gara), n: _calEditionNums(r.nome_gara), nm: _calPlainName(r.nome_gara) };
+    if (!day[r.gara_id]) day[r.gara_id] = { code: m[1], t: _calNameTokens(r.nome_gara), n: _calEditionNums(r.nome_gara), nm: _calPlainName(r.nome_gara), reg: String(r.regione || '').toUpperCase() };
   }
   globalData._resIdxByDate = idx; globalData._resIdxLen = rr.length;
   return idx;
@@ -30930,7 +30930,11 @@ function calendarHasResultsByNameDate(g) {
   const cb = _calBandsOf(g.categoria);
   const mixed = /PROMISCUA|OPEN|M\/F|PIU' CATEGORIE|MULTICATEGORIA/i.test(g.categoria || '');
   const calF = /DONNE|DONNA/i.test(g.categoria || '');
+  // Ciclocross: nomi pieni di parole generiche ("CICLOCROSS", "TOP CLASS"): solo gare della stessa regione possono essere la stessa
+  // (il 4° Trofeo Fabio Aru, Sardegna, spariva per la Coppa Piemonte "TOP CLASS" dello stesso giorno)
+  const regCx = globalData?.meta?.disciplina === 'ciclocross' ? String(g.regione || '').toUpperCase() : '';
   for (const e of Object.values(_calResultsIndexByDate()[g.data] || {})) {
+    if (regCx && e.reg && e.reg !== regCx) continue;
     if (!mixed) {
       if (cb.size && !cb.has(e.code.replace(/_[MF]$/, '').replace(/^ES[12]$/, 'ES'))) continue;
       if (calF !== e.code.endsWith('_F')) continue;

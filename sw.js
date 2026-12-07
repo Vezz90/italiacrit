@@ -1,4 +1,4 @@
-const CACHE_NAME = 'italiacrit-cache-v1086';
+const CACHE_NAME = 'italiacrit-cache-v1087';
 
 // File statici: messi in cache e serviti velocemente
 const STATIC_ASSETS = [
