@@ -33,6 +33,7 @@
  */
 
 const fs   = require('fs');
+const { leggiCarriera } = require('./pcs-carriera');
 const path = require('path');
 
 (function loadEnv() {
@@ -346,29 +347,7 @@ async function extractProfileAndResults(page, season) {
   // non ha colonna team): serve a ricostruire la storia di un
   // professionista puro senza nessun risultato/roster italiano che la porti
   // già (es. Pogačar, Vingegaard — mai su un team italiano).
-  const teamHistory = await page.evaluate(() => {
-    const out = [];
-    for (const a of document.querySelectorAll('a[href]')) {
-      // classList.contains invece del confronto esatto su className: una
-      // pagina con la classe combinata (es. "name selected") faceva fallire
-      // il match esatto e restituiva una cronologia squadre VUOTA per un
-      // atleta che su PCS ce l'ha davvero (bug gemello trovato in
-      // pcs-athlete-import-storico.js, stessa estrazione duplicata qui).
-      if (!a.parentElement?.classList?.contains('name')) continue;
-      const href = (a.getAttribute('href') || '').replace(/^\/+/, '');
-      const m = href.match(/^team\/([a-z0-9-]+)-(\d{4})$/);
-      if (!m) continue;
-      // Livello squadra (WT/PRT/PT/CT/CLUB/NAT...) — PCS lo mostra tra
-      // parentesi subito dopo il nome, nello stesso elemento .name già letto
-      // qui sopra (nessuna richiesta in più). Distingue in modo affidabile
-      // "quando un corridore passa professionista" — a differenza del solo
-      // ultimo anno con risultati nativi, funziona anche se quell'anno un
-      // corridore ha fatto pochi/zero punti pur essendo già passato pro.
-      const tierMatch = a.parentElement.textContent.match(/\(([A-Z]{2,5})\)/);
-      out.push({ season: parseInt(m[2], 10), name: a.textContent.trim(), slug: href, tier: tierMatch ? tierMatch[1] : null });
-    }
-    return out;
-  }).catch(() => []);
+  const { squadre: teamHistory } = await page.evaluate(leggiCarriera).catch(() => ({ squadre: [] }));
 
   // Foto
   const imgSrc = await page.evaluate(() => {

@@ -24,6 +24,7 @@
  */
 
 const fs = require('fs');
+const { leggiCarriera } = require('./pcs-carriera');
 const path = require('path');
 
 (function loadEnv() {
@@ -219,30 +220,11 @@ async function extractProfileAndResults(page, season) {
     return m ? m[1] : null;
   }).catch(() => null);
 
-  const teamHistory = await page.evaluate(() => {
-    const out = [];
-    for (const a of document.querySelectorAll('a[href]')) {
-      // classList.contains invece del confronto esatto su className: una
-      // pagina con la classe combinata (es. "name selected", "name active")
-      // faceva fallire il match esatto e restituiva una cronologia squadre
-      // VUOTA per un atleta che su PCS ce l'ha davvero — bug reale trovato
-      // dal vivo su Pinazzi Mattia, poi confermato su 3.231 atleti già
-      // processati con la stessa cronologia vuota.
-      if (!a.parentElement?.classList?.contains('name')) continue;
-      const href = (a.getAttribute('href') || '').replace(/^\/+/, '');
-      const m = href.match(/^team\/([a-z0-9-]+)-(\d{4})$/);
-      if (!m) continue;
-      // Livello squadra (WT/PRT/PT/CT/CLUB/NAT...) — vedi commento gemello
-      // in pcs-athlete-import.js.
-      const tierMatch = a.parentElement.textContent.match(/\(([A-Z]{2,5})\)/);
-      out.push({ season: parseInt(m[2], 10), name: a.textContent.trim(), slug: href, tier: tierMatch ? tierMatch[1] : null });
-    }
-    return out;
-  }).catch(() => []);
+  const { squadre: teamHistory, stagioni } = await page.evaluate(leggiCarriera).catch(() => ({ squadre: [], stagioni: [] }));
 
   const results = onlyThisSeason(await extractResultsOnly(page, season), season);
 
-  return { photo, socials, birthYear, teamHistory, results };
+  return { photo, socials, birthYear, teamHistory, stagioni, results };
 }
 
 // Solo la tabella risultati della pagina rider/{slug}/{anno} corrente —
@@ -683,7 +665,7 @@ async function loadAtletiStorici(sb) {
       if (browserRelaunches >= MAX_RELAUNCHES) { console.log('\nTroppi rilanci del browser, mi fermo.'); break; }
       await relaunchBrowser(); i--; continue;
     }
-    const { photo, socials, birthYear, teamHistory, results } = extracted;
+    const { photo, socials, birthYear, teamHistory, stagioni, results } = extracted;
 
     // Anti-collisione omonimi (vedi commento in cima al file): se la
     // categoria ATTUALE di questo atleta_id è giovanile e la carriera PCS
@@ -752,6 +734,7 @@ async function loadAtletiStorici(sb) {
     const currentYear = new Date().getFullYear();
     const extraYears = [...new Set([
       ...(teamHistory || []).map(t => t.season),
+      ...(stagioni || []),   // anni con gare ma senza squadra
       ...(ath.ciclismoYears || []),
     ])]
       .filter(y => y <= currentYear && y !== season)

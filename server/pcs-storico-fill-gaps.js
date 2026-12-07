@@ -14,7 +14,13 @@
 // per gli atleti che hanno davvero un buco — molto più mirato/veloce di un
 // rilancio completo.
 //
-// Uso: node pcs-storico-fill-gaps.js [--limit=N]
+// Alla prima pagina di ogni atleta si rileggono anche squadre e stagioni (pcs-carriera.js): le squadre mancanti si salvano e gli anni
+// che PCS ha e noi no si aggiungono al lavoro.
+//
+// Uso: node pcs-storico-fill-gaps.js [--limit=N] [--atleta-id=ID1,ID2] [--ricontrolla[=tutti]] [--solo-conta]
+//   --atleta-id     solo questi atleti; la carriera si rilegge sempre, anche se non risultano anni mancanti
+//   --ricontrolla   solo gli atleti con anni vuoti in mezzo alla carriera (=tutti: ogni atleta con profilo PCS non ancora riletto)
+//   --solo-conta    stampa quanti sono e si ferma, senza nessuna richiesta a PCS
 
 (() => {
   const fs = require('fs'), path = require('path');
@@ -31,6 +37,7 @@ const fs = require('fs'), path = require('path');
 const { createClient } = require('@supabase/supabase-js');
 const ws = require('ws');
 const { launchPcsBrowser, gotoPcsPage, humanDelay, withTimeout } = require('./pcs-browser');
+const { leggiCarriera, anniDaChiedere, anniSaltati } = require('./pcs-carriera');
 
 const SUPABASE_URL = 'https://aqqsstsbgpapzoxllosh.supabase.co';
 const SUPABASE_SECRET = process.env.SUPABASE_SECRET;
@@ -40,6 +47,10 @@ const args = process.argv.slice(2);
 const LIMIT = parseInt((args.find(a => a.startsWith('--limit=')) || '').split('=')[1] || '') || null;
 // --atleta-id=ID1,ID2: solo questi atleti (es. per colmare subito un profilo segnalato, senza aspettare l'intera lista)
 const ONLY_IDS = new Set(String((args.find(a => a.startsWith('--atleta-id=')) || '').split('=')[1] || '').split(',').filter(Boolean));
+
+const RICONTROLLA = args.includes('--ricontrolla=tutti') ? 'tutti' : args.includes('--ricontrolla') ? 'saltati' : null;
+const SOLO_CONTA = args.includes('--solo-conta');
+const PROFILO = 'profilo';   // al posto dell'anno: visita alla sola pagina principale, per rileggere squadre e stagioni
 
 // Stessa identica logica di estrazione tabella risultati di
 // pcs-athlete-import-storico.js (extractResultsOnly) — duplicata qui
@@ -162,6 +173,15 @@ async function upsertResults(sb, rows) {
   if (error) throw error;
 }
 
+// Solo le stagioni che mancano: quelle gia' salvate non si toccano.
+async function aggiungiSquadre(sb, atletaId, squadre) {
+  const perAnno = new Map(squadre.map(t => [t.season, t]));   // due squadre nello stesso anno: vale l'ultima, come negli altri scraper
+  if (!perAnno.size) return;
+  const rows = [...perAnno.values()].map(t => ({ atleta_id: atletaId, season: t.season, team: t.name, team_pcs_slug: t.slug, tier: t.tier || null, updated_at: new Date().toISOString() }));
+  const { error } = await sb.from('pcs_team_history').upsert(rows, { onConflict: 'atleta_id,season', ignoreDuplicates: true });
+  if (error) throw error;
+}
+
 // ── Elenco dei "buchi": per ogni atleta con profilo PCS, gli anni in cui PCS dovrebbe avere risultati e noi no ──────────────────────
 // Si interroga a blocchi di atleti (IN su atleta_id) invece di scorrere intere tabelle da centinaia di migliaia di righe: la scansione
 // completa andava in "statement timeout". Gli anni gia' visitati (anche quelli senza risultati su PCS) si ricordano in pcs-fillgaps-state.json,
@@ -235,17 +255,24 @@ async function findGaps(sb) {
       }
     };
     const [th, cr, pr] = await fetchChunk(chunk);
-    const want = new Map(), have = new Map();
+    const want = new Map(), have = new Map(), squadreDi = new Map();
+    for (const r of th) { if (!squadreDi.has(r.atleta_id)) squadreDi.set(r.atleta_id, []); squadreDi.get(r.atleta_id).push(r.season); }
     for (const r of th) { if (!want.has(r.atleta_id)) want.set(r.atleta_id, new Set()); want.get(r.atleta_id).add(r.season); }
     for (const r of cr) { const y = parseInt(r.stagione, 10); if (!want.has(r.atleta_id)) want.set(r.atleta_id, new Set()); want.get(r.atleta_id).add(y); }
     // stagioni con solo gli arrivi copiati dalle gare pro (pcs-pro-mirror.json) non contano come recuperate: il recupero le sostituisce
     for (const r of pr) { if (MIRROR.has(r.atleta_id + '|' + r.season)) continue; if (!have.has(r.atleta_id)) have.set(r.atleta_id, new Set()); have.get(r.atleta_id).add(r.season); }
     for (const aid of chunk) {
-      const seasons = want.get(aid); if (!seasons) continue;
-      if (SPAN.has(aid)) { const mn = Math.min(...seasons); for (let y = mn; y <= currentYear; y++) seasons.add(y); }
+      const seasons = want.get(aid) || new Set();
+      if (!seasons.size && !ONLY_IDS.size && RICONTROLLA !== 'tutti') continue;
+      if (SPAN.has(aid) && seasons.size) { const mn = Math.min(...seasons); for (let y = mn; y <= currentYear; y++) seasons.add(y); }
       const h = have.get(aid) || new Set();
       const missing = [...seasons].filter(y => y && y <= currentYear && !h.has(y) && !yearDone(aid, y)).sort((x, y) => x - y);
-      if (missing.length) out.push({ atletaId: aid, slug: slugByAtleta.get(aid), missing, active: seasons.has(currentYear) || h.has(currentYear) });
+      if (RICONTROLLA && !ONLY_IDS.size) {
+        if (yearDone(aid, PROFILO)) continue;
+        if (RICONTROLLA === 'saltati' && !anniSaltati(squadreDi.get(aid) || [], h).length) continue;
+      }
+      if (!missing.length && (ONLY_IDS.size || RICONTROLLA)) missing.push(PROFILO);
+      if (missing.length) out.push({ atletaId: aid, slug: slugByAtleta.get(aid), missing, have: h, active: seasons.has(currentYear) || h.has(currentYear) });
     }
     process.stdout.write(`\r  scansione ${Math.min(b + BATCH, ids.length)}/${ids.length} atleti, ${out.length} con anni mancanti…`);
   }
@@ -267,6 +294,7 @@ const WORKERS = Math.max(1, parseInt((args.find(a => a.startsWith('--workers='))
   if (LIMIT) gaps = gaps.slice(0, LIMIT);
   const totalYears = gaps.reduce((n, g) => n + g.missing.length, 0);
   console.log(`Anni totali da recuperare: ${totalYears} · lavoratori in parallelo: ${WORKERS}\n`);
+  if (SOLO_CONTA) { console.log('--solo-conta: mi fermo qui, nessuna richiesta a PCS.'); return; }
 
   // stato per la pagina di avanzamento (si legge da logs/fillgaps-progress.json)
   const prog = {
@@ -294,15 +322,15 @@ const WORKERS = Math.max(1, parseInt((args.find(a => a.startsWith('--workers='))
       const gi = nextIdx++;
       if (gi >= gaps.length) break;
       const g = gaps[gi];
-      let rowsForAthlete = 0, yearsOk = 0;
-      for (const y of g.missing) {
+      let rowsForAthlete = 0, yearsOk = 0, carrieraLetta = false;
+      for (const y of g.missing) {   // l'elenco puo' allungarsi durante il giro (anni trovati sulla pagina)
         prog.current[w] = `${g.atletaId} ${y}`; writeProgress();
         await humanDelay(gi);
         if (page.isClosed()) {
           if (browser.isConnected?.() === false) { stop = true; console.error('Browser chiuso: esco, il wrapper riparte'); break; }
           page = await context.newPage();
         }
-        const nav = await gotoPcsPage(page, `https://www.procyclingstats.com/rider/${g.slug}/${y}`, { returnOnBlock: true, onLog: msg => { if (/sfida|challenge/i.test(msg)) prog.challenges++; } });
+        const nav = await gotoPcsPage(page, `https://www.procyclingstats.com/rider/${g.slug}${y === PROFILO ? '' : '/' + y}`, { returnOnBlock: true, onLog: msg => { if (/sfida|challenge/i.test(msg)) prog.challenges++; } });
         if (nav.blocked) {
           // PCS ha bloccato: niente va segnato (ne vuoto ne fallito), si lascia il file di blocco e si esce con codice 3 (il wrapper non riparte)
           try { fs.writeFileSync(path.join(__dirname, 'pcs-blocked.flag'), new Date().toISOString()); } catch (_) {}
@@ -312,6 +340,16 @@ const WORKERS = Math.max(1, parseInt((args.find(a => a.startsWith('--workers='))
         prog.yearsDone++;
         if (!nav.ok) { if (nav.notFound) { markYear(g.atletaId, y, 'empty'); prog.yearsEmpty++; } else { markYear(g.atletaId, y, 'fail'); prog.yearsFailed++; } continue; }
         if (photoRef) { try { await photoRef.check(page, g.atletaId, g.slug); } catch (_) {} }   // la pagina anno mostra la foto attuale
+        if (!carrieraLetta) {
+          try {
+            const carriera = await withTimeout(page.evaluate(leggiCarriera), 20000, 'leggiCarriera');
+            await aggiungiSquadre(sb, g.atletaId, carriera.squadre);
+            const nuovi = anniDaChiedere(carriera, new Date().getFullYear(), a => g.have.has(a) || g.missing.includes(a) || yearDone(g.atletaId, a));
+            g.missing.push(...nuovi); prog.yearsTotal += nuovi.length;
+            carrieraLetta = true; markYear(g.atletaId, PROFILO, 'ok');
+          } catch (e) { prog.errors++; markYear(g.atletaId, PROFILO, 'fail'); console.error(`ERRORE carriera ${g.atletaId}: ${e.message}`); }
+        }
+        if (y === PROFILO) { writeProgress(); continue; }
         let yearResults;
         try { yearResults = onlyThisSeason(await withTimeout(extractResultsOnly(page, y), 20000, 'extractResultsOnly'), y); }
         catch { markYear(g.atletaId, y, 'fail'); prog.yearsFailed++; continue; }
