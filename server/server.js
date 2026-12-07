@@ -1347,6 +1347,7 @@ async function _resolveGaraResults(id, cal, resultsRaw, calendar) {
 
 // ── Ciclocross e disciplina parallela (articoli di gara) ─────────
 const cxLib = require('./cx');
+const stradaLib = require('./strada');
 let _cxBuilt = null, _cxSrc = null, _cxNum = '', _cxCorrections = null;
 // ordini d'arrivo di ciclocross inseriti a mano (manual_results con disciplina 'ciclocross'), nel formato di data/ciclocross:
 // gara_id = <nome gara>_<data>_<categoria>; se la FCI ha gia pubblicato quella gara e categoria vale la FCI
@@ -1422,6 +1423,25 @@ async function _cxStagioneClassifica(key) {
     regionali: new Set(titoli.map(t => cxLib.raceBaseId(t.gara_id))),
     squadra: cxLib.trovaSquadra(teams || {}, Object.fromEntries(alias.map(a => [a.alias, a.team_id]))),
   }), stagione: key.replace('-', '/') };
+}
+// La stagione su strada calcolata come la pagina Classifica (vedi strada.js). Tenuta un minuto; se il database non risponde
+// si usa l'ultima buona, e solo se non c'e i risultati FCI senza correzioni.
+let _stradaUltima = null, _stradaTs = 0, _stradaInCorso = null;
+function _stradaStagioneClassifica() {
+  if (_stradaUltima && Date.now() - _stradaTs < 60e3) return Promise.resolve(_stradaUltima);
+  return _stradaInCorso ||= (async () => {
+    const [results, calendar, athletes, teams] = await Promise.all(['results_raw.json', 'calendar.json', 'athletes.json', 'teams.json'].map(f => readDataJsonFromGH(f)));
+    try {
+      const [escluse, correzioni, correzioniRisultati, nomiSquadre, manuali, squadreAtleti, roster] = await Promise.all([
+        _leggiGareEscluse(), _leggiCorrezioniGare(), _leggiCorrezioniRisultati(), _leggiNomiSquadre(), _manualiStrada(), _fetchAllAtletaTeamOverrides(), _buildPcsRosterMap().catch(() => ({}))]);
+      _stradaUltima = stradaLib.risultatiStrada({ results, calendar, athletes, teams, escluse, correzioni, correzioniRisultati, nomiSquadre, manuali, squadreAtleti, roster });
+      _stradaTs = Date.now();
+      return _stradaUltima;
+    } catch (e) {
+      console.warn('[classifica strada] correzioni non lette:', e.message);
+      return _stradaUltima || stradaLib.risultatiStrada({ results, calendar, athletes, teams });
+    }
+  })().finally(() => { _stradaInCorso = null; });
 }
 // Calendario e risultati di una gara: su strada; se la strada non la conosce, quelli del ciclocross
 // cognome da "COGNOME NOME": con le particelle (DI, DE, DEL, DALLA...) il cognome ha due parole
@@ -2132,17 +2152,17 @@ function _calCatMatches(catText, catCode) {
     default: return false;
   }
 }
-function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, ufficiali, cxStagione }) {
+function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, cxStagione }) {
   const [catCode, regionSlug, month] = String(id).split('__');
-  const gender = catCode.endsWith('_F') ? 'F' : 'M';
   const region = regionSlug ? regionSlug.replace(/_/g, ' ') : '';
-  const inCat = (resultsRaw || []).filter(r => r.data && r.data <= today && r.genere === gender && _rankingCodeFromRow(r) === catCode
-    && (!region || (r.regione || '').toUpperCase() === region.toUpperCase())
+  const diRegione = x => !region || stradaLib.normalizeRegion(x.regione) === stradaLib.normalizeRegion(region);
+  const inCat = (resultsRaw || []).filter(r => r.data && r.data <= today && _codiceRiga(r) === catCode
+    && diRegione(r)
     && (!month || r.data.split('-')[1] === month));
   const played = new Set(inCat.map(r => r.gara_id));
   const lastDate = inCat.reduce((m, r) => (r.data > m ? r.data : m), '');
   const future = (calendar || []).filter(g => g.data && g.data > today
-    && (!region || (g.regione || '').toUpperCase() === region.toUpperCase())
+    && diRegione(g)
     && (!month || g.data.split('-')[1] === month)
     && (cxStagione ? !/\bmaster\b|\bamatori\b|\bstage\b|relay/i.test(g.nome) : _calCatMatches(g.categoria, catCode))).sort((a, b) => a.data.localeCompare(b.data));   // nel ciclocross si corre per tutte le categorie nella stessa gara
   const R = future.length;
@@ -2183,7 +2203,7 @@ function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, uffic
       prima_vittoria_della_stagione: vitt[0] ? { gara: garaName(vitt[0]), data: vitt[0].data } : null,
       ultima_vittoria_della_stagione: vitt.length ? { gara: garaName(vitt[vitt.length - 1]), data: vitt[vitt.length - 1].data } : null,
       vittorie_mese_per_mese: perMese,
-      secondi_posti: ufficiali && ufficiali[r.atleta_id] ? ufficiali[r.atleta_id].p2 : mine.filter(x => x.posizione === 2).length, terzi_posti: ufficiali && ufficiali[r.atleta_id] ? ufficiali[r.atleta_id].p3 : mine.filter(x => x.posizione === 3).length,
+      secondi_posti: mine.filter(x => x.posizione === 2).length, terzi_posti: mine.filter(x => x.posizione === 3).length,
       ultimo_risultato_registrato: ult ? { gara: garaName(ult), data: ult.data, posizione: ult.posizione } : null,
       vittorie_piu_importanti: wins.slice(0, 3).map(x => ({ gara: garaName(x), data: x.data, punti: x.punti_effettivi, livello: x.tipo, titolo: titolo(x) })),
       titoli_vinti: wins.filter(titolo).map(x => `${titolo(x)}: ${garaName(x)}`),
@@ -2194,9 +2214,8 @@ function _classAnalysisFacts({ id, rows, resultsRaw, calendar, today, ctx, uffic
       posizione: i + 1, nome: `${r.nome} ${r.cognome}`.trim(), team: r.team || '', punti: r.punti,
       punti_di_ritardo_dal_primo: i === 0 ? 0 : dist,
       punti_di_ritardo_dal_precedente: i === 0 ? null : Math.round((prev - r.punti) * 100) / 100,
-      // classifica generale: vittorie e podi sono quelli UFFICIALI del sito (stessa pagina Classifica); con filtri di mese/regione si contano dai risultati
-      vittorie: ufficiali && ufficiali[r.atleta_id] ? ufficiali[r.atleta_id].p1 : mine.filter(x => x.posizione === 1).length,
-      podi: ufficiali && ufficiali[r.atleta_id] ? ufficiali[r.atleta_id].p1 + ufficiali[r.atleta_id].p2 + ufficiali[r.atleta_id].p3 : mine.filter(x => x.posizione >= 1 && x.posizione <= 3).length,
+      vittorie: mine.filter(x => x.posizione === 1).length,
+      podi: mine.filter(x => x.posizione >= 1 && x.posizione <= 3).length,
       piazzamenti_a_punti_registrati: new Set(mine.map(x => x.gara_id)).size,
       ...big,
       punti_ultimi_30_giorni: Math.round(mine.filter(x => x.data >= ago30).reduce((a, x) => a + (x.punti_effettivi || 0), 0) * 100) / 100,
@@ -2245,7 +2264,7 @@ app.post('/api/admin/classifica-share-text/:id', requireAdmin, async (req, res) 
     const { cxKey } = _classIdParti(id);
     const cx = cxKey ? await _cxStagioneClassifica(cxKey) : null;
     if (cxKey && !cx) return res.json({ text: null, reason: 'ciclocross_non_disponibile' });
-    const [resultsRaw, calendar] = cx ? [cx.rows, cx.calendar] : await Promise.all([readDataJsonFromGH('results_raw.json'), readDataJsonFromGH('calendar.json')]);
+    const { rows: resultsRaw, calendar } = cx || await _stradaStagioneClassifica();
     const today0 = new Date().toISOString().slice(0, 10);
     let facts;
     if (ctx.vista === 'team') {
@@ -2262,12 +2281,7 @@ app.post('/api/admin/classifica-share-text/:id', requireAdmin, async (req, res) 
         nota: 'del sito registriamo solo i primi 10 di ogni gara; non scrivere gare disputate dalle squadre',
       };
     } else {
-      let ufficiali = null;                                         // classifica generale: i conteggi sono quelli del file ufficiale del sito
-      try {
-        const { catCode: cc, regionSlug: rg, month: mm } = _classIdParti(id);
-        if (!cx && !rg && !mm) { const rk = await (await fetch(`${SITE_URL}/data/rankings/${cc}.json`, { signal: AbortSignal.timeout(12000) })).json(); ufficiali = Object.fromEntries((rk || []).map(a => [a.atleta_id, a])); }
-      } catch (_) { /* si contano dai risultati */ }
-      facts = _classAnalysisFacts({ id, rows, resultsRaw, calendar, today: today0, ctx, ufficiali, cxStagione: cx?.stagione });
+      facts = _classAnalysisFacts({ id, rows, resultsRaw, calendar, today: today0, ctx, cxStagione: cx?.stagione });
     }
     const msg = await ai.messages.create({
       model: 'claude-sonnet-5',
@@ -2636,11 +2650,13 @@ function _rankingCodeFromRow(r) {
   return null;
 }
 
+// Classifica in cui conta una riga: la strada la porta gia calcolata (strada.js, gare promiscue comprese), il ciclocross ce l'ha nel gara_id
+const _codiceRiga = r => r.codice !== undefined ? r.codice : _rankingCodeFromRow(r);
+
 // Ricostruisce una classifica (top 10) dai filtri codificati nell'id
 // condiviso: "CATCODE__REGIONE_SLUG__MESE" (regione/mese opzionali, vuoti se
-// nazionale/tutto l'anno). Nessun dato salvato lato server: si rilegge
-// results_raw.json e si aggrega al volo, stessa logica di shareClassifica lato
-// client quando ci sono filtri regione/mese attivi.
+// nazionale/tutto l'anno). Nessun dato salvato lato server: si aggrega al volo
+// con gli stessi risultati e le stesse regole della pagina Classifica (strada.js).
 // opts.view: 'atleti' (default) o 'team' — aggrega per team_id invece che per
 // atleta_id. opts.sort: 'punti' (default) o 'vittorie' — ordina/valorizza per
 // numero di primi posti invece che per punteggio (r.score riflette sempre
@@ -2650,26 +2666,9 @@ async function _computeClassRanking(rawId, opts = {}) {
   const sort = opts.sort === 'vittorie' ? 'vittorie' : 'punti';
   const { catCode, regionSlug, month, cxKey } = _classIdParti(rawId);
   const cx = cxKey ? await _cxStagioneClassifica(cxKey) : null;
-  const resultsRaw = cxKey ? (cx?.rows || []) : (await readDataJsonFromGH('results_raw.json')) || [];
-  const gender = catCode.endsWith('_F') ? 'F' : 'M';
+  const dati = cxKey ? { rows: cx?.rows || [] } : await _stradaStagioneClassifica();
   const region = regionSlug ? regionSlug.replace(/_/g, ' ') : '';
-  const agg = {};
-  for (const r of resultsRaw) {
-    if (r.genere !== gender) continue;
-    if (_rankingCodeFromRow(r) !== catCode) continue;
-    if (region && (r.regione || '').toUpperCase() !== region.toUpperCase()) continue;
-    if (month && (r.data || '').split('-')[1] !== month) continue;
-    const key = view === 'team' ? (r.team_id || r.team) : r.atleta_id;
-    if (!key) continue;
-    if (!agg[key]) agg[key] = view === 'team'
-      ? { team: r.team, punti: 0, wins: 0 }
-      : { atleta_id: key, cognome: r.cognome, nome: r.nome, team: r.team, punti: 0, wins: 0 };
-    agg[key].punti += (r.punti_effettivi || 0);
-    if (r.posizione === 1) agg[key].wins++;
-  }
-  const scoreKey = sort === 'vittorie' ? 'wins' : 'punti';
-  const ranking = Object.values(agg).sort((a, b) => b[scoreKey] - a[scoreKey]).slice(0, 10)
-    .map((r, i) => ({ ...r, pos: i + 1, score: r[scoreKey] }));
+  const ranking = stradaLib.classifica(dati.rows, { codice: catCode, regione: region, mese: month, view, sort, squadre: dati.squadre, codiceDi: _codiceRiga }).slice(0, 10);
   const catLabelText = (cxKey ? 'Ciclocross ' : '') + (_CLASS_CAT_LABELS[catCode] || catCode.replace(/_/g, ' '));
   const scopeLabel = region ? `Classifica ${region}` : 'Classifica Nazionale';
   const monthLabel = [month ? _CLASS_MONTHS[parseInt(month, 10)] : '', cx ? cx.stagione : ''].filter(Boolean).join(' ');
@@ -3618,18 +3617,18 @@ app.post('/api/profile/link-family', requireAuth, async (req, res) => {
 // in lettura: il frontend lo usa per filtrare i dati statici GitHub Pages
 // prima di calcolare punti/classifica, non serve autenticazione per leggerlo.
 let _excludedGareCache = null, _excludedGareCacheTs = 0;
+async function _leggiGareEscluse() {
+  if (_excludedGareCache && (Date.now() - _excludedGareCacheTs) < 5 * 60 * 1000) return _excludedGareCache;
+  const { data, error } = await supabase.from('gara_overrides')
+    .select('gara_id').eq('field', 'excluded').eq('new_value', 'true');
+  if (error) throw error;
+  const excluded = [...new Set((data || []).map(r => r.gara_id))];
+  _excludedGareCache = excluded;
+  _excludedGareCacheTs = Date.now();
+  return excluded;
+}
 app.get('/api/gara-overrides/excluded', async (req, res) => {
-  try {
-    if (_excludedGareCache && (Date.now() - _excludedGareCacheTs) < 5 * 60 * 1000) {
-      return res.json({ excluded: _excludedGareCache });
-    }
-    const { data, error } = await supabase.from('gara_overrides')
-      .select('gara_id').eq('field', 'excluded').eq('new_value', 'true');
-    if (error) throw error;
-    _excludedGareCache = [...new Set((data || []).map(r => r.gara_id))];
-    _excludedGareCacheTs = Date.now();
-    res.json({ excluded: _excludedGareCache });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  try { res.json({ excluded: await _leggiGareEscluse() }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.delete('/api/admin/gare/:gara_id', requireAdmin, async (req, res) => {
@@ -3714,23 +3713,22 @@ app.get('/api/gara-overrides/corrections', async (req, res) => {
 // spesso diverso da quello con cui è stata fatta la correzione a mano.
 const RISULTATO_EDITABLE_FIELDS = ['cat', 'genere', 'posizione'];
 let _risultatoCorrectionsCache = null, _risultatoCorrectionsCacheTs = 0;
+async function _leggiCorrezioniRisultati() {
+  if (_risultatoCorrectionsCache && (Date.now() - _risultatoCorrectionsCacheTs) < 5 * 60 * 1000) return _risultatoCorrectionsCache;
+  const { data, error } = await supabase.from('risultato_overrides')
+    .select('risultato_key, field, new_value').in('field', RISULTATO_EDITABLE_FIELDS);
+  if (error) throw error;
+  const corrections = {};
+  for (const r of (data || [])) {
+    if (!corrections[r.risultato_key]) corrections[r.risultato_key] = {};
+    corrections[r.risultato_key][r.field] = r.new_value;
+  }
+  _risultatoCorrectionsCache = corrections;
+  _risultatoCorrectionsCacheTs = Date.now();
+  return corrections;
+}
 app.get('/api/risultato-overrides/corrections', async (req, res) => {
-  try {
-    if (_risultatoCorrectionsCache && (Date.now() - _risultatoCorrectionsCacheTs) < 5 * 60 * 1000) {
-      return res.json({ corrections: _risultatoCorrectionsCache });
-    }
-    const { data, error } = await supabase.from('risultato_overrides')
-      .select('risultato_key, field, new_value').in('field', RISULTATO_EDITABLE_FIELDS);
-    if (error) throw error;
-    const corrections = {};
-    for (const r of (data || [])) {
-      if (!corrections[r.risultato_key]) corrections[r.risultato_key] = {};
-      corrections[r.risultato_key][r.field] = r.new_value;
-    }
-    _risultatoCorrectionsCache = corrections;
-    _risultatoCorrectionsCacheTs = Date.now();
-    res.json({ corrections });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  try { res.json({ corrections: await _leggiCorrezioniRisultati() }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.patch('/api/admin/gare/:gara_id', requireAdmin, async (req, res) => {
@@ -3755,22 +3753,21 @@ app.patch('/api/admin/gare/:gara_id', requireAdmin, async (req, res) => {
 // in lettura, il frontend lo applica a globalData.teams subito dopo il
 // caricamento dei dati, prima di qualunque render.
 let _teamNomeCorrectionsCache = null, _teamNomeCorrectionsCacheTs = 0;
+async function _leggiNomiSquadre() {
+  if (_teamNomeCorrectionsCache && (Date.now() - _teamNomeCorrectionsCacheTs) < 5 * 60 * 1000) return _teamNomeCorrectionsCache;
+  const { data, error } = await supabase.from('entity_overrides')
+    .select('entity_id, new_value').eq('entity_type', 'team').eq('field', 'nome');
+  if (error) throw error;
+  const corrections = {};
+  for (const r of (data || [])) {
+    if (r.new_value) corrections[r.entity_id] = r.new_value;
+  }
+  _teamNomeCorrectionsCache = corrections;
+  _teamNomeCorrectionsCacheTs = Date.now();
+  return corrections;
+}
 app.get('/api/team-overrides/corrections', async (req, res) => {
-  try {
-    if (_teamNomeCorrectionsCache && (Date.now() - _teamNomeCorrectionsCacheTs) < 5 * 60 * 1000) {
-      return res.json({ corrections: _teamNomeCorrectionsCache });
-    }
-    const { data, error } = await supabase.from('entity_overrides')
-      .select('entity_id, new_value').eq('entity_type', 'team').eq('field', 'nome');
-    if (error) throw error;
-    const corrections = {};
-    for (const r of (data || [])) {
-      if (r.new_value) corrections[r.entity_id] = r.new_value;
-    }
-    _teamNomeCorrectionsCache = corrections;
-    _teamNomeCorrectionsCacheTs = Date.now();
-    res.json({ corrections });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  try { res.json({ corrections: await _leggiNomiSquadre() }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ── Registro delle modifiche ai profili (foto, dati, cover) ─────────────────
@@ -6715,11 +6712,14 @@ app.get('/api/data/manual-results-cx', async (req, res) => {
   } catch (e) { console.warn('[manual-results-cx]', e.message); res.status(500).json({ error: 'non disponibile' }); }
 });
 
+async function _manualiStrada() {
+  const rows = await queries.getAllManualResults();
+  const cx = await _cxCalendarIds(rows.map(r => r.gara_id));
+  return rows.filter(r => !cx.has(cxLib.raceBaseId(r.gara_id)));
+}
 app.get('/api/data/manual-results', async (req, res) => {
   try {
-    const rows = await queries.getAllManualResults();
-    const cx = await _cxCalendarIds(rows.map(r => r.gara_id));
-    res.json(_dropSupersededManualResults(rows.filter(r => !cx.has(cxLib.raceBaseId(r.gara_id)))));
+    res.json(_dropSupersededManualResults(await _manualiStrada()));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
