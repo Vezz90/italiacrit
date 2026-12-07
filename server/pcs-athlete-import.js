@@ -58,6 +58,20 @@ const ONLY_ACTIVE = args.includes('--only-active');
 const DRY_RUN     = args.includes('--dry-run');
 const SINGLE_ID = (args.find(a => a.startsWith('--atleta-id=')) || '').split('=')[1] || null;
 const IDS_FILE  = (args.find(a => a.startsWith('--ids-file=')) || '').split('=')[1] || null;
+const SALTA_FATTI = (args.find(a => a.startsWith('--salta-fatti=')) || '').split('=').slice(1).join('=') || null;
+// Slug (quello tra parentesi quadre) degli atleti già completati in un registro
+// di run-pcs-scrape.ps1 (scritto da PowerShell in UTF-16, altrimenti UTF-8).
+function slugGiaFattiNelRegistro(file) {
+  const raw = fs.readFileSync(file);
+  const testo = (raw[0] === 0xff && raw[1] === 0xfe) ? raw.toString('utf16le') : raw.toString('utf8');
+  const fatti = new Set();
+  for (const blocco of testo.split(/\r?\n(?=\(\d+\/\d+\) )/)) {
+    const m = blocco.match(/^\(\d+\/\d+\) .*? \[([^\]]+)\]/);
+    if (!m || blocco.includes('sfida non superata')) continue;
+    if (blocco.includes('✓') || blocco.includes('non trovato su PCS')) fatti.add(m[1]);
+  }
+  return fatti;
+}
 const LIMIT     = parseInt((args.find(a => a.startsWith('--limit=')) || '').split('=')[1] || '') || null;
 const SEASON    = parseInt((args.find(a => a.startsWith('--season=')) || '').split('=')[1] || '') || new Date().getFullYear();
 
@@ -1223,6 +1237,17 @@ async function upsertTeamHistory(sb, atletaId, teamHistory) {
   } else if (DRY_RUN) {
     console.log(`--dry-run senza --only-active: ${toProcess.length} da processare`);
     process.exit(0);
+  }
+  // --salta-fatti=logs\pcs-scrape-AAAA-MM-GG_HHMM.log: riprende un giro interrotto
+  // (es. blocco di PCS/Cloudflare) saltando chi in quel registro è già stato
+  // fatto (✓ o "non trovato su PCS"). Chi ha avuto la sfida non superata, una
+  // pagina non caricata o non era ancora stato raggiunto viene rifatto.
+  if (SALTA_FATTI && !idsFileSlugs && !SINGLE_ID) {
+    const fatti = slugGiaFattiNelRegistro(SALTA_FATTI);
+    const primoSlug = a => savedSlugs.get(a.atleta_id) || pcsAthleteSlugCandidates(a)[0];
+    const prima = toProcess.length;
+    toProcess = toProcess.filter(a => !fatti.has(primoSlug(a)));
+    console.log(`--salta-fatti: ${fatti.size} già fatti in ${path.basename(SALTA_FATTI)}, ${prima - toProcess.length} saltati, ${toProcess.length} da rifare`);
   }
   if (LIMIT) toProcess = toProcess.slice(0, LIMIT);
   if (!idsFileSlugs) {
