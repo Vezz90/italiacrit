@@ -1,10 +1,12 @@
 name: Ciclocross FCI
 
 # Risultati del ciclocross da federciclismo.it (scraper/cx_import.py), come lo scrape della strada:
+# e, finche' la FCI non li ha, da segreteriagare.it (scraper/cx_segreteriagare.py);
 # pubblica data/ciclocross/ e avvisa il server (notifiche e coda social, che legge i dati gia' aggiornati).
 # Prima girava sul PC alle 6:45 (attivita ItaliaCrit-CX-Import), spenta il 06/12/2026 quando e' passata qui.
 on:
   schedule:
+    # GitHub salta quasi tutti questi orari: il giro ogni 30 minuti lo fa partire il server (avviaScrapeDiStagione), questo e' la riserva
     # nella stagione (settembre-febbraio) ogni 30 minuti, tutti i giorni, come la strada: i risultati possono uscire a qualunque ora
     - cron: '*/30 * * 1,2,9-12 *'
     # fuori stagione una volta al giorno (6:45 italiane): a luglio-agosto prende il calendario nuovo
@@ -34,7 +36,7 @@ jobs:
           python-version: '3.11'
 
       - name: Dipendenze (solo quelle dello scraper ciclocross)
-        run: pip install requests==2.31.0 beautifulsoup4==4.12.3
+        run: pip install requests==2.31.0 beautifulsoup4==4.12.3 pdfplumber==0.11.11
 
       - name: Scarica calendario e risultati del ciclocross
         run: python scraper/cx_import.py

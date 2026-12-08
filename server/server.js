@@ -5015,6 +5015,7 @@ app.get('/api/stats/overview', async (req, res) => {
 // Così le sync girano anche se l'setInterval interno si è fermato per uno sleep.
 let _lastCronSync = 0;
 let _lastScrapeTrigger = 0;
+let _lastCxTrigger = 0;
 let _lastLiveCheck = 0;
 let _lastMonthlyRecapCheck = 0;
 let _lastNarrativeSweep = 0;
@@ -5049,6 +5050,13 @@ function triggerScrapeWorkflow(file = 'scrape.yml') {   // scrape.yml (strada) o
   req.on('error', e => console.warn('[cron] dispatch scrape error:', e.message));
   req.write(body);
   req.end();
+}
+
+// Un giro ogni 30 minuti nella stagione: strada marzo-ottobre, ciclocross settembre-febbraio (FCI e SegreteriaGare)
+function avviaScrapeDiStagione() {
+  const now = Date.now(), month = new Date().getMonth() + 1, MEZZORA = 30 * 60 * 1000;
+  if (month >= 3 && month <= 10 && now - _lastScrapeTrigger >= MEZZORA) { _lastScrapeTrigger = now; triggerScrapeWorkflow(); }
+  if ((month >= 9 || month <= 2) && now - _lastCxTrigger >= MEZZORA) { _lastCxTrigger = now; triggerScrapeWorkflow('cx-import.yml'); }
 }
 
 // Test manuale: triggera lo scrape SUBITO e riporta lo status GitHub (diagnostica token)
@@ -5161,12 +5169,7 @@ app.get('/api/cron/tick', _tickLimiter, (req, res) => {
       try { await autoICSync(); }      catch (e) { console.warn('[cron] ic:', e.message); }
     })();
   }
-  // Scrape risultati: max una volta ogni 30 min (solo mar–ott, stagione gare)
-  const month = new Date().getMonth() + 1;
-  if (month >= 3 && month <= 10 && now - _lastScrapeTrigger >= 30 * 60 * 1000) {
-    _lastScrapeTrigger = now;
-    triggerScrapeWorkflow();
-  }
+  avviaScrapeDiStagione();   // risultati: ogni 30 minuti
   // Controlla se una diretta programmata per oggi è appena iniziata e, se
   // sì, notifica tutti gli iscritti — max una volta ogni 3 min (il pinger
   // esterno colpisce /cron/tick ogni ~10 min, questo throttle protegge solo
@@ -15730,10 +15733,7 @@ init()
       autoMediaChannelsSync();
       autoPodcastFeedsSync();
       // lettura risultati FCI ogni 30 min nella stagione, senza dipendere dal cron di GitHub (che nei fatti gira ogni 3-6 ore)
-      setInterval(() => {
-        const month = new Date().getMonth() + 1;
-        if (month >= 3 && month <= 10 && Date.now() - _lastScrapeTrigger >= 30 * 60 * 1000) { _lastScrapeTrigger = Date.now(); triggerScrapeWorkflow(); }
-      }, 5 * 60 * 1000);
+      setInterval(avviaScrapeDiStagione, 5 * 60 * 1000);
       setInterval(autoXpixSync, SYNC_INTERVAL);
       setInterval(rescrapeRecentFbPosts, SYNC_INTERVAL);
       setInterval(() => readVideos().then(v => publishNewVideosToFacebook(v)).catch(() => {}), SYNC_INTERVAL);

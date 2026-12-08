@@ -12,6 +12,9 @@ Categorie: stesse 10 della strada (ES1/ES2/AL/JUN/ELI, M e F). La categoria si r
 di classifica (che e' gia' la categoria passata a ottobre), NON dalla colonna "Cat." (che e' la categoria
 dell'anno prima). I gruppi OPEN valgono ELI. Giovanissimi, Master e altro restano fuori e finiscono in review.json.
 
+Le gare recenti che la FCI non ha ancora pubblicato si leggono da segreteriagare.it (cx_segreteriagare.py): righe con
+"fonte": "segreteriagare", sostituite da quelle FCI categoria per categoria appena escono.
+
 Uscita (cartella data/ciclocross/<stagione>/):
   calendar.json   gare del calendario (ciclocross, team relay, gravel segnalato)
   results.json    una riga per piazzamento, con team DELLA GARA (non quello di strada). Le staffette (Team Relay) ci stanno
@@ -223,6 +226,58 @@ def dettaglio(rid):
     return {'info': info, 'classifiche': classifiche}
 
 
+# ── Arrivi da SegreteriaGare ───
+def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
+    """Aggiunge le categorie che la FCI non ha (ancora). Gare di dal..al: si rilegge il PDF; altrimenti valgono le righe gia' salvate."""
+    fci_cat = {(r['gara'], r['cat']) for r in results}
+    fci_chi = {(r['gara'], x) for r in results for x in (r['cod_fci'], r['atleta_id'])}
+    trovati = {}
+    per_giorno = collections.defaultdict(list)
+    for g in calendario:
+        vecchie = [r for r in prev_results.get(g['fci_id'], []) if r.get('fonte') == 'segreteriagare']
+        if vecchie:
+            trovati[g['fci_id']] = vecchie
+        if dal <= g['data'] <= al and 'relay' not in (g.get('tipo_gara') or '').lower():
+            per_giorno[g['data']].append(g)
+    noti = {}                                       # stesso codice = stesso nome e stessa scheda delle gare FCI
+    for r in [x for l in prev_results.values() for x in l] + results:
+        if r['cod_fci'] and r.get('fonte') != 'segreteriagare':
+            noti[r['cod_fci']] = r
+    per_nome = collections.defaultdict(set)
+    for r in noti.values():
+        per_nome[r['atleta_id']].add(r['cod_fci'])
+    for data, gare in sorted(per_giorno.items()):
+        if all(g.get('n_righe') for g in gare):
+            continue
+        try:
+            import cx_segreteriagare as sg
+            letti = sg.arrivi(S, gare, mappa_categoria, norm_txt)
+        except Exception as e:                      # SegreteriaGare non risponde: restano le righe del giro prima
+            print(f'segreteriagare {data}: non letto ({e})', flush=True)
+            continue
+        for rid, righe in letti.items():
+            if not righe:
+                continue
+            trovati[rid] = []
+            for x in righe:
+                aid = atleta_id(x['nome'])
+                stesso = per_nome.get(aid, set())
+                cod = x['cod_fci'] or (next(iter(stesso)) if len(stesso) == 1 else f'SG_{aid}')
+                noto = noti.get(cod)
+                trovati[rid].append({'gara': rid, 'data': data, 'cat': x['cat'], 'gruppo': x['gruppo'], 'pos': x['pos'], 'cod_fci': cod,
+                                     'atleta_id': noto['atleta_id'] if noto else aid, 'nome': noto['nome'] if noto else x['nome'],
+                                     'club': x['club'], 'cat_fci': '', 'fonte': 'segreteriagare'})
+    n = 0
+    for rid, righe in trovati.items():
+        for r in righe:
+            if (rid, r['cat']) in fci_cat or (rid, r['cod_fci']) in fci_chi or (rid, r['atleta_id']) in fci_chi:
+                continue
+            results.append(r)
+            n += 1
+    if n:
+        print(f'piazzamenti da segreteriagare: {n}', flush=True)
+
+
 def disciplina_da_tipo(tipo):
     t = (tipo or '').lower()
     if 'gravel' in t:
@@ -282,11 +337,16 @@ def main():
             riusa = False  # staffetta salvata nel vecchio formato
         if riusa:
             g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe') if k in old})
-            results.extend(prev_results[rid])
+            results.extend(r for r in prev_results[rid] if r.get('fonte') != 'segreteriagare')
             calendario.append(g)
             continue
         d = dettaglio(rid) if (passata or not old) else None
         time.sleep(0.4)
+        if passata and not d and old and rid in prev_results:   # la FCI non ha risposto: restano i risultati gia' salvati
+            g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe') if k in old})
+            results.extend(r for r in prev_results[rid] if r.get('fonte') != 'segreteriagare')
+            calendario.append(g)
+            continue
         if d:
             scaricate += 1
             tipo = d['info'].get('Tipo di Gara')
@@ -330,6 +390,7 @@ def main():
         if scaricate % 20 == 0 and scaricate:
             print(f'  dettagli scaricati: {scaricate}', flush=True)
 
+    aggiungi_segreteriagare(results, calendario, prev_results, limite, oggi)
     results.extend(categorie_staffetta(staffette, results))
 
     # schede doppie gia' unite (data/atleti_alias.json: vecchio id -> id vero)
