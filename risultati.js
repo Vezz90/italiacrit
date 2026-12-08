@@ -251,6 +251,34 @@
 
   /* ---------- lettore dirette ---------- */
   let liveSig = '|', liveItems = [], liveCur = 0, livePlaying = false, liveTimer = null, liveFetched = 0, livePoll = null;
+  let liveYt = [];
+  // Dirette fuori da YouTube (lettore enetres, Facebook): non si puo' sapere se sono in onda in questo momento,
+  // quindi restano nel lettore per tutto il giorno della gara con la scritta "DIRETTA DI OGGI".
+  function liveEmbed(url) {
+    if (/^https:\/\/players\.cdn\.enetres\.net\/live\/[\w-]+/i.test(url)) return url;
+    if (videoKind(url) === 'fb') return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(fbEmbedUrl(url))}&show_text=false&autoplay=true`;
+    return '';
+  }
+  function liveEsterne() {
+    const oggi = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), perUrl = new Map();
+    const tutti = (typeof globalData !== 'undefined' && globalData && globalData.videos) || {};
+    for (const [gid, arr] of Object.entries(tutti)) {
+      const i = gid.lastIndexOf('::');   // tappa caricata in anticipo: "gara::data della tappa"
+      if ((i !== -1 ? gid.slice(i + 2) : (gid.match(/_(\d{4}-\d{2}-\d{2})/) || [])[1]) !== oggi) continue;
+      for (const v of (Array.isArray(arr) ? arr : [])) {
+        const embed = v && v.is_live && v.url ? liveEmbed(v.url) : '';
+        // la stessa diretta messa su piu' gare si mostra una volta sola, con il collegamento a tutte
+        if (!embed) continue;
+        const title = String(v.title || '').replace(/Â(?=[°º])/g, '');
+        if (perUrl.has(v.url)) perUrl.get(v.url).altre.push({ gara_id: gid, title });
+        else perUrl.set(v.url, { video_id: v.url, gara_id: gid, title, altre: [], channel: v.channel === 'Amministratore' ? '' : (v.channel || ''), embed });
+      }
+    }
+    return [...perUrl.values()];
+  }
+  const liveSrc = (c, muto) => c.embed || `https://www.youtube.com/embed/${encodeURIComponent(c.video_id)}?autoplay=1${muto ? '&mute=1' : ''}&rel=0`;
+  const liveGara = c => `/gara/${esc(String(c.gara_id).split('::')[0])}`;
+  const liveSotto = c => `${c.channel || !c.embed ? esc(c.channel || 'YouTube') + ' · ' : ''}<a href="${liveGara(c)}">Vai alla gara →</a>${(c.altre || []).map(g => ` · anche <a href="${liveGara(g)}">${esc(raceTitle(g.title) || 'altra gara')} →</a>`).join('')}`;
   function liveStop() { clearTimeout(liveTimer); liveTimer = null; }
   function liveTick() {
     liveStop();
@@ -261,25 +289,31 @@
     const el = $('ris-live'); if (!el) { liveStop(); return; }
     if (!liveItems.length) { el.innerHTML = ''; return; }
     const c = liveItems[liveCur] || liveItems[0], many = liveItems.length > 1;
-    const calId = c.gara_id;
     el.innerHTML = `<div class="rs-stage${many ? '' : ' one'}${livePlaying ? ' paused' : ''}" id="rs-stg"><div class="vid" id="rs-vid">
-        <img src="https://img.youtube.com/vi/${esc(c.video_id)}/hqdefault.jpg" alt="">
-        <span class="bdg"><i></i>IN DIRETTA</span><button class="pl" type="button" aria-label="Guarda la diretta" onclick="window.RisV2.play()">▶</button>
-        <div class="cap"><b>${esc(c.title || '')}</b><small>${esc(c.channel || 'YouTube')} · <a href="/gara/${esc(calId)}">Vai alla gara →</a></small></div></div>
-      ${many ? `<div class="lst">${liveItems.map((l, i) => `<button class="it" type="button" onclick="window.RisV2.pick(${i})" aria-current="${i === liveCur}"><b>${esc(l.title || '')}</b><small>${esc(l.channel || '')}</small><span class="pg"></span></button>`).join('')}<button class="both" type="button" onclick="window.RisV2.both()">▦ Guarda entrambe insieme</button></div>` : ''}</div>`;
+        ${c.embed ? '' : `<img src="https://img.youtube.com/vi/${esc(c.video_id)}/hqdefault.jpg" alt="">`}
+        <span class="bdg"><i></i>${c.embed ? 'DIRETTA DI OGGI' : 'IN DIRETTA'}</span><button class="pl" type="button" aria-label="Guarda la diretta" onclick="window.RisV2.play()">▶</button>
+        <div class="cap"><b>${esc(c.title || '')}</b><small>${liveSotto(c)}</small></div></div>
+      ${many ? `<div class="lst">${liveItems.map((l, i) => `<button class="it" type="button" onclick="window.RisV2.pick(${i})" aria-current="${i === liveCur}"><b>${esc(l.title || '')}</b><small>${esc(l.channel || '')}</small><span class="pg"></span></button>`).join('')}${liveItems.length === 2 ? '<button class="both" type="button" onclick="window.RisV2.both()">▦ Guarda entrambe insieme</button>' : ''}</div>` : ''}</div>`;
     liveTick();
   }
   async function liveRefresh(force) {
     if (!$('ris-live')) return;
+    liveApplica();
     if (!force && Date.now() - liveFetched < 45000) return;
     liveFetched = Date.now();
     let d; try { const r = await fetch(`${API_BASE}/live-now`); if (!r.ok) return; d = await r.json(); } catch { return; }
+    liveYt = [d.live, d.liveSecond].filter(x => x && x.video_id);
+    liveApplica();
+  }
+  function liveApplica() {
     if (!$('ris-live')) return;
-    const items = [d.live, d.liveSecond].filter(x => x && x.video_id);
+    const items = [...liveYt, ...liveEsterne()];
     const sig = items.map(i => i.video_id).join(',');
-    if (sig === liveSig) { if (!$('ris-live').firstChild && items.length) liveDraw(); return; }
-    if (livePlaying && items.some(i => i.video_id === (liveItems[liveCur] || {}).video_id)) { liveItems = items; liveSig = sig; liveCur = items.findIndex(i => i.video_id === (liveItems[liveCur] || {}).video_id); return; }
-    liveSig = sig; liveItems = items; liveCur = 0; livePlaying = false;
+    if (sig === liveSig) { if (!$('ris-live').firstChild && items.length) { livePlaying = false; liveDraw(); } return; }
+    const ora = livePlaying ? items.findIndex(i => i.video_id === (liveItems[liveCur] || {}).video_id) : -1;
+    liveSig = sig; liveItems = items;
+    if (ora !== -1 && $('ris-live').firstChild) { liveCur = ora; return; }   // non interrompe la diretta che si sta guardando
+    liveCur = 0; livePlaying = false;
     liveDraw();
   }
   function liveStart() {
@@ -300,7 +334,7 @@
       const c = liveItems[liveCur]; const v = $('rs-vid'); if (!c || !v) return;
       livePlaying = true; liveStop();
       const s = $('rs-stg'); if (s) s.classList.add('paused');
-      v.innerHTML = `<iframe src="https://www.youtube.com/embed/${encodeURIComponent(c.video_id)}?autoplay=1&rel=0" title="${esc(c.title || 'Diretta')}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+      v.innerHTML = `<iframe src="${esc(liveSrc(c))}" title="${esc(c.title || 'Diretta')}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
     },
     syncShell(o) {
       document.querySelectorAll('#ris-seg-genere button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.g || '') === (o.genere || ''))));
@@ -311,7 +345,7 @@
     both() {
       const el = $('ris-live'); if (!el || liveItems.length < 2) return;
       livePlaying = true; liveStop();
-      el.innerHTML = `<div class="rs-stage one paused"><div class="rs-both">${liveItems.slice(0, 2).map(c => `<div class="bx"><div class="fr"><iframe src="https://www.youtube.com/embed/${encodeURIComponent(c.video_id)}?autoplay=1&mute=1&rel=0" title="${esc(c.title || 'Diretta')}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="tt"><b>${esc(c.title || '')}</b><small>${esc(c.channel || '')} · <a href="/gara/${esc(c.gara_id)}">Vai alla gara →</a></small></div></div>`).join('')}</div><div class="bar2"><button type="button" onclick="window.RisV2.single()">← Torna al lettore singolo</button><span>Audio spento: tocca un video per attivarlo.</span></div></div>`;
+      el.innerHTML = `<div class="rs-stage one paused"><div class="rs-both">${liveItems.slice(0, 2).map(c => `<div class="bx"><div class="fr"><iframe src="${esc(liveSrc(c, true))}" title="${esc(c.title || 'Diretta')}" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="tt"><b>${esc(c.title || '')}</b><small>${liveSotto(c)}</small></div></div>`).join('')}</div><div class="bar2"><button type="button" onclick="window.RisV2.single()">← Torna al lettore singolo</button><span>Audio spento: tocca un video per attivarlo.</span></div></div>`;
     },
     single() { livePlaying = false; liveDraw(); },
     pick(i) { liveCur = i; livePlaying = false; liveStop(); liveDraw(); liveStop(); const s = $('rs-stg'); if (s) s.classList.add('paused'); },
