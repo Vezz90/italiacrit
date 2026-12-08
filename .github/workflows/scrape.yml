@@ -94,6 +94,14 @@ jobs:
         run: |
           curl -s -o /dev/null -w "Render: %{http_code}\n" --max-time 30 https://italiacrit.onrender.com/api/health || true
 
+      # I push fatti dai workflow non fanno partire deploy.yml: senza questo passo Cloudflare darebbe i dati vecchi fino a 4 ore
+      - name: Aspetta GitHub Pages e svuota la cache Cloudflare
+        if: steps.commitstep.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          sleep 200
+          curl -s -X POST "https://api.cloudflare.com/client/v4/zones/de725bcc6d7f1aaaf217172d16660535/purge_cache" -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" -H "Content-Type: application/json" --max-time 30 --data '{"purge_everything":true}'
+
       - name: Notifica push (solo se ci sono novità)
         if: steps.commitstep.outputs.changed == 'true'
         run: |

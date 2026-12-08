@@ -63,6 +63,19 @@ jobs:
             done
           fi
 
+      # I push fatti dai workflow non fanno partire deploy.yml: senza questo passo Cloudflare darebbe i dati vecchi fino a 4 ore
+      # e le notifiche arriverebbero prima dei risultati
+      - name: Aspetta che i dati siano sul sito e svuota la cache Cloudflare
+        if: steps.commitstep.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          SITO=https://italiacyclingstats.com/data/ciclocross
+          for i in $(seq 1 24); do
+            curl -s --max-time 20 "$SITO/index.json?attesa=$GITHUB_RUN_ID-$i" | cmp -s - data/ciclocross/index.json && { echo "dati sul sito"; break; }
+            sleep 15
+          done
+          curl -s -X POST "https://api.cloudflare.com/client/v4/zones/de725bcc6d7f1aaaf217172d16660535/purge_cache" -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" -H "Content-Type: application/json" --max-time 30 --data '{"purge_everything":true}'
+
       - name: Avvisa il server (solo se ci sono novita)
         if: steps.commitstep.outputs.changed == 'true'
         run: |
