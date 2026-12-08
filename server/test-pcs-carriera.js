@@ -42,3 +42,13 @@ test('gli scraper usano tutti la lettura comune', () => {
     assert.match(testo, /^const \{ leggiCarriera.*require\('\.\/pcs-carriera'\)/m, f + ': require in cima al file, fuori dalle funzioni');
   }
 });
+
+test('"General classification" scritto da solo e\' una classifica, non il nome di una gara', () => {
+  for (const f of ['pcs-athlete-import.js', 'pcs-athlete-import-storico.js', 'pcs-storico-fill-gaps.js']) {
+    const m = fs.readFileSync(path.join(__dirname, f), 'utf8').match(/isClassificationRow = .*\|\| (\/.*?\/i)\.test\(rawRaceText\)/);
+    assert.ok(m, f);
+    const re = vm.runInNewContext(m[1]);
+    for (const si of ['General classification', 'Youth classification']) assert.ok(re.test(si), si);
+    for (const no of ['Tour de Romandie (2.PT)', 'Volta NXT Classic (1.1)', 'Eneco Tour (2.UWT)']) assert.ok(!re.test(no), no);
+  }
+});

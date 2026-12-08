@@ -21,6 +21,9 @@
 //   --atleta-id     solo questi atleti; la carriera si rilegge sempre, anche se non risultano anni mancanti
 //   --ricontrolla   solo gli atleti con anni vuoti in mezzo alla carriera (=tutti: ogni atleta con profilo PCS non ancora riletto)
 //   --solo-conta    stampa quanti sono e si ferma, senza nessuna richiesta a PCS
+//   --da-file=F     un atleta gia' letto a mano dal browser: nessuna richiesta a PCS, si salvano solo squadre e stagioni che mancano
+//                   F: { atleta_id, pcs_slug, squadre: [{season,name,slug,tier}], risultati: { "2008": [{data,gara_name,pcs_race_slug,pcs_url,posizione,country}] } }
+//                   con --solo-conta controlla il file e dice cosa salverebbe, senza scrivere
 
 (() => {
   const fs = require('fs'), path = require('path');
@@ -50,6 +53,7 @@ const ONLY_IDS = new Set(String((args.find(a => a.startsWith('--atleta-id=')) ||
 
 const RICONTROLLA = args.includes('--ricontrolla=tutti') ? 'tutti' : args.includes('--ricontrolla') ? 'saltati' : null;
 const SOLO_CONTA = args.includes('--solo-conta');
+const DA_FILE = (args.find(a => a.startsWith('--da-file=')) || '').slice('--da-file='.length);
 const PROFILO = 'profilo';   // al posto dell'anno: visita alla sola pagina principale, per rileggere squadre e stagioni
 
 // Stessa identica logica di estrazione tabella risultati di
@@ -122,7 +126,7 @@ async function extractResultsOnly(page, season) {
         const country = ownCountry || lastCountry;
         const dm = dateRaw.match(/^(\d{1,2})\.(\d{2})$/);
         if (!dm) {
-          const isClassificationRow = !!raceCell?.querySelector('.imob, .idesk');
+          const isClassificationRow = !!raceCell?.querySelector('.imob, .idesk') || /^\s*[a-z ]+ classification/i.test(rawRaceText);   // PCS a volte scrive solo "General classification": non e' il nome di una gara
           if (isClassificationRow) {
             if (/general classification/i.test(rawRaceText) && lastTourName) {
               const posStr = resultRaw.replace(/[^0-9]/g, '');
@@ -282,6 +286,36 @@ async function findGaps(sb) {
   return out;
 }
 
+async function caricaDaFile(sb, file) {
+  const d = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const id = d.atleta_id;
+  const { data: ov, error: e1 } = await sb.from('entity_overrides').select('new_value').eq('entity_type', 'atleta').eq('field', 'pcs_slug').eq('entity_id', id);
+  if (e1) throw e1;
+  if (!(ov || []).some(o => o.new_value === d.pcs_slug)) throw new Error(`${id} non e' collegato al profilo PCS ${d.pcs_slug}`);
+  const { data: gia, error: e2 } = await sb.from('pcs_results').select('season').eq('atleta_id', id).limit(1000);
+  if (e2) throw e2;
+  if (gia.length >= 1000) throw new Error("troppe righe gia' salvate per sapere quali stagioni mancano");
+  const presenti = new Set(gia.map(x => x.season)), righe = [], anni = [];
+  for (const [anno, elenco] of Object.entries(d.risultati)) {
+    const y = +anno, visti = new Set();
+    if (presenti.has(y)) { console.log(`${y}: gia' presente, non si tocca`); continue; }
+    const buone = onlyThisSeason(elenco, y).filter(x => {
+      if (!x.gara_name || !x.pcs_race_slug || !/^\d{4}-\d{2}-\d{2}$/.test(x.data) || +x.data.slice(0, 4) !== y || !(x.posizione >= 1 && x.posizione <= 999)) throw new Error(`riga non valida nel ${y}: ${JSON.stringify(x)}`);
+      return !visti.has(x.pcs_race_slug) && visti.add(x.pcs_race_slug);
+    });
+    if (buone.length !== elenco.length) throw new Error(`${y}: ${elenco.length - buone.length} righe doppie o di un'altra stagione`);
+    righe.push(...buone.map(x => ({ atleta_id: id, pcs_slug: d.pcs_slug, season: y, gara_name: x.gara_name, data: x.data, posizione: x.posizione, distacco: null, pcs_race_slug: x.pcs_race_slug, pcs_url: x.pcs_url, country: x.country || null })));
+    anni.push(y); console.log(`${y}: ${buone.length} risultati`);
+  }
+  console.log(`${id}: ${righe.length} risultati in ${anni.length} stagioni, squadre lette ${d.squadre.length}`);
+  if (SOLO_CONTA) { console.log('--solo-conta: niente scritto.'); return; }
+  await aggiungiSquadre(sb, id, d.squadre);
+  await upsertResults(sb, righe);
+  for (const y of [...anni, PROFILO]) markYear(id, y, 'ok');
+  saveState();
+  console.log('Salvato.');
+}
+
 const WORKERS = Math.max(1, parseInt((args.find(a => a.startsWith('--workers=')) || '').split('=')[1] || '2', 10) || 2);
 
 (async () => {
@@ -289,6 +323,7 @@ const WORKERS = Math.max(1, parseInt((args.find(a => a.startsWith('--workers='))
   fs.mkdirSync(path.join(__dirname, 'logs'), { recursive: true });
 
   console.log('=== PCS Storico: colma i buchi (squadra nota ma risultati mancanti) ===\n');
+  if (DA_FILE) return caricaDaFile(sb, DA_FILE);
   let gaps = await findGaps(sb);
   console.log(`Atleti con anni mancanti: ${gaps.length}`);
   if (LIMIT) gaps = gaps.slice(0, LIMIT);

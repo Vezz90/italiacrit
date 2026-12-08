@@ -477,7 +477,7 @@ async function extractProfileAndResults(page, season) {
           // imob/idesk delle tappe, quindi vanno escluse anche dal nome del
           // giro, altrimenti sovrascrivono il titolo vero con
           // "General classificationGeneral classification".
-          const isClassificationRow = !!raceCell?.querySelector('.imob, .idesk');
+          const isClassificationRow = !!raceCell?.querySelector('.imob, .idesk') || /^\s*[a-z ]+ classification/i.test(rawRaceText);   // PCS a volte scrive solo "General classification": non e' il nome di una gara
           if (isClassificationRow) {
             if (/general classification/i.test(rawRaceText) && lastTourName) {
               const posStr = resultRaw.replace(/[^0-9]/g, '');
