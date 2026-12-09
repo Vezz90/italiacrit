@@ -52,7 +52,8 @@
         if (nome === 'messaggio') {
           const b = nelSito(a.id, '#atleta-msg-btn button');
           if (b) return b.click();
-          return entra(!u ? 'Accedi per scrivere un messaggio' : 'Questo atleta non ha ancora un account a cui scrivere');
+          const motivo = nelSito(a.id, '#atleta-msg-btn')?.dataset?.motivo;
+          return entra(!u ? 'Accedi per scrivere un messaggio' : motivo || 'Questo atleta non ha ancora un account a cui scrivere');
         }
         if (nome === 'modifica') return u?.role === 'admin' ? window.openAdminEdit('atleta', a.id) : window.navTo('/profilo');
         if (nome === 'foto') { const b = nelSito(a.id, '.photo-cam-btn'); return b ? b.click() : entra('Il caricamento della foto non è disponibile per questa scheda'); }

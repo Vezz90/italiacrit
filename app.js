@@ -1084,6 +1084,9 @@ async function _msgLoadThread(convId) {
     const d = await apiCall(`/messages/conversations/${convId}`);
     const { conversation: conv, messages } = d;
     const other_user_id = conv.user_a === user.id ? conv.user_b : conv.user_a;
+    // 09/12/2026: il server dice se si può rispondere (blocchi, tutela dei minori, divieti) e perché no
+    const puoScrivere = d.puo_scrivere !== false;
+    const ultimoAltro = [...messages].reverse().find(m => m.sender_id === other_user_id);
 
     // Aggrega per data
     let lastDate = '';
@@ -1111,14 +1114,19 @@ async function _msgLoadThread(convId) {
         <button class="msg-back-btn" onclick="document.getElementById('msg-layout')?.classList.remove('thread-open');window.history.replaceState(null,'','#/messaggi')">←</button>
         <div class="msg-conv-avatar">${otherName.replace(/^[^ ]+ /,'')[0]?.toUpperCase() || '?'}</div>
         <div class="msg-thread-head-info">
-          <span>${otherName}</span>
-          <span class="msg-thread-head-sub">Attivo ora</span>
+          <span>${esc(otherName)}</span>
+          <span class="msg-thread-head-sub">${d.bloccato_da_me ? 'Utente bloccato' : 'Conversazione privata'}</span>
+        </div>
+        <div class="msg-thread-azioni" style="margin-left:auto;display:flex;gap:6px">
+          <button class="msg-azione" style="font-size:.78rem;padding:5px 10px;border:1px solid var(--border-subtle);border-radius:8px;background:transparent;color:inherit;cursor:pointer" onclick="window._msgBlocca(${other_user_id},${convId},${d.bloccato_da_me ? 'false' : 'true'})">${d.bloccato_da_me ? 'Sblocca' : 'Blocca'}</button>
+          <button class="msg-azione" style="font-size:.78rem;padding:5px 10px;border:1px solid #dc2626;border-radius:8px;background:transparent;color:#dc2626;cursor:pointer" onclick="window._msgSegnala(${convId},${ultimoAltro ? ultimoAltro.id : 'null'})" title="Segnala questa conversazione all'amministratore">Segnala</button>
         </div>
       </div>
       <div class="msg-thread-body" id="msg-thread-body">
-        ${msgsHtml || '<div style="text-align:center;color:var(--text-muted);padding:40px;font-size:.85rem">Scrivi il primo messaggio 👇</div>'}
+        ${msgsHtml || `<div style="text-align:center;color:var(--text-muted);padding:40px;font-size:.85rem">${puoScrivere ? 'Scrivi il primo messaggio 👇' : 'Nessun messaggio'}</div>`}
       </div>
-      <div class="msg-input-area">
+      ${!puoScrivere ? `<div class="msg-sospesi" style="padding:12px 14px;font-size:.82rem;color:var(--text-muted);border-top:1px solid var(--border-subtle)">${esc(d.motivo || 'Non puoi scrivere in questa conversazione.')}</div>` : ''}
+      <div class="msg-input-area"${puoScrivere ? '' : ' hidden'}>
         <div class="msg-attach-wrap">
           <button class="msg-attach-btn" onclick="window._msgToggleAttach(${convId})" title="Allega foto, video o link" aria-label="Allega">＋</button>
           <div class="msg-attach-menu" id="msg-attach-menu" style="display:none">
@@ -1138,6 +1146,7 @@ async function _msgLoadThread(convId) {
         </button>
       </div>`;
 
+    if (!puoScrivere) threadPanel.querySelector('.msg-input-area')?.remove();
     _msgApplicaSospesi();
     // Scroll all fondo
     const body = document.getElementById('msg-thread-body');
@@ -1297,6 +1306,27 @@ window._msgClosePicker = function() {
   document.getElementById('msg-picker-overlay')?.remove();
 };
 
+// Blocca / sblocca l'altro utente: chi è bloccato non può più scriverti né trovarti nella ricerca
+window._msgBlocca = async function(otherUserId, convId, blocca) {
+  if (blocca && !confirm('Bloccare questo utente? Non potrà più scriverti e non ti troverà nella ricerca. Potrai sbloccarlo quando vuoi.')) return;
+  try {
+    await apiCall('/messages/blocchi', { method: 'POST', body: { user_id: otherUserId, blocca: !!blocca } });
+    showToast(blocca ? 'Utente bloccato' : 'Utente sbloccato', 'success');
+    await _msgLoadThread(convId);
+  } catch (e) { showToast('Errore: ' + e.message, 'error'); }
+};
+// Segnala all'amministratore: legge la conversazione e può impedire a chi sbaglia di scrivere ancora
+window._msgSegnala = async function(convId, messageId) {
+  const motivo = prompt('Perché segnali questa conversazione? (facoltativo: es. messaggi offensivi, molestie, richieste strane a un minore)', '');
+  if (motivo === null) return;
+  const blocca = confirm('Vuoi anche bloccare questo utente, così non può più scriverti?');
+  try {
+    await apiCall('/messages/segnala', { method: 'POST', body: { conversation_id: convId, message_id: messageId, motivo, blocca } });
+    showToast('Segnalazione inviata. Grazie: la controlleremo presto.', 'success');
+    await _msgLoadThread(convId);
+  } catch (e) { showToast('Errore: ' + e.message, 'error'); }
+};
+
 // Avvia conversazione da bottone su profilo esterno
 window.startConversation = async function(otherUserId, otherName) {
   const user = authUser();
@@ -1307,7 +1337,7 @@ window.startConversation = async function(otherUserId, otherName) {
     const d = await apiCall('/messages/conversations', { method: 'POST', body: { other_user_id: otherUserId } });
     window.location.hash = `#/messaggi/${d.conversation_id}`;
   } catch(e) {
-    showToast('Errore: ' + e.message, 'error');
+    showToast(e.message || 'Non è stato possibile aprire la chat', 'info');
   }
 };
 
@@ -12769,6 +12799,9 @@ async function renderAdmin() {
         <div class="admin-nav-item" data-section="iscrizioni" onclick="adminNav('iscrizioni')">
           <span class="admin-nav-icon">🚪</span> <span class="admin-nav-lbl">Iscrizioni e popup</span>
         </div>
+        <div class="admin-nav-item" data-section="messaggi" onclick="adminNav('messaggi')">
+          <span class="admin-nav-icon">🚩</span> <span class="admin-nav-lbl">Messaggi e segnalazioni</span>
+        </div>
         <div class="admin-nav-item" data-section="foto-tag" onclick="adminNav('foto-tag')">
           <span class="admin-nav-icon">🏷</span> <span class="admin-nav-lbl">Tag foto da confermare</span>
           <span class="admin-nav-badge" id="badge-foto-tag"></span>
@@ -12848,7 +12881,7 @@ async function renderAdmin() {
   // dall'utente: click sulla notifica non porta alla pagina giusta).
   const ADMIN_SECTIONS = ['overview','sync','foto-pending','foto-xpix','foto-ic','pcs-fix',
     'video-pending','video-yt','video-tutti','foto-tutti','media-profiles','media-seed',
-    'utenti-lista','utenti-pending','atleti-gestione','gare-gestione','team-lineage','omonimi','import-coda','novita-profili','iscrizioni','analytics','foto-tag','albo-review',
+    'utenti-lista','utenti-pending','atleti-gestione','gare-gestione','team-lineage','omonimi','import-coda','novita-profili','iscrizioni','messaggi','analytics','foto-tag','albo-review',
     'social-queue','manual-gara','instagram','scraper'];
   const hashQuery = (window.location.hash.split('?')[1] || '');
   const tabParam = new URLSearchParams(hashQuery).get('tab') || new URLSearchParams(window.location.search).get('tab');
@@ -13826,6 +13859,80 @@ window.adminNav = async function(section) {
           catch (e) { alert('Errore: ' + e.message); }
         };
         await window._npLoad('nuovo');
+      })();
+      break;
+    }
+
+    // 09/12/2026: messaggi tra utenti — interruttore, segnalazioni da leggere e decidere
+    case 'messaggi': {
+      main.innerHTML = `
+        <div class="admin-page-header">
+          <h1 class="admin-page-title">🚩 Messaggi e segnalazioni</h1>
+          <p class="admin-page-sub">Accendi o spegni i messaggi tra utenti e decidi sulle conversazioni segnalate. Regole sempre attive: chi è bloccato non può scrivere; nessuno può scrivere per primo a un minore (si può solo rispondere); serve l'email confermata; al massimo 30 messaggi l'ora e 10 conversazioni nuove al giorno.</p>
+        </div>
+        <div id="msgadm-stato" style="margin-bottom:18px"><div class="admin-loading">Caricamento…</div></div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><h2 style="font-size:1.05rem;margin:0">Segnalazioni</h2>
+          <label style="font-size:.82rem;margin-left:auto"><input type="checkbox" id="msgadm-tutte"> mostra anche quelle chiuse</label></div>
+        <div id="msgadm-lista"><div class="admin-loading">Caricamento…</div></div>`;
+      (async () => {
+        const quando = v => v ? new Date(v).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        const btn = (testo, attr, forte) => `<button type="button" ${attr} style="padding:6px 12px;border-radius:var(--r-sm);cursor:pointer;font-weight:600;font-size:.8rem;border:1px solid ${forte ? 'var(--red-hot)' : 'var(--border-subtle)'};background:${forte ? 'var(--red-hot)' : 'var(--bg-elevated)'};color:${forte ? '#fff' : 'var(--text-primary)'}">${testo}</button>`;
+        async function stato() {
+          const box = document.getElementById('msgadm-stato'); if (!box) return;
+          try {
+            const d = await apiCall('/admin/messaggi/stato');
+            box.innerHTML = `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;border:1px solid var(--border-subtle);border-radius:var(--r-md);background:var(--bg-elevated)">
+              <b>Messaggi tra utenti: ${d.attivi ? '<span style="color:#16a34a">ACCESI</span>' : '<span style="color:#dc2626">SPENTI</span>'}</b>
+              ${d.da_render ? '<span style="font-size:.8rem;color:var(--text-muted)">accesi da Render (MESSAGGI_ATTIVI=1): si spengono solo togliendo quella impostazione</span>'
+                : btn(d.attivi ? 'Spegni i messaggi' : 'Accendi i messaggi', `data-msgadm-acc="${d.attivi ? '0' : '1'}"`, !d.attivi)}</div>`;
+          } catch (e) { box.innerHTML = `<div style="color:#ef4444">Stato non leggibile: ${esc(e.message)}</div>`; }
+        }
+        async function lista() {
+          const box = document.getElementById('msgadm-lista'); if (!box) return;
+          try {
+            const tutte = document.getElementById('msgadm-tutte')?.checked;
+            const d = await apiCall('/admin/messaggi/segnalazioni' + (tutte ? '?tutte=1' : ''));
+            const l = d.segnalazioni || [];
+            box.innerHTML = !l.length ? '<p style="color:var(--text-muted)">Nessuna segnalazione da guardare.</p>' : l.map(r => `
+              <div style="border:1px solid var(--border-subtle);border-radius:var(--r-md);padding:14px;margin-bottom:12px;background:var(--bg-elevated)">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline">
+                  <b>${esc(r.reporter_name || 'Utente ' + r.reporter_id)}</b> ha segnalato <b style="color:#dc2626">${esc(r.reported_name || 'Utente ' + r.reported_id)}</b>
+                  <span style="font-size:.78rem;color:var(--text-muted)">${quando(r.created_at)} · ${r.segnalazioni_totali} ${r.segnalazioni_totali === 1 ? 'segnalazione' : 'segnalazioni'} in tutto${r.reported_vietati ? ' · <b>non può già più scrivere</b>' : ''}</span>
+                  ${r.status !== 'aperta' ? `<span style="margin-left:auto;font-size:.78rem">chiusa: ${r.outcome === 'vieta' ? 'messaggi vietati' : 'archiviata'}</span>` : ''}
+                </div>
+                ${r.reason ? `<div style="margin:8px 0;font-style:italic">«${esc(r.reason)}»</div>` : ''}
+                <div style="max-height:260px;overflow:auto;border-top:1px solid var(--border-subtle);margin-top:8px;padding-top:8px;font-size:.84rem">
+                  ${(r.messaggi || []).map(m => `<div style="margin:4px 0;${m.id === r.message_id ? 'background:rgba(220,38,38,.12);border-radius:6px;padding:2px 6px' : ''}"><span style="color:var(--text-muted);font-size:.74rem">${quando(m.created_at)}</span> <b style="color:${m.sender_id === r.reported_id ? '#dc2626' : 'inherit'}">${esc(m.sender_name || '')}</b>: ${esc(m.body)}</div>`).join('') || '<i>conversazione vuota</i>'}
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                  ${r.status === 'aperta' ? btn('Nessun problema, archivia', `data-msgadm-chiudi="${r.id}" data-esito="archivia"`) + btn('Impedisci a ' + esc(r.reported_name || 'questo utente') + ' di scrivere', `data-msgadm-chiudi="${r.id}" data-esito="vieta"`, true) : ''}
+                  ${r.reported_vietati ? btn('Ridagli il permesso di scrivere', `data-msgadm-ridai="${r.reported_id}"`) : ''}
+                </div>
+              </div>`).join('');
+          } catch (e) { box.innerHTML = `<div style="color:#ef4444">Segnalazioni non leggibili: ${esc(e.message)}</div>`; }
+        }
+        main.onclick = async (ev) => {
+          const b = ev.target.closest('button'); if (!b || !main.contains(b)) return;
+          try {
+            if (b.dataset.msgadmAcc) {
+              const acc = b.dataset.msgadmAcc === '1';
+              if (!confirm(acc ? 'Accendere i messaggi tra utenti per tutti?' : 'Spegnere i messaggi? Le conversazioni restano leggibili ma nessuno potrà scrivere.')) return;
+              await apiCall('/admin/messaggi/stato', { method: 'POST', body: { attivi: acc } });
+              await stato();
+            } else if (b.dataset.msgadmChiudi) {
+              const vieta = b.dataset.esito === 'vieta';
+              if (vieta && !confirm('Questo utente non potrà più inviare messaggi a nessuno. Confermi?')) return;
+              await apiCall('/admin/messaggi/segnalazioni/' + encodeURIComponent(b.dataset.msgadmChiudi), { method: 'POST', body: { esito: vieta ? 'vieta' : 'archivia' } });
+              await lista();
+            } else if (b.dataset.msgadmRidai) {
+              if (!confirm('Ridare a questo utente il permesso di scrivere messaggi?')) return;
+              await apiCall('/admin/messaggi/vietati/' + encodeURIComponent(b.dataset.msgadmRidai), { method: 'POST', body: { vietati: false } });
+              await lista();
+            }
+          } catch (e) { alert('Errore: ' + e.message); }
+        };
+        document.getElementById('msgadm-tutte')?.addEventListener('change', lista);
+        await Promise.all([stato(), lista()]);
       })();
       break;
     }
@@ -23171,14 +23278,18 @@ async function _injectMsgBtn(spanId, atleta_id, team_name, media_profile_id) {
   if (!span) return;
   const loggedUser = authUser();
   if (!loggedUser) return; // non loggato — non mostrare nulla
-  if (!(await _messaggiAttivi())) return; // messaggi sospesi
+  // 09/12/2026: perché non si può scrivere, letto dal pulsante «Messaggio» della nuova grafica
+  span.dataset.motivo = '';
+  if (!(await _messaggiAttivi())) { span.dataset.motivo = 'I messaggi sono sospesi per ora.'; return; }
   try {
     const params = new URLSearchParams();
     if (atleta_id)        params.set('atleta_id', atleta_id);
     if (team_name)        params.set('team_name', team_name);
     if (media_profile_id) params.set('media_profile_id', media_profile_id);
     const d = await apiCall(`/users/lookup?${params}`);
-    if (!d.user || d.user.id === loggedUser.id) return; // stesso utente o non trovato
+    if (!d.user) { span.dataset.motivo = atleta_id ? 'Questo atleta non ha ancora un account a cui scrivere.' : team_name ? 'Questa squadra non ha ancora un account a cui scrivere.' : 'Nessun account a cui scrivere.'; return; }
+    if (d.user.id === loggedUser.id) { span.dataset.motivo = 'Questo è il tuo profilo.'; return; }
+    if (d.puo_scrivere === false) { span.dataset.motivo = d.motivo || 'Non puoi scrivere a questo utente.'; return; }
     span.innerHTML = `<button class="btn-msg-write" onclick="window.startConversation(${d.user.id},'${escJs(d.user.display_name || 'Utente')}')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
       Contatta

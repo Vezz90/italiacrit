@@ -538,7 +538,7 @@
     if (k === 'segui') window.ICSN.segui('team', id).then(() => disegna());
     else if (k === 'confronta') window.openComparatore(id, 'team');
     else if (k === 'condividi') condividi();
-    else if (k === 'messaggio') delSito('main #team-msg-btn button, main #team-msg-btn a', () => { if (!authUser()) location.hash = '#/login'; else showToast('Messaggio non disponibile per questa squadra', 'info'); });
+    else if (k === 'messaggio') delSito('main #team-msg-btn button, main #team-msg-btn a', () => { if (!authUser()) location.hash = '#/login'; else showToast(document.querySelector('main #team-msg-btn')?.dataset?.motivo || 'Questa squadra non ha ancora un account a cui scrivere.', 'info'); });
     else if (k === 'modifica') openAdminEdit('team', id);
     else if (k === 'aggiungi') window.openAdminAddAthlete(id, vista.nome);
     else if (k === 'foto') delSito('main .photo-cam-btn', () => showToast('Il caricamento della foto non è ancora pronto, riprova', 'info'));

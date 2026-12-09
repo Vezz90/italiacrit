@@ -12542,12 +12542,27 @@ app.post('/api/admin/media/seed-xpix', requireAdmin, async (req, res) => {
 
 // ── Messaging API ─────────────────────────────────────────────────────────────
 
-// Dal 29/11/2026 i nuovi messaggi sono sospesi finché non ci sono regole (blocco,
-// segnalazione, tutela dei minori). Si riaprono solo con MESSAGGI_ATTIVI=1.
-// Le conversazioni esistenti restano leggibili.
+// Dal 29/11/2026 i nuovi messaggi erano sospesi in attesa delle regole (blocco,
+// segnalazione, tutela dei minori), arrivate il 09/12/2026. Si accendono con
+// MESSAGGI_ATTIVI=1 su Render oppure dal pannello admin (kv_store 'messaggi_attivi').
+// Le conversazioni esistenti restano sempre leggibili.
 const MESSAGGI_ATTIVI = process.env.MESSAGGI_ATTIVI === '1';
-function _messaggiSospesi(res) {
-  if (MESSAGGI_ATTIVI) return false;
+let _msgAccesiCache = { v: false, scade: 0 };
+async function _messaggiAccesi() {
+  if (MESSAGGI_ATTIVI) return true;
+  if (_msgAccesiCache.scade > Date.now()) return _msgAccesiCache.v;
+  let v = false;
+  try {
+    if (supabase) {
+      const { data } = await supabase.from('kv_store').select('value').eq('key', 'messaggi_attivi').maybeSingle();
+      v = !!(data && data.value && data.value.attivi === true);
+    }
+  } catch (e) { console.warn('[messaggi] stato non leggibile:', e.message); }
+  _msgAccesiCache = { v, scade: Date.now() + 60 * 1000 };
+  return v;
+}
+async function _messaggiSospesi(res) {
+  if (await _messaggiAccesi()) return false;
   res.status(403).json({ error: 'I messaggi sono sospesi per ora.', sospesi: true });
   return true;
 }
@@ -12564,17 +12579,51 @@ function _emailMessaggio(senderLabel, body) {
           </blockquote>`;
 }
 
-app.get('/api/messages/stato', requireAuth, (req, res) => res.json({ attivi: MESSAGGI_ATTIVI }));
+// ── Regole dei messaggi (09/12/2026) ──
+const MSG_MAX_CARATTERI = 2000, MSG_MAX_ORA = 30, MSG_MAX_CONV_GIORNO = 10;
+// Minore: un anno di nascita conosciuto dice meno di 18 anni. Chi ha una scheda atleta
+// collegata ma nessun anno conosciuto si tratta come minore (quasi tutti i corridori del sito lo sono).
+function _eMinore(eta, annoOggi) {
+  const anni = ((eta && eta.anni) || []).map(Number).filter(a => a > 1900 && a <= annoOggi);
+  if (anni.length) return anni.some(a => annoOggi - a < 18);
+  return !!(eta && eta.atleta);
+}
+// Decide se si può scrivere: null = sì, altrimenti { codice, motivo } da mostrare a chi scrive.
+// s: dati da datiRegoleMessaggi + mitt_minore/dest_minore; nuova: si apre una conversazione; lunghezza del testo.
+function _regoleMessaggio(s, nuova, lunghezza) {
+  const no = (codice, motivo) => ({ codice, motivo });
+  if (!s || !s.dest_esiste) return no('utente', 'Utente non trovato.');
+  const admin = s.mitt_role === 'admin';
+  if (s.mitt_vietati && !admin) return no('vietato', 'Il tuo account non può più inviare messaggi. Per chiarimenti scrivi a info@italiacyclingstats.com.');
+  if (!s.mitt_verificata && !admin) return no('email', 'Per scrivere messaggi devi prima confermare il tuo indirizzo email.');
+  if (s.blocco_da_mitt) return no('bloccato-da-te', 'Hai bloccato questo utente: sbloccalo per scrivergli.');
+  if (s.blocco_da_dest && !admin) return no('bloccato', 'Non puoi scrivere a questo utente.');
+  if (s.dest_minore && !admin && !s.dest_ha_scritto) return no('minore', 'Per tutelare i minori non puoi scrivere per primo a questo utente: potrai rispondergli se ti scrive lui.');
+  if (lunghezza > MSG_MAX_CARATTERI) return no('lungo', `Il messaggio è troppo lungo (massimo ${MSG_MAX_CARATTERI} caratteri).`);
+  if (!admin && (s.msg_ultima_ora || 0) >= MSG_MAX_ORA) return no('troppi', 'Hai inviato troppi messaggi nell\'ultima ora: riprova più tardi.');
+  if (!admin && nuova && (s.conv_nuove_oggi || 0) >= MSG_MAX_CONV_GIORNO) return no('troppe-conv', 'Hai iniziato troppe conversazioni oggi: riprova domani.');
+  return null;
+}
+async function _controllaScrittura(mitt, dest, convId, nuova, lunghezza) {
+  const anno = new Date().getFullYear();
+  const [s, etaDest] = await Promise.all([queries.datiRegoleMessaggi(mitt, dest, convId), queries.etaUtente(dest)]);
+  if (s) s.dest_minore = _eMinore(etaDest, anno);
+  return _regoleMessaggio(s, nuova, lunghezza);
+}
+
+app.get('/api/messages/stato', requireAuth, async (req, res) => res.json({ attivi: await _messaggiAccesi() }));
 
 // Ricerca utenti registrati per display_name (per avviare conversazione da inbox)
 app.get('/api/users/search', requireAuth, async (req, res) => {
   try {
-    if (_messaggiSospesi(res)) return;
+    if (await _messaggiSospesi(res)) return;
     const q = (req.query.q || '').trim();
     if (q.length < 2) return res.json({ users: [] });
+    // non compare chi ha bloccato chi cerca
     const rows = await rawQuery(
       `SELECT id, display_name, role FROM users
        WHERE id != $1 AND display_name ILIKE $2
+         AND NOT EXISTS (SELECT 1 FROM message_blocks b WHERE b.blocker_id = users.id AND b.blocked_id = $1)
        ORDER BY display_name LIMIT 15`,
       [req.user.id, `%${q}%`]
     ).then(r => r.rows);
@@ -12602,8 +12651,9 @@ app.get('/api/users/lookup', requireAuth, async (req, res) => {
       if (prof?.user_id) user = await queries.getUserById(prof.user_id);
     }
     if (!user) return res.json({ user: null });
-    // Non esporre dati sensibili
-    res.json({ user: { id: user.id, display_name: user.display_name, role: user.role } });
+    // Non esporre dati sensibili; si dice già qui se si può scrivere (minori, blocchi...)
+    const no = user.id === req.user.id ? null : await _controllaScrittura(req.user.id, user.id, null, true, 0).catch(() => null);
+    res.json({ user: { id: user.id, display_name: user.display_name, role: user.role }, puo_scrivere: !no, motivo: no ? no.motivo : null });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -12626,15 +12676,27 @@ app.get('/api/messages/conversations', requireAuth, async (req, res) => {
 // Avvia (o trova) conversazione + invia primo messaggio
 app.post('/api/messages/conversations', requireAuth, async (req, res) => {
   try {
-    if (_messaggiSospesi(res)) return;
-    const { other_user_id, body } = req.body;
+    if (await _messaggiSospesi(res)) return;
+    const { body } = req.body;
+    const other_user_id = parseInt(req.body.other_user_id, 10);
     if (!other_user_id) return res.status(400).json({ error: 'other_user_id mancante' });
     if (other_user_id === req.user.id) return res.status(400).json({ error: 'Non puoi scrivere a te stesso' });
+    const testo = typeof body === 'string' ? body.trim() : '';
+
+    // conversazione già aperta: le regole guardano anche se l'altro ha già scritto
+    const a = Math.min(req.user.id, other_user_id), b = Math.max(req.user.id, other_user_id);
+    const esistente = await rawQuery(`SELECT id FROM conversations WHERE user_a=$1 AND user_b=$2`, [a, b]).then(r => r.rows[0] || null);
+    const no = await _controllaScrittura(req.user.id, other_user_id, esistente && esistente.id, !esistente, testo.length);
+    if (no) {
+      // si può sempre riaprire una conversazione che esiste già, per leggerla
+      if (esistente && !testo) return res.json({ ok: true, conversation_id: esistente.id, message: null, puo_scrivere: false, motivo: no.motivo });
+      return res.status(403).json({ error: no.motivo, codice: no.codice });
+    }
 
     const conv = await queries.getOrCreateConversation(req.user.id, other_user_id);
     let msg = null;
-    if (body?.trim()) {
-      msg = await queries.sendMessage(conv.id, req.user.id, body.trim());
+    if (testo) {
+      msg = await queries.sendMessage(conv.id, req.user.id, testo);
       // Notifica al destinatario
       const sender = await queries.getUserById(req.user.id);
       const senderLabel = sender.display_name || sender.email;
@@ -12643,11 +12705,11 @@ app.post('/api/messages/conversations', requireAuth, async (req, res) => {
         user_id:       other_user_id,
         type:          'new_message',
         title:         `✉ Messaggio da ${senderLabel}`,
-        body:          body.trim().slice(0, 200),
+        body:          testo.slice(0, 200),
         data:          { conversation_id: conv.id, sender_id: req.user.id, sender_name: senderLabel },
         email_to:      recipient?.email,
         email_subject: `[ItaliacritResultati] Nuovo messaggio da ${senderLabel}`,
-        email_html: _emailMessaggio(senderLabel, body.trim()),
+        email_html: _emailMessaggio(senderLabel, testo),
       });
     }
     res.json({ ok: true, conversation_id: conv.id, message: msg });
@@ -12666,7 +12728,16 @@ app.get('/api/messages/conversations/:id', requireAuth, async (req, res) => {
     const messages = await queries.getMessages(conv.id, 100);
     // Segna come letti
     await queries.markConversationRead(conv.id, req.user.id);
-    res.json({ conversation: conv, messages });
+    // si dice al sito se si può rispondere e perché no (blocco, minori, divieto...)
+    const altro = conv.user_a === req.user.id ? conv.user_b : conv.user_a;
+    const accesi = await _messaggiAccesi();
+    const no = accesi ? await _controllaScrittura(req.user.id, altro, conv.id, false, 0).catch(() => null) : null;
+    const bloccati = await queries.bloccatiDa(req.user.id).catch(() => []);
+    res.json({
+      conversation: conv, messages,
+      puo_scrivere: accesi && !no, motivo: !accesi ? 'I messaggi sono sospesi per ora.' : no ? no.motivo : null,
+      bloccato_da_me: bloccati.some(x => x.blocked_id === altro),
+    });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -12678,14 +12749,17 @@ app.post('/api/messages/conversations/:id/send', requireAuth, async (req, res) =
     if (conv.user_a !== req.user.id && conv.user_b !== req.user.id) {
       return res.status(403).json({ error: 'Accesso negato' });
     }
-    if (_messaggiSospesi(res)) return;
-    const body = (req.body.body || '').trim();
+    if (await _messaggiSospesi(res)) return;
+    const body = (typeof req.body.body === 'string' ? req.body.body : '').trim();
     if (!body) return res.status(400).json({ error: 'Messaggio vuoto' });
+
+    const other_user_id = conv.user_a === req.user.id ? conv.user_b : conv.user_a;
+    const no = await _controllaScrittura(req.user.id, other_user_id, conv.id, false, body.length);
+    if (no) return res.status(403).json({ error: no.motivo, codice: no.codice });
 
     const msg = await queries.sendMessage(conv.id, req.user.id, body);
 
     // Notifica all'altro utente
-    const other_user_id = conv.user_a === req.user.id ? conv.user_b : conv.user_a;
     const sender    = await queries.getUserById(req.user.id);
     const recipient = await queries.getUserById(other_user_id);
     const senderLabel = sender.display_name || sender.email;
@@ -12714,6 +12788,83 @@ app.patch('/api/messages/conversations/:id/read', requireAuth, async (req, res) 
     }
     await queries.markConversationRead(conv.id, req.user.id);
     res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Blocca / sblocca l'altro utente di una conversazione (o un utente qualunque)
+app.post('/api/messages/blocchi', requireAuth, async (req, res) => {
+  try {
+    const altro = parseInt(req.body && req.body.user_id, 10);
+    if (!altro || altro === req.user.id) return res.status(400).json({ error: 'Utente non valido' });
+    if (req.body.blocca === false) await queries.sbloccaUtente(req.user.id, altro);
+    else await queries.bloccaUtente(req.user.id, altro);
+    res.json({ ok: true, bloccato: req.body.blocca !== false });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// Segnala una conversazione (e, se indicato, un suo messaggio) all'admin
+app.post('/api/messages/segnala', requireAuth, async (req, res) => {
+  try {
+    if (!_authHitOk(`segnala|${req.user.id}`, 10, _ORA)) return res.status(429).json({ error: 'Troppe segnalazioni, riprova più tardi' });
+    const conv = await queries.getConversationById(req.body && req.body.conversation_id);
+    if (!conv || (conv.user_a !== req.user.id && conv.user_b !== req.user.id)) return res.status(404).json({ error: 'Conversazione non trovata' });
+    const altro = conv.user_a === req.user.id ? conv.user_b : conv.user_a;
+    let message_id = parseInt(req.body.message_id, 10) || null;
+    if (message_id) {
+      const m = await rawQuery(`SELECT id FROM messages WHERE id=$1 AND conversation_id=$2 AND sender_id=$3`, [message_id, conv.id, altro]).then(r => r.rows[0]);
+      if (!m) message_id = null;
+    }
+    const reason = String((req.body && req.body.motivo) || '').trim().slice(0, 500);
+    const r = await queries.segnalaConversazione({ reporter_id: req.user.id, reported_id: altro, conversation_id: conv.id, message_id, reason });
+    if (req.body.blocca) await queries.bloccaUtente(req.user.id, altro);
+    notifyAdmins({ title: '🚩 Nuova segnalazione di un messaggio', body: reason ? reason.slice(0, 120) : 'Apri il pannello per leggerla', url: '/#/admin?tab=messaggi' });
+    res.json({ ok: true, id: r.id });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── Pannello admin: messaggi ──
+app.get('/api/admin/messaggi/stato', requireAdmin, async (req, res) => {
+  _msgAccesiCache.scade = 0;
+  res.json({ attivi: await _messaggiAccesi(), da_render: MESSAGGI_ATTIVI });
+});
+app.post('/api/admin/messaggi/stato', requireAdmin, async (req, res) => {
+  try {
+    const attivi = !!(req.body && req.body.attivi === true);
+    const { error } = await supabase.from('kv_store').upsert({ key: 'messaggi_attivi', value: { attivi, da: req.user.id, il: new Date().toISOString() }, updated_at: new Date().toISOString() });
+    if (error) throw new Error(error.message);
+    _msgAccesiCache = { v: attivi, scade: Date.now() + 60 * 1000 };
+    res.json({ ok: true, attivi: await _messaggiAccesi(), da_render: MESSAGGI_ATTIVI });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Segnalazioni con gli ultimi messaggi della conversazione, per decidere
+app.get('/api/admin/messaggi/segnalazioni', requireAdmin, async (req, res) => {
+  try {
+    const status = req.query.tutte === '1' ? null : 'aperta';
+    const elenco = await queries.segnalazioniMessaggi(status);
+    for (const r of elenco) {
+      const msgs = await queries.getMessages(r.conversation_id, 500);
+      r.messaggi = msgs.slice(-30).map(m => ({ id: m.id, sender_id: m.sender_id, sender_name: m.sender_name, body: m.body, created_at: m.created_at }));
+      delete r.reported_email;
+    }
+    res.json({ segnalazioni: elenco });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// esito: 'archivia' (nessun problema) oppure 'vieta' (l'utente segnalato non può più inviare messaggi)
+app.post('/api/admin/messaggi/segnalazioni/:id', requireAdmin, async (req, res) => {
+  try {
+    const esito = req.body && req.body.esito === 'vieta' ? 'vieta' : 'archivia';
+    const r = await queries.chiudiSegnalazione(req.params.id, req.user.id, esito);
+    if (!r) return res.status(404).json({ error: 'Segnalazione non trovata' });
+    if (esito === 'vieta') await queries.impostaMessaggiVietati(r.reported_id, true);
+    res.json({ ok: true, segnalazione: r });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// Ridà (o toglie) il permesso di scrivere a un utente
+app.post('/api/admin/messaggi/vietati/:userId', requireAdmin, async (req, res) => {
+  try {
+    const r = await queries.impostaMessaggiVietati(parseInt(req.params.userId, 10), !!(req.body && req.body.vietati));
+    if (!r) return res.status(404).json({ error: 'Utente non trovato' });
+    res.json({ ok: true, ...r });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

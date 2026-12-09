@@ -551,6 +551,32 @@ async function migrate() {
      END $$`,
     `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated`,
     `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated`,
+    // ── Regole dei messaggi (09/12/2026): blocco, segnalazione, divieto deciso dall'admin ──
+    `CREATE TABLE IF NOT EXISTS message_blocks (
+      blocker_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      blocked_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (blocker_id, blocked_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS message_reports (
+      id              SERIAL PRIMARY KEY,
+      reporter_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reported_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+      message_id      INTEGER REFERENCES messages(id) ON DELETE SET NULL,
+      reason          TEXT NOT NULL DEFAULT '',
+      status          TEXT NOT NULL DEFAULT 'aperta',
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      closed_by       INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      closed_at       TIMESTAMPTZ,
+      outcome         TEXT
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_message_reports_status ON message_reports(status, created_at DESC)`,
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS messaggi_vietati BOOLEAN NOT NULL DEFAULT FALSE`,
+    `ALTER TABLE message_blocks ENABLE ROW LEVEL SECURITY`,
+    `ALTER TABLE message_reports ENABLE ROW LEVEL SECURITY`,
+    `REVOKE ALL ON TABLE message_blocks, message_reports FROM anon, authenticated`,
+    `REVOKE ALL ON SEQUENCE message_reports_id_seq FROM anon, authenticated`,
   ];
   for (const sql of migrations) {
     try { await run(sql); } catch (e) { console.warn('[migrate]', e.message); }
@@ -1572,6 +1598,66 @@ const queries = {
 
   getUserByTeamProfileId: (team_profile_id) =>
     one(`SELECT u.id, u.display_name, u.role FROM users u JOIN team_profiles tp ON tp.user_id=u.id WHERE tp.id=$1 AND tp.status='active' LIMIT 1`, [team_profile_id]),
+
+  // ── Regole dei messaggi (09/12/2026) ─────────────────────────────────────────
+  // Età di un utente: anni di nascita conosciuti (scheda atleta collegata, profilo personale,
+  // anagrafica dell'atleta) e se ha un atleta collegato. Il calcolo «minore sì/no» è in server.js.
+  etaUtente: async (user_id) => {
+    const r = await one(`
+      SELECT
+        COALESCE((SELECT array_agg(ap.birth_year) FROM athlete_profiles ap
+                  WHERE ap.user_id=$1 AND ap.status IN ('active','pending') AND ap.birth_year IS NOT NULL), '{}') AS anni_profilo,
+        (SELECT NULLIF(substring(ud.birth_year from '(\\d{4})'), '')::int FROM user_details ud WHERE ud.user_id=$1) AS anno_personale,
+        COALESCE((SELECT array_agg(ap.atleta_id) FROM athlete_profiles ap
+                  WHERE ap.user_id=$1 AND ap.status IN ('active','pending') AND ap.atleta_id IS NOT NULL), '{}') AS atleti`, [user_id]);
+    const anni = [...(r?.anni_profilo || []), r?.anno_personale].map(Number).filter(Boolean);
+    const atleti = r?.atleti || [];
+    if (atleti.length) {
+      // l'anagrafica degli atleti può mancare (database di prova): in quel caso si va avanti senza
+      const a = await all(`SELECT substring(data_nascita::text from '(\\d{4})')::int AS anno FROM ciclismo_athletes
+                           WHERE atleta_id = ANY($1) AND data_nascita IS NOT NULL`, [atleti]).catch(() => []);
+      a.forEach(x => { if (x.anno) anni.push(Number(x.anno)); });
+    }
+    return { anni, atleta: atleti.length > 0 };
+  },
+
+  // Tutto ciò che serve per decidere se `mitt` può scrivere a `dest` (conv = conversazione già aperta, se c'è)
+  datiRegoleMessaggi: (mitt, dest, conv) =>
+    one(`
+      SELECT
+        (SELECT role FROM users WHERE id=$1) AS mitt_role,
+        (SELECT messaggi_vietati FROM users WHERE id=$1) AS mitt_vietati,
+        (SELECT (email_verificata_il IS NOT NULL) FROM users WHERE id=$1) AS mitt_verificata,
+        (SELECT role FROM users WHERE id=$2) AS dest_role,
+        EXISTS(SELECT 1 FROM users WHERE id=$2) AS dest_esiste,
+        EXISTS(SELECT 1 FROM message_blocks WHERE blocker_id=$1 AND blocked_id=$2) AS blocco_da_mitt,
+        EXISTS(SELECT 1 FROM message_blocks WHERE blocker_id=$2 AND blocked_id=$1) AS blocco_da_dest,
+        EXISTS(SELECT 1 FROM messages WHERE conversation_id=$3 AND sender_id=$2) AS dest_ha_scritto,
+        (SELECT COUNT(*)::int FROM messages WHERE sender_id=$1 AND created_at > NOW() - INTERVAL '1 hour') AS msg_ultima_ora,
+        (SELECT COUNT(*)::int FROM conversations c
+          WHERE (c.user_a=$1 OR c.user_b=$1) AND c.created_at > NOW() - INTERVAL '24 hours'
+            AND NOT EXISTS(SELECT 1 FROM messages m WHERE m.conversation_id=c.id AND m.sender_id<>$1)) AS conv_nuove_oggi`,
+      [mitt, dest, conv || 0]),
+
+  bloccaUtente:   (blocker_id, blocked_id) => run(`INSERT INTO message_blocks (blocker_id, blocked_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [blocker_id, blocked_id]),
+  sbloccaUtente:  (blocker_id, blocked_id) => run(`DELETE FROM message_blocks WHERE blocker_id=$1 AND blocked_id=$2`, [blocker_id, blocked_id]),
+  bloccatiDa:     (blocker_id) => all(`SELECT blocked_id FROM message_blocks WHERE blocker_id=$1`, [blocker_id]),
+  segnalaConversazione: ({ reporter_id, reported_id, conversation_id, message_id, reason }) =>
+    one(`INSERT INTO message_reports (reporter_id, reported_id, conversation_id, message_id, reason)
+         VALUES ($1,$2,$3,$4,$5) RETURNING *`, [reporter_id, reported_id, conversation_id, message_id || null, reason || '']),
+  segnalazioniMessaggi: (status) =>
+    all(`SELECT r.*, ur.display_name AS reporter_name, ud.display_name AS reported_name, ud.email AS reported_email,
+                ud.messaggi_vietati AS reported_vietati,
+                (SELECT COUNT(*)::int FROM message_reports r2 WHERE r2.reported_id=r.reported_id) AS segnalazioni_totali
+         FROM message_reports r
+         JOIN users ur ON ur.id=r.reporter_id
+         JOIN users ud ON ud.id=r.reported_id
+         WHERE ($1::text IS NULL OR r.status=$1)
+         ORDER BY r.created_at DESC LIMIT 200`, [status || null]),
+  chiudiSegnalazione: (id, admin_id, outcome) =>
+    one(`UPDATE message_reports SET status='chiusa', closed_by=$2, closed_at=NOW(), outcome=$3 WHERE id=$1 RETURNING *`, [id, admin_id, outcome]),
+  impostaMessaggiVietati: (user_id, vietati) =>
+    one(`UPDATE users SET messaggi_vietati=$2 WHERE id=$1 RETURNING id, messaggi_vietati`, [user_id, !!vietati]),
 
   // ── Follow atleti ──────────────────────────────────────────────────────────
   getAtletaFollows:       (user_id)              => all(`SELECT atleta_id FROM athlete_follows WHERE user_id=$1`, [user_id]),
