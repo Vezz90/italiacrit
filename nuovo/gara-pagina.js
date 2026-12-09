@@ -268,11 +268,13 @@
     const anno = cx && annoGara ? window.ICSN.annoCx(meseGara >= 9 ? annoGara : String(+annoGara - 1)) : annoGara;
     const bott = (t, on) => `<button class="${on ? 'on' : ''}" disabled>${t}</button>`;
     const categorie = D.categorie.length ? D.categorie.map((b, k) => `<button class="${b.classList.contains('active-cat') ? 'on' : ''}" data-categoria="${k}">${e_(testo(b))}</button>`).join('') : FASCE.map(([k, n]) => bott(n, k === fascia)).join('');
+    // sul telefono le categorie stanno in un menu a tendina: la fila di pulsanti usciva dallo schermo (09/12/2026)
+    const tendina = D.categorie.length > 1 ? `<select class="tendina-cat" aria-label="Categoria">${D.categorie.map((b, k) => `<option value="${k}"${b.classList.contains('active-cat') ? ' selected' : ''}>${e_(testo(b))}</option>`).join('')}</select>` : '';
     return `<div class="filtri" id="filtri"><div class="wrap">
       <button class="riassunto" aria-expanded="false"><span>${[cx ? 'Ciclocross' : 'Strada', genere === 'F' ? 'Donne' : genere ? 'Uomini' : '', (FASCE.find(x => x[0] === fascia) || [])[1], anno].filter(Boolean).join(' · ')}</span> <span>▾</span></button>
       <div class="gruppo"><b>Disciplina</b><div class="seg">${bott('Strada', !cx)}${bott('Ciclocross', cx)}</div></div>
       <div class="gruppo"><b>Settore</b><div class="seg">${bott('Uomini', genere === 'M')}${bott('Donne', genere === 'F')}</div></div>
-      <div class="gruppo"><b>Categoria</b><div class="seg">${categorie}</div></div>
+      <div class="gruppo"><b>Categoria</b><div class="seg">${categorie}</div>${tendina}</div>
       <div class="gruppo stagione"><b>Stagione</b><select disabled aria-label="Stagione"><option>${e_(anno || 'Tutte')}</option></select></div></div></div>`;
   }
 
@@ -368,6 +370,7 @@
       ({ ospite, radice } = window.ICSN.crea('n-gara-pagina', ['/nuovo/gara-pagina.css'], 'Carico la gara…'));
       w.closest('main').after(ospite);   // dopo la pagina del sito: i suoi comandi trovano prima i blocchi appena ridisegnati
       radice.addEventListener('click', clic);
+      radice.addEventListener('change', ev => { if (ev.target.classList.contains('tendina-cat') && D) { const b = D.categorie[+ev.target.value]; if (b) b.click(); } });
       radice.addEventListener('input', ev => { if (ev.target.id === 'cerca-risultati') { cerca = ev.target.value; aggiorna(true); } });
       document.documentElement.classList.add('n-pagina-gara');
       window.scrollTo(0, 0);
