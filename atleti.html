@@ -338,7 +338,7 @@
   } catch (e) { /* senza memoria del browser resta accesa la nuova */ }
   try {
     // anche nel pannello admin: il contenuto resta quello di sempre, la testata e quella nuova (cornice.js)
-    if (!vecchia) { window.ICS_NUOVO_V = 12; L = L.concat(N);
+    if (!vecchia) { window.ICS_NUOVO_V = 13; L = L.concat(N);
       // finche la grafica nuova non e pronta quella di sempre non si vede (al massimo 20 secondi)
       document.documentElement.classList.add('n-cambio', 'ics-attesa-pagina');
       setTimeout(function () { if (!window.ICSN) erroreCaricamento(); }, 20000);

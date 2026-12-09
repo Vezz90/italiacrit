@@ -36,3 +36,6 @@ button.ico{color:#fff;border:0;background:none}
 .ritratto.stemma.largo{width:260px;height:160px}
 @media (min-width:761px) and (max-width:1000px){.ritratto.stemma.quadro{width:160px;height:160px}.ritratto.stemma.largo{width:210px;height:130px}}
 @media (max-width:760px){.ritratto.stemma.quadro{width:112px;height:112px}.ritratto.stemma.largo{width:150px;height:92px}.ritratto.stemma img{padding:6px}}
+/* risultati della squadra: il nome di chi ha fatto il risultato si vede bene, scuro e in grassetto (09/12/2026) */
+table.tutti .sq,.vinte .sq{font-size:14px;font-weight:700;color:var(--ink);margin-top:2px}
+table.tutti .sq a,.vinte .sq a{color:inherit;text-decoration:none}
