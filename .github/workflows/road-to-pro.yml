@@ -1,0 +1,66 @@
+name: Road to Pro UCI
+
+# Aggiorna la pagina Road to Pro (data/road-to-pro.json) dai registri pubblici UCI di strada
+# (scripts/road_to_pro_auto.py): chi entra per la prima volta in una squadra UCI, chi sale di livello, gli stagisti.
+# Le stagioni gia verificate a mano restano come sono; quelle nuove si rileggono ogni settimana
+# (l'UCI pubblica le squadre dell'anno nuovo tra dicembre e gennaio e le corregge durante la stagione).
+# I passaggi annunciati (data/road-to-pro-annunciati.json) spariscono da soli quando arriva il dato UCI.
+on:
+  schedule:
+    # dicembre-febbraio, quando escono le rose: lunedi e giovedi alle 7:20 italiane
+    - cron: '20 6 * 12,1,2 1,4'
+    # il resto dell'anno il lunedi (stagisti da agosto, correzioni)
+    - cron: '20 6 * 3-11 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: road-to-pro
+  cancel-in-progress: false
+
+jobs:
+  uci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Legge i registri UCI e ricalcola i passaggi
+        run: python scripts/road_to_pro_auto.py
+        env:
+          PYTHONUNBUFFERED: '1'
+
+      - name: Commit e push (solo se la pagina cambia)
+        id: commitstep
+        run: |
+          git config user.email "bot@italiacrit.it"
+          git config user.name "ItaliacritBot"
+          if git diff --quiet -- data/road-to-pro.json; then
+            git checkout -- data/
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git add data/road-to-pro.json data/road-to-pro-storico.json
+            git commit -m "road to pro: registri UCI $(date -u '+%Y-%m-%d')"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            for i in 1 2 3 4 5; do
+              git pull --rebase --autostash origin main && git push && { echo "push OK"; break; }
+              echo "push fallito, riprovo $i…"; sleep $((RANDOM % 6 + 4))
+            done
+          fi
+
+      - name: Svuota la cache Cloudflare
+        if: steps.commitstep.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          sleep 90
+          curl -s -X POST "https://api.cloudflare.com/client/v4/zones/de725bcc6d7f1aaaf217172d16660535/purge_cache" -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" -H "Content-Type: application/json" --max-time 30 --data '{"purge_everything":true}'

@@ -35,6 +35,7 @@ data/team_rankings/
 !data/carriere.json
 !data/road-to-pro.json
 !data/road-to-pro-annunciati.json
+!data/road-to-pro-storico.json
 !data/titoli_campione.json
 !data/titoli_stagioni.json
 !data/medaglie_internazionali.json
