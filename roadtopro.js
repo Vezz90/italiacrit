@@ -12,8 +12,8 @@
   // la stagione e quella che finisce: chi la chiude da dilettante (o in una squadra di livello piu basso)
   // e l'anno dopo corre in una squadra UCI di livello piu alto; gli stagisti sono in prova a fine stagione
   const RANGO = { CT: 1, PRO: 2, WT: 3 };
-  const TIPI = [['p', 'Passano nelle UCI', 'dai dilettanti a una squadra UCI'], ['g', 'Salgono di livello', 'già in una UCI, salgono a ProTeam o WorldTeam'], ['s', 'Stagisti', 'in prova a fine stagione']];
-  const st = { anno: null, g: 'M', t: 'p', l: '' };
+  const TIPI = [['', 'Tutti i passaggi', 'dai dilettanti e chi sale di livello'], ['p', 'Passano nelle UCI', 'dai dilettanti a una squadra UCI'], ['g', 'Salgono di livello', 'già in una UCI, salgono a ProTeam o WorldTeam'], ['s', 'Stagisti', 'in prova a fine stagione']];
+  const st = { anno: null, g: 'M', t: '', l: '' };
   let dati = null;
 
   const stile = `
@@ -27,7 +27,7 @@
   .rtp-seg button{font:600 14px 'Source Sans 3',sans-serif;padding:8px 12px;border:0;background:#fff;color:#101b2e;cursor:pointer}
   .rtp-seg button+button{border-left:1px solid #cfd7e2}
   .rtp-seg button[aria-pressed=true]{background:#0e1b2d;color:#fff}
-  .rtp-tipi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .rtp-tipi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
   .rtp-tipi button{text-align:left;background:#fff;border:1px solid #e3e8ef;border-radius:12px;padding:12px 14px;cursor:pointer;color:#101b2e}
   .rtp-tipi button b{display:block;font:700 16px Montserrat,sans-serif}
   .rtp-tipi button small{color:#61708a;font-size:13px}
@@ -66,20 +66,22 @@
   .rtp-form .largo{grid-column:1/-1}
   .rtp-form button{grid-column:1/-1;font:700 15px Montserrat,sans-serif;padding:10px;border:0;border-radius:9px;background:#e0135c;color:#fff;cursor:pointer}
   .rtp-esito{grid-column:1/-1;font-size:14px;margin:0}
-  @media (max-width:900px){.rtp-griglia{grid-template-columns:minmax(0,1fr)}.rtp-tipi{grid-template-columns:minmax(0,1fr)}.rtp-tipi button span{font-size:18px}}
+  @media (max-width:900px){.rtp-griglia{grid-template-columns:minmax(0,1fr)}.rtp-tipi{grid-template-columns:repeat(2,minmax(0,1fr))}.rtp-tipi button span{font-size:18px}}
   @media (max-width:600px){#app .rtp .rtp-testa h1{font-size:26px!important}.rtp-seg{flex:1 1 100%}.rtp-seg button{flex:1;padding:8px 4px;font-size:13px}.rtp-riga{grid-template-columns:minmax(0,1fr)}.rtp-barra{gap:8px}.rtp-barra select{flex:1}}`;
 
-  const filtrate = (t = st.t) => dati.righe.filter(r => r.sz === st.anno && r.g === st.g && r.t === t);
+  const filtrate = (t = st.t) => dati.righe.filter(r => r.sz === st.anno && r.g === st.g && (t ? r.t === t : r.t !== 's'));
   const admin = () => { try { return authUser()?.role === 'admin'; } catch (_) { return false; } };
   // ufficiali: registri UCI; annunciati: dai giornali (file) e inseriti a mano dall'admin (server)
-  let ufficiali = [], annunciati = [], manuali = { righe: [], nascosti: [] };
+  let ufficiali = [], annunciati = [], esclusi = new Set(), manuali = { righe: [], nascosti: [] };
   function prepara() {
     const chiave = r => r.a + '|' + (r.id || r.n.toLowerCase());
-    const noti = new Set(ufficiali.map(chiave));
+    // righe UCI sbagliate, tolte a mano nel file degli annunciati ("anno|ID")
+    const uff = ufficiali.filter(r => !esclusi.has(r.a + '|' + r.id));
+    const noti = new Set(uff.map(chiave));
     const nascosti = new Set(manuali.nascosti || []);
     // un passaggio annunciato sparisce da solo quando arriva nei registri UCI di quell'anno
     const ann = [...annunciati, ...(manuali.righe || [])].filter(r => !nascosti.has(r.k) && !noti.has(chiave(r))).map(r => ({ ...r, ann: 1 }));
-    const righe = [...ufficiali, ...ann]
+    const righe = [...uff, ...ann]
       // i cambi di squadra allo stesso livello (o verso il basso) non sono passaggi
       .filter(r => r.t !== 'g' || (RANGO[r.l] > (RANGO[r.dl] || 9)))
       .map(r => ({ ...r, sz: r.t === 's' ? r.a : r.a - 1 }));
@@ -176,7 +178,7 @@
       if (!dati) {
         const [u, a] = await Promise.all([loadJson('data/road-to-pro.json'), loadJson('data/road-to-pro-annunciati.json').catch(() => ({ righe: [] })), caricaManuali()]);
         dati = { aggiornato: u.aggiornato, righe: [] };
-        ufficiali = u.righe || []; annunciati = (a && a.righe) || [];
+        ufficiali = u.righe || []; annunciati = (a && a.righe) || []; esclusi = new Set((a && a.esclusi) || []);
       } else await caricaManuali();
       prepara();
     } catch (_) { setPage('<div class="hx-wrap"><div class="hx-none">Road to Pro non disponibile in questo momento.</div></div>'); return; }
