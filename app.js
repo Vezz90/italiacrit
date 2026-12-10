@@ -4667,6 +4667,78 @@ window.disablePushNotifications = async function() {
   } catch (e) { showToast('Errore: ' + e.message, 'error'); }
 };
 
+// 10/12/2026: chi ha già dato il permesso ma si era iscritto alle notifiche prima di accedere
+// (o su un altro account) restava senza nome sul server, e le notifiche dei messaggi non gli
+// arrivavano. Appena entrato si ricollega in silenzio, senza chiedere nulla.
+async function _pushRicollega() {
+  try {
+    if (pushStatus() === 'unsupported' || Notification.permission !== 'granted') return;
+    const token = (typeof authToken === 'function') ? authToken() : null;
+    const u = authUser();
+    if (!token || !u) return;
+    const chiave = 'ics-push-ricollegato-' + u.id;
+    if (sessionStorage.getItem(chiave)) return;
+    const reg = _swRegistration || await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { key } = await fetch(`${API_BASE}/push/public-key`).then(r => r.json());
+      if (!key) return;
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _urlB64ToUint8(key) });
+    }
+    const r = await fetch(`${API_BASE}/push/subscribe`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ subscription: sub }),
+    });
+    if (r.ok) { sessionStorage.setItem(chiave, '1'); localStorage.setItem('push_subscribed', '1'); _renderPushButton(); }
+  } catch (e) { console.warn('[push] ricollega:', e.message); }
+}
+
+// 10/12/2026: invito ad attivare le notifiche per chi è iscritto e non le ha ancora.
+// I browser non permettono di accenderle da soli: serve un tocco della persona, quindi
+// un banner in basso con «Attiva» / «Non ora» (ripropone dopo 14 giorni).
+// Su iPhone le notifiche funzionano solo se il sito è aggiunto alla schermata Home.
+function _invitaNotifiche() {
+  try {
+    const u = authUser();
+    if (!u) return;
+    if (/#\/(completa-profilo|login|register|admin|reset)/.test(_resolveVirtualHash())) return;
+    if (document.getElementById('ics-invito-notifiche') || document.getElementById('ics-invito-foto') || document.querySelector('.itc-gate-split')) return;
+    try { if (!localStorage.getItem('ics-cookie-consenso')) return; } catch { return; }   // prima la scelta sui cookie
+    const chiave = 'ics-invito-notifiche-' + u.id;
+    let ultimo = 0;
+    try { ultimo = +localStorage.getItem(chiave) || 0; } catch {}
+    if (Date.now() - ultimo < 14 * 864e5) return;
+    const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const installato = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const st = pushStatus();
+    let testo, conPulsante = true;
+    if (st === 'default') testo = 'Attiva le notifiche: ti avvisiamo quando ricevi un messaggio e quando ci sono novità sui corridori che segui.';
+    else if (st === 'unsupported' && iPhone && !installato) {
+      testo = 'Per ricevere le notifiche su iPhone aggiungi il sito alla schermata Home: tocca <b>Condividi</b> <span aria-hidden="true">⬆️</span> e poi <b>Aggiungi a Home</b>. Poi apri ICS dall’icona.';
+      conPulsante = false;
+    } else return;   // già attive, bloccate dalla persona o non disponibili: non si insiste
+    const ricorda = () => { try { localStorage.setItem(chiave, String(Date.now())); } catch {} };
+    const b = document.createElement('div');
+    b.id = 'ics-invito-notifiche';
+    b.setAttribute('role', 'dialog');
+    b.setAttribute('aria-label', 'Notifiche');
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9400;max-width:460px;margin:0 auto;background:var(--bg-card,#fff);color:var(--text-primary,#111);border:1px solid var(--border-subtle,#ddd);border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;gap:12px;align-items:flex-start;font-size:.9rem;line-height:1.4';
+    b.innerHTML = `<div style="font-size:1.5rem;line-height:1">🔔</div>
+      <div style="flex:1">
+        <div>${testo}</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          ${conPulsante ? '<button type="button" id="inv-not-si" style="padding:7px 14px;border-radius:9px;border:0;background:var(--red-hot,#e8001d);color:#fff;font-weight:700;cursor:pointer">Attiva</button>' : ''}
+          <button type="button" id="inv-not-no" style="padding:7px 14px;border-radius:9px;border:1px solid var(--border-subtle,#ccc);background:transparent;color:inherit;cursor:pointer">${conPulsante ? 'Non ora' : 'Ho capito'}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(b);
+    b.querySelector('#inv-not-no').onclick = () => { ricorda(); b.remove(); };
+    const si = b.querySelector('#inv-not-si');
+    if (si) si.onclick = async () => { ricorda(); b.remove(); await window.enablePushNotifications(); };
+  } catch (e) { console.warn('[push] invito:', e.message); }
+}
+
 // Aggiorna lo stato del pulsante notifiche (se presente nel DOM)
 function _renderPushButton() {
   const el = document.getElementById('push-toggle-btn');
@@ -4732,6 +4804,8 @@ const _appBoot = async () => {
   initLang();
   registerServiceWorker();
   setTimeout(_renderPushButton, 800);
+  setTimeout(_pushRicollega, 3000);     // notifiche già permesse: le lega all'account con cui si è entrati
+  setTimeout(_invitaNotifiche, 20000);  // a chi è iscritto e non ha le notifiche: banner per attivarle
   _loadFollows();
   setTimeout(_invitaFoto, 12000);   // a chi è già iscritto e non ha la foto: invito gentile (vedi _invitaFoto)
   setTimeout(_maybeJoinPopup, 1200);   // ai non iscritti: popup «Entra nel gruppo» appena entrati (se acceso dalla dashboard)

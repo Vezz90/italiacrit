@@ -118,11 +118,14 @@ async function sendEmail({ to, subject, html, text }) {
 }
 
 // ── Notification helper ───────────────────────────────────────────────────────
-// Salva nel DB e, se email_to presente, spedisce anche l'email
-async function sendNotification({ user_id, type = 'info', title, body = '', data = {}, email_to, email_subject, email_html }) {
+// Salva nel DB e, se email_to presente, spedisce anche l'email.
+// push: { url } → anche la notifica sul telefono/computer di chi l'ha attivata (10/12/2026:
+// i messaggi arrivavano nella campanella e per email, ma non sul telefono).
+async function sendNotification({ user_id, type = 'info', title, body = '', data = {}, email_to, email_subject, email_html, push }) {
   if (user_id) {
     try { await queries.createNotification({ user_id, type, title, body, data }); }
     catch (e) { console.error('[notify] DB error:', e.message); }
+    if (push) sendPushToUser(user_id, { title, body: String(body || '').slice(0, 140), url: push.url || '/' }).catch(() => {});
   }
   if (email_to && email_subject) {
     const baseHtml = email_html || `<p>${_escHtml(body).replace(/\r?\n/g, '<br/>')}</p>`; // testo semplice: va filtrato
@@ -11965,6 +11968,7 @@ app.post('/api/media/photo/by-url/request-purchase', requireAuth, async (req, re
     await sendNotification({
       user_id:       photographerUserId,
       type:          'purchase_request',
+      push:          { url: '/#/profilo' },
       title:         `🛒 Richiesta acquisto foto`,
       body:          notifBody,
       data:          { src, album_title, photographer_name, requester_email: requester.email, requester_name: requesterLabel, message },
@@ -12391,6 +12395,7 @@ app.post('/api/media/photo/by-url/share', requireAuth, async (req, res) => {
         await sendNotification({
           user_id:       profile.user_id,
           type:          'photo_shared',
+          push:          { url: '/#/profilo' },
           title:         `📌 Foto condivisa sul profilo atleta`,
           body:          notifBody,
           data:          { src, album_title, sharer_email: sharer.email, sharer_name: sharerLabel },
@@ -12707,6 +12712,7 @@ app.post('/api/messages/conversations', requireAuth, async (req, res) => {
         title:         `✉ Messaggio da ${senderLabel}`,
         body:          testo.slice(0, 200),
         data:          { conversation_id: conv.id, sender_id: req.user.id, sender_name: senderLabel },
+        push:          { url: `/#/messaggi/${conv.id}` },
         email_to:      recipient?.email,
         email_subject: `[ItaliacritResultati] Nuovo messaggio da ${senderLabel}`,
         email_html: _emailMessaggio(senderLabel, testo),
@@ -12769,6 +12775,7 @@ app.post('/api/messages/conversations/:id/send', requireAuth, async (req, res) =
       title:         `✉ Messaggio da ${senderLabel}`,
       body:          body.slice(0, 200),
       data:          { conversation_id: conv.id, sender_id: req.user.id, sender_name: senderLabel },
+      push:          { url: `/#/messaggi/${conv.id}` },
       email_to:      recipient?.email,
       email_subject: `[ItaliacritResultati] Nuovo messaggio da ${senderLabel}`,
       email_html: _emailMessaggio(senderLabel, body),
