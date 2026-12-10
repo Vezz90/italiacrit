@@ -36,7 +36,6 @@
   let ordine = 'data', ordineAtleti = 'punti', cosaMedia = 'foto', scelta = 0, ultimo = Date.now(), vista = null;
   const cache = {};
   const unaVolta = (k, fn) => cache[k] || (cache[k] = Promise.resolve().then(fn).catch(err => { delete cache[k]; throw err; }));
-  const leggi = p => unaVolta('f|' + p, () => _dataFetch(p).then(r => r.ok ? r.json() : []).catch(() => []));
   const stradaGd = () => document.body.classList.contains('disc-cx') && window.CX ? window.CX.otherGd() : globalData;
   const codiceDi = r => { try { return getRankingFileCode(r) || (typeof _HIST_CODE !== 'undefined' && _HIST_CODE[r.categoria]) || r.categoria || ''; } catch (_) { return r.categoria || ''; } };
   const codiceAtleta = a => { try { return getRankingFileCode({ categoria: a.categoria, genere: a.genere }) || a.categoria || ''; } catch (_) { return a.categoria || ''; } };
@@ -64,8 +63,7 @@
     const G = stradaGd();
     if (y === annoStrada) {
       const t = G.teams[id]; if (!t) return null;
-      const rank = {};
-      await Promise.all(RANKING_CODES.map(c => leggi(`data/team_rankings/${c}.json`).then(l => { rank[c] = l; })));
+      const rank = Object.fromEntries(RANKING_CODES.map(c => [c, classificaSquadre(G, c)]));   // gli stessi punti della pagina Classifica
       return { team: t, atleti: G.athletes, righe: t.risultati || [], rank, corrente: true, tutti: G.resultsRaw };
     }
     if (!document.body.classList.contains('disc-cx') && (await _histClubYears(id).catch(() => [])).includes(Number(y))) {
@@ -76,7 +74,8 @@
     return righe.length ? { team: { risultati: righe }, atleti: {}, righe, rank: {}, storico: true } : null;
   }
 
-  function cammino(tutti, codice, mie) {
+  // ogniCorridore: nelle cronosquadre contano i punti di ogni corridore, come nella Classifica su strada
+  function cammino(tutti, codice, mie, ogniCorridore) {
     const l = tutti.filter(r => r.team_id && r.data && r.tipo !== 'pista' && r.punti_effettivi && codiceDi(r) === codice).sort((a, b) => a.data.localeCompare(b.data));
     const somma = {}, viste = new Set(), out = [];
     const giorni = new Map();   // la gara migliore della squadra in ogni giornata
@@ -85,7 +84,7 @@
     for (const d of [...giorni.keys()].sort()) {
       for (; i < l.length && l[i].data <= d; i++) {
         const r = l[i], k = `${r.gara_id}|${r.posizione}|${r.team_id}`;
-        if (!viste.has(k)) { viste.add(k); somma[r.team_id] = (somma[r.team_id] || 0) + r.punti_effettivi; }
+        if (ogniCorridore || !viste.has(k)) { viste.add(k); somma[r.team_id] = (somma[r.team_id] || 0) + r.punti_effettivi; }
       }
       if (!somma[id]) continue;
       const r = giorni.get(d);
@@ -128,10 +127,10 @@
     }
     for (const aid of (g.team.atleti || [])) { const a = g.atleti[aid]; if (a && codiceAtleta(a) === codice) metti(aid); }
     for (const [k, pt] of Object.entries(g.athPts || {})) { const [aid, c] = k.split('|'); if (c === codice) { const x = metti(aid); if (x) x.punti = pt; } }
-    const andamento = g.tutti ? cammino(g.tutti, codice, strada) : [];
+    const andamento = g.tutti ? cammino(g.tutti, codice, strada, g.corrente) : [];
     const pos = p => strada.filter(x => x.r.posizione >= p[0] && x.r.posizione <= p[1]).length;
     return {
-      righe, strada, lista, voce, punti: voce ? voce.punti : punti, sommaGare: punti, andamento, storico: !!g.storico,
+      righe, strada, lista, voce, punti: voce ? voce.punti : punti, sommaGare: punti, andamento, storico: !!g.storico, corrente: !!g.corrente,
       v: pos([1, 1]), s: pos([2, 2]), t: pos([3, 3]), dieci: pos([4, 10]), oltre: pos([11, 1e6]),
       aPunti: new Set(strada.filter(x => (x.r.punti_effettivi || 0) > 0).map(x => x.r.gara_id)).size,
       atleti: [...atl.values()].filter(x => x.nome)
@@ -337,7 +336,7 @@
     return `<div class="pila">${card(`La stagione ${et}`, `<div class="numeri">${[['coppa', q.v, 'Vittorie'], ['podio', q.v + q.s + q.t, 'Podi'], ...(q.storico ? [['barre', q.v + q.s + q.t + q.dieci, 'Nei 10'], ['bandiera', new Set(q.strada.map(x => x.r.gara_id)).size, 'Gare']] : [['bandiera', q.aPunti, 'A punti'], ['barre', q.punti, 'Punti']])].map(([k, n, t]) => `<div>${ic(k)}<span class="num">${num(n)}</span>${t}</div>`).join('')}</div>`)}
       ${card('Piazzamenti', `<div class="dist">${dist.map(([t, n]) => `<span>${t}</span><i><u style="width:${n / M * 100}%"></u></i><b>${n}</b>`).join('')}</div>`, '', nota(`${q.strada.length} risultati`))}</div>
       ${andamento}${classifica}${confronto}
-      ${q.voce && !q.storico && q.sommaGare !== q.voce.punti ? `<p class="nota tutta">La classifica conta ${num(q.voce.punti)} punti; le gare in questo elenco ne sommano ${num(q.sommaGare)}.</p>` : ''}
+      ${q.voce && !q.storico && q.sommaGare !== q.voce.punti ? `<p class="nota tutta">La classifica conta ${num(q.voce.punti)} punti; le gare in questo elenco ne sommano ${num(q.sommaGare)}.${q.corrente ? ' In classifica le cronosquadre valgono per ogni corridore, e non contano le gare corse con la nazionale o una rappresentativa.' : ''}</p>` : ''}
       <section class="card larga"><div class="testa"><h2>Ultimi risultati</h2><button class="link" data-s="Risultati">Vedi tutti (${q.righe.length}) →</button></div>${tabella(prime(q.righe, 12))}</section>
       <div class="pila momento">${momento}${migliori}</div>
       ${atl.length ? card('I corridori', griglia(atl, 6), 'tutta', `<button class="link" data-s="Atleti">Tutti i ${atl.length} →</button>`) : ''}

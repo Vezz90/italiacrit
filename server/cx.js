@@ -110,4 +110,25 @@ function frase(nome, s) {
   return `${nome}, ${dove}: ${cosa}.`;
 }
 
-module.exports = { buildCx, trovaSquadra, riassunto, frase, slug, raceBaseId, calendarId, seasonOfRace };
+// Righe inserite a mano unite all'ordine d'arrivo: tutta la categoria se la FCI non ce l'ha ancora, altrimenti solo i posti che la
+// FCI lascia vuoti (nelle internazionali non pubblica gli stranieri). Non per gli Esordienti, rinumerati per anno, ne con piu batterie.
+// Uguale a ciclocross.js, unisciManuali.
+function completaConManuali(cal, res, manuali) {
+  const perCalId = new Map((cal || []).map(g => [calendarId(g), g])), ufficiali = new Map(), extra = [];
+  for (const r of res || []) {
+    const k = `${r.gara}|${r.cat}`;
+    if (!ufficiali.has(k)) ufficiali.set(k, { posti: new Set(), atleti: new Set(), gruppi: new Set() });
+    const u = ufficiali.get(k); u.posti.add(String(r.pos)); u.atleti.add(r.atleta_id); u.gruppi.add(r.gruppo || '');
+  }
+  for (const m of manuali || []) {
+    const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
+    const g = mm && perCalId.get(mm[1]);
+    if (!g) continue;
+    const u = ufficiali.get(`${g.fci_id}|${mm[2]}`);
+    if (u && (/^ES/.test(mm[2]) || u.gruppi.size > 1 || u.posti.has(String(m.posizione)) || u.atleti.has(m.atleta_id))) continue;
+    extra.push({ gara: g.fci_id, data: g.data, gruppo: u ? [...u.gruppi][0] : '', pos: String(m.posizione), atleta_id: m.atleta_id, nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2], tempo: m.tempo || '', manuale: true });
+  }
+  return extra.length ? [...(res || []), ...extra] : res;
+}
+
+module.exports = { buildCx, completaConManuali, trovaSquadra, riassunto, frase, slug, raceBaseId, calendarId, seasonOfRace };

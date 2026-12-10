@@ -69,7 +69,7 @@
     await Promise.all(seasons.flatMap(y => Object.entries(CODE_CI).map(async ([code, ci]) => {
       const live = idx && +idx.current === y;
       try { ((await classificaStagione(y, code)) || []).forEach(r => out.ath.push({ id: r.atleta_id, n: `${r.cognome || ''} ${r.nome || ''}`.trim(), y, c: ci, p: r.punti || 0, ...piazzamenti(r), live })); } catch (_) {}
-      try { ((await loadJson(`data/seasons/${y}/team_rankings/${code}.json`)) || []).slice(0, 10).forEach(t => out.teams.push({ team: t.team_nome, y, c: ci, p: t.punti || 0, live })); } catch (_) {}
+      try { ((live && classificaSquadreInCorso(code)) || (await loadJson(`data/seasons/${y}/team_rankings/${code}.json`)) || []).slice(0, 10).forEach(t => out.teams.push({ team: t.team_nome, y, c: ci, p: t.punti || 0, live })); } catch (_) {}
     })));
     st.modern = out;
     return out;

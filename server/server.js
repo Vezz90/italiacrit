@@ -1393,16 +1393,7 @@ async function _cxRigheManuali(cal, res, { aggiornaFirma = true } = {}) {
   const manuali = _cxSelectManualRows(legacy, cross, new Set(cal.map(cxLib.calendarId)));
   if (aggiornaFirma) _cxFirmaManuali = manuali.map(m => `${m.id}:${m.updated_at}`).join('|');
   if (!manuali || !manuali.length) return res;
-  const perCalId = new Map((cal || []).map(g => [`${cxLib.slug(g.nome)}_${g.data}`, g]));
-  const esistenti = new Set((res || []).map(r => `${r.gara}|${r.cat}`));
-  const extra = [];
-  for (const m of manuali) {
-    const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
-    const g = mm && perCalId.get(mm[1]);
-    if (!g || esistenti.has(`${g.fci_id}|${mm[2]}`)) continue;
-    extra.push({ gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id, nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2], tempo: m.tempo || '', manuale: true });
-  }
-  return extra.length ? [...(res || []), ...extra] : res;
+  return cxLib.completaConManuali(cal, res, manuali);
 }
 // fresh: rilegge dal sito senza la copia in memoria di 30 minuti (coda social: come per la strada, i risultati appena caricati
 // devono entrare subito; prima restava la copia letta all'avvio del server e le gare del giorno non andavano su Facebook)

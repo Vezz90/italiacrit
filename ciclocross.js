@@ -93,18 +93,27 @@
     return (cxStore[key] = dati);
   }
 
-  // In caso di arrivo FCI, la classifica ufficiale sostituisce quella manuale.
+  // Se c'e l'arrivo FCI vale quello: le righe a mano riempiono solo i posti che la FCI lascia vuoti (nelle internazionali
+  // non pubblica gli stranieri). Non per gli Esordienti, rinumerati per anno, ne con piu batterie. Uguale a server/cx.js, completaConManuali.
   function unisciManuali({ cal, res }, manuali) {
     const perCalId = new Map(cal.map(g => [`${slug(g.nome)}_${g.data}`, g]));
-    const ufficiali = new Set(res.filter(r => !r.manuale).map(r => `${r.gara}|${r.cat}`));
+    const ufficiali = new Map();   // categoria con arrivo FCI -> posti occupati, corridori presenti, batterie
+    for (const r of res) {
+      if (r.manuale) continue;
+      const k = `${r.gara}|${r.cat}`;
+      if (!ufficiali.has(k)) ufficiali.set(k, { posti: new Set(), atleti: new Set(), gruppi: new Set() });
+      const u = ufficiali.get(k); u.posti.add(String(r.pos)); u.atleti.add(r.atleta_id); u.gruppi.add(r.gruppo || '');
+    }
     const posizioni = new Map(res.flatMap((r, i) => r.manuale ? [[`${r.gara}|${r.cat}|${r.pos}`, i]] : []));
     for (const m of manuali) {
       const mm = String(m.gara_id || '').match(/^(.*)_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
       const g = mm && perCalId.get(mm[1]);
-      if (!g || ufficiali.has(`${g.fci_id}|${mm[2]}`)) continue;
+      if (!g) continue;
+      const u = ufficiali.get(`${g.fci_id}|${mm[2]}`);
+      if (u && (/^ES/.test(mm[2]) || u.gruppi.size > 1 || u.posti.has(String(m.posizione)) || u.atleti.has(m.atleta_id))) continue;
       const id = `${g.fci_id}|${mm[2]}|${m.posizione}`;
       const i = posizioni.get(id) ?? res.length;
-      res[i] = { gara: g.fci_id, data: g.data, gruppo: '', pos: String(m.posizione), atleta_id: m.atleta_id,
+      res[i] = { gara: g.fci_id, data: g.data, gruppo: u ? [...u.gruppi][0] : '', pos: String(m.posizione), atleta_id: m.atleta_id,
         nome: `${m.cognome || ''} ${m.nome || ''}`.trim(), club: m.team || '', cat: mm[2],
         tempo: m.tempo || '', manuale: true, _manualId: m.id };
       posizioni.set(id, i);

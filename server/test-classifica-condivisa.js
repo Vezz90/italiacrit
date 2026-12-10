@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { buildCx, trovaSquadra } = require('./cx');
+const { buildCx, trovaSquadra, completaConManuali } = require('./cx');
 
 const srv = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8').replace(/\r/g, '');
 const parti = vm.runInNewContext(srv.match(/function _classIdParti\(id\) \{[\s\S]*?\n\}/)[0] + ';_classIdParti');
@@ -25,4 +25,22 @@ test('ciclocross: titolo regionale assegnato = punti doppi, squadra del sito', (
   assert.strictEqual(r.punti_effettivi, 30);
   assert.strictEqual(r.team_id, 'PROVA');
   assert.strictEqual(buildCx(cal, res).rows[0].punti_effettivi, 15);
+});
+
+test('ciclocross: le righe a mano riempiono i posti che la FCI lascia vuoti (stranieri), uguale sul sito e sul server', () => {
+  const cal = [{ fci_id: '1', nome: 'Cross Internazionale', data: '2026-12-08', geo: 'Internazionale' }];
+  const riga = (pos, chi, cat = 'ELI_M', gruppo = 'OPM') => ({ gara: '1', data: '2026-12-08', cat, gruppo, pos: String(pos), atleta_id: chi, nome: chi.replace('_', ' '), club: 'X' });
+  const mano = (posizione, cognome, cat = 'ELI_M') => ({ gara_id: `CROSS_INTERNAZIONALE_2026-12-08_${cat}`, posizione, cognome, nome: 'A', atleta_id: `${cognome}_A`, team: 'Y' });
+  const res = [riga(1, 'UNO_A'), riga(3, 'TRE_A'), riga(1, 'ES_A', 'ES1_M', 'ES1'), riga(3, 'ESTRE_A', 'ES1_M', 'ES1')];
+  const manuali = [mano(2, 'STRANIERO'), mano(3, 'ALTRO'), mano(4, 'TRE'), mano(2, 'NO', 'ES1_M'), mano(1, 'SOLA', 'JUN_F')];
+  const attesi = ['ELI_M|2|STRANIERO_A|OPM', 'JUN_F|1|SOLA_A|'];
+  const aggiunte = l => l.filter(r => r.manuale).map(r => `${r.cat}|${r.pos}|${r.atleta_id}|${r.gruppo}`);
+  const unite = completaConManuali(cal, res, manuali);
+  assert.deepStrictEqual(aggiunte(unite), attesi);
+  assert.strictEqual(buildCx(cal, unite).rows.find(r => r.atleta_id === 'TRE_A').posizione, 3);
+  const sito = fs.readFileSync(path.join(__dirname, '..', 'ciclocross.js'), 'utf8').replace(/\r/g, '');
+  const unisci = vm.runInNewContext(`${sito.match(/  function unisciManuali\([\s\S]*?\n  \}/)[0]};unisciManuali`, { slug: require('./cx').slug });
+  const dati = { cal, res: res.map(r => ({ ...r })) };
+  unisci(dati, manuali); unisci(dati, manuali);   // due volte: niente doppioni
+  assert.deepStrictEqual([...aggiunte(dati.res)], attesi);
 });

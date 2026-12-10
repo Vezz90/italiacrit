@@ -3321,7 +3321,26 @@ async function loadRanking(code) {
   return classifica.filter(a => isFemale ? femaleSet.has(a.atleta_id) : !femaleSet.has(a.atleta_id));
 }
 
+// Classifica a squadre della stagione caricata, calcolata come la pagina Classifica (risultati a mano e correzioni compresi).
+// Il file data/team_rankings la sbaglia nelle cronosquadre: conta anche la riga della squadra oltre a quelle dei corridori.
+function classificaSquadre(gd, code) {
+  const agg = new Map();
+  for (const r of gd?.resultsRaw || []) {
+    if (r.tipo === 'pista' || !r.team_id || getRankingFileCode(r) !== code || isSelectionTeamName(r.team)) continue;
+    let t = agg.get(r.team_id);
+    if (!t) agg.set(r.team_id, t = { team_id: r.team_id, team_nome: r.team, punti: 0, vittorie: 0, p1: 0, p2: 0, p3: 0, pout: 0, atleti: new Set() });
+    t.punti += r.punti_effettivi || 0;
+    if (r.atleta_id) t.atleti.add(r.atleta_id);
+    if (r.posizione === 1) { t.p1++; t.vittorie++; } else if (r.posizione === 2) t.p2++; else if (r.posizione === 3) t.p3++; else t.pout++;
+  }
+  return [...agg.values()].sort((a, b) => b.punti - a.punti).map(({ atleti, ...t }, i) => ({ ...t, n_atleti: atleti.size, pos: i + 1 }));
+}
+
+// La stessa, per la sola stagione su strada in corso (podi e record); null se sullo schermo c'e altro
+const classificaSquadreInCorso = code => !activeSeason && globalData?.resultsRaw?.length && !document.body.classList.contains('disc-cx') ? classificaSquadre(globalData, code) : null;
+
 async function loadTeamRanking(code) {
+  if (!activeSeason && globalData?.resultsRaw?.length) return classificaSquadre(globalData, code);
   const _tbase = activeSeason ? `data/seasons/${activeSeason}/team_rankings` : 'data/team_rankings';
   const data = await loadJson(`${_tbase}/${code}.json`);
   return _classificaConTipoGara(data || [], code, 'team_id');
@@ -11881,7 +11900,7 @@ window.classSetSearch = (v) => {
 async function _seasonPodium(year, code, isTeam) {
   const dir = isTeam ? 'team_rankings' : 'rankings';
   const cur = String((_seasonsIndex && _seasonsIndex.current) || currentSeason || '');
-  let data = await loadJson(`data/seasons/${year}/${dir}/${code}.json`);
+  let data = (isTeam && String(year) === cur && classificaSquadreInCorso(code)) || await loadJson(`data/seasons/${year}/${dir}/${code}.json`);
   if ((!data || !data.length) && String(year) === cur) {
     data = await loadJson(`data/${dir}/${code}.json`);
   }
