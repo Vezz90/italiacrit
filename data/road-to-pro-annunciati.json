@@ -555,6 +555,52 @@
    "da": "BFT Burzoni",
    "id": "ROSSIGNOLI_MATILDE",
    "f": "https://www.cyclingnews.com/pro-cycling/womens-cycling/lidl-trek-launch-womens-development-team-with-rising-talents-from-usa-and-great-britain-among-10-rider-roster/"
+  },
+  {
+   "k": "campanaagata",
+   "a": 2027,
+   "n": "Campana Agata",
+   "g": "F",
+   "l": "CT",
+   "s": "Canyon//SRAM Generation",
+   "t": "p",
+   "f": "https://www.tuttobiciweb.it/article/2026/11/05/1793868219/ciclismo-canyon-sram-generation-agata-campana-velociste-mercato-ciclismo",
+   "da": "BFT Burzoni",
+   "id": "CAMPANA_AGATA"
+  },
+  {
+   "k": "orsialessia",
+   "a": 2027,
+   "n": "Orsi Alessia",
+   "g": "F",
+   "l": "CT",
+   "s": "Vini Fantini - BePink",
+   "t": "p",
+   "f": "https://procyclinguk.com/bepink-five-signings-top-girls-orsi-twins-2027/",
+   "da": "BFT Burzoni",
+   "id": "ORSI_ALESSIA"
+  },
+  {
+   "k": "orsimartina",
+   "a": 2027,
+   "n": "Orsi Martina",
+   "g": "F",
+   "l": "CT",
+   "s": "Vini Fantini - BePink",
+   "t": "p",
+   "f": "https://procyclinguk.com/bepink-five-signings-top-girls-orsi-twins-2027/",
+   "da": "BFT Burzoni",
+   "id": "ORSI_MARTINA"
+  },
+  {
+   "k": "seiwald",
+   "a": 2027,
+   "n": "Seiwald Greta",
+   "g": "F",
+   "l": "PRO",
+   "s": "Decathlon CMA CGM",
+   "t": "p",
+   "f": "https://www.inbici.net/decathlon-investe-nel-ciclismo-femminile/"
   }
  ],
  "esclusi": [
