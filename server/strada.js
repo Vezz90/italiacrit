@@ -280,7 +280,7 @@ function classifica(rows, { codice, regione = '', mese = '', view = 'atleti', so
     if (reg && normalizeRegion(r.regione) !== reg) continue;
     if (mese && (r.data || '').split('-')[1] !== mese) continue;
     const x = agg[key] ||= view === 'team'
-      ? { key, team: r.team, punti: 0, wins: 0 }
+      ? { key, team_id: r.team_id, team: r.team, punti: 0, wins: 0 }
       : { key, atleta_id: key, cognome: r.cognome, nome: r.nome, team: squadre[key]?.team || r.team, punti: 0, wins: 0 };
     x.punti += r.punti_effettivi || 0;
     if (r.posizione === 1) x.wins++;
@@ -290,4 +290,22 @@ function classifica(rows, { codice, regione = '', mese = '', view = 'atleti', so
   return lista.map(({ key, ...r }, i) => ({ ...r, pos: i + 1, score: sort === 'vittorie' ? r.wins : r.punti }));
 }
 
-module.exports = { risultatiStrada, classifica, normalizeRegion, _interni: { categorieAtleti, codiceClassifica, isSelectionTeamName, fixCompoundSurname, BASEPTS, NATION_ISO, ITALIAN_REGIONS, REGION_ALIASES, ATHLETE_GENDER_FIXES, SURNAME_PARTICLES, _FEMALE_GIVEN_NAMES, TIPI_GARA } };
+// Numeri della stagione di un atleta o di un team, gli stessi della sua pagina (anteprime dei link): la categoria in cui
+// ha piu punti, posizione in classifica, vittorie, piazzamenti. null se quest'anno non ha risultati su strada.
+function numeriStagione(dati, tipo, id) {
+  const campo = tipo === 'team' ? 'team_id' : 'atleta_id', perCat = {};
+  for (const r of dati.rows) if (r[campo] === id && r.codice) (perCat[r.codice] ||= []).push(r);
+  const punti = c => perCat[c].reduce((n, r) => n + (r.punti_effettivi || 0), 0);
+  const codice = Object.keys(perCat).sort((a, b) => punti(b) - punti(a) || perCat[b].length - perCat[a].length)[0];
+  if (!codice) return null;
+  // squadre: nelle prove a squadre piu corridori hanno lo stesso piazzamento, che vale una volta sola
+  const viste = new Set(), righe = perCat[codice].filter(r => { const k = `${r.gara_id}|${r.posizione}`; return tipo !== 'team' || (!viste.has(k) && viste.add(k)); });
+  const fra = (a, b) => righe.filter(r => Number(r.posizione) >= a && Number(r.posizione) <= b).length;
+  const lista = classifica(dati.rows, { codice, view: tipo === 'team' ? 'team' : 'atleti', squadre: dati.squadre });
+  const voce = lista.find(x => (tipo === 'team' ? x.team_id : x.atleta_id) === id);
+  return { codice, punti: voce ? voce.punti : punti(codice), pos: voce && voce.punti > 0 ? voce.pos : null, team: voce?.team || '',
+    p1: fra(1, 1), p2: fra(2, 2), p3: fra(3, 3), p4_10: fra(4, 10), gare: new Set(righe.map(r => r.gara_id)).size,
+    corridori: new Set(perCat[codice].map(r => r.atleta_id).filter(Boolean)).size };
+}
+
+module.exports = { risultatiStrada, classifica, numeriStagione, normalizeRegion, _interni: { categorieAtleti, codiceClassifica, isSelectionTeamName, fixCompoundSurname, BASEPTS, NATION_ISO, ITALIAN_REGIONS, REGION_ALIASES, ATHLETE_GENDER_FIXES, SURNAME_PARTICLES, _FEMALE_GIVEN_NAMES, TIPI_GARA } };

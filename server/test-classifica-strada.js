@@ -59,3 +59,15 @@ test('a parita di vittorie e davanti chi ha vinto piu di recente', () => {
   assert.deepStrictEqual(top({ results }).map(x => [x.cognome, x.score]), [['ROSSI', 27], ['BIANCHI', 15]]);
   assert.deepStrictEqual(top({ results }, { sort: 'vittorie' }).map(x => [x.cognome, x.score]), [['BIANCHI', 1], ['ROSSI', 1]]);
 });
+
+test('numeri di stagione per le anteprime dei link: come la classifica, cronosquadre una volta nei piazzamenti', () => {
+  const { numeriStagione } = require('./strada');
+  const crono = { gara_id: 'CRONO_2026-06-01_AL_M', data: '2026-06-01' };
+  const s = risultatiStrada({ results: [riga(), riga(crono), riga({ ...crono, atleta_id: 'BIANCHI_UGO', cognome: 'BIANCHI', nome: 'UGO' })],
+    manuali: [riga({ posizione: 5, punti_effettivi: 6, gara_id: 'ESTERA_2026-07-01_AL_M', data: '2026-07-01' })] });
+  const a = numeriStagione(s, 'atleta', 'ROSSI_MARIO'), t = numeriStagione(s, 'team', 'CLUB');
+  assert.deepStrictEqual([a.codice, a.punti, a.pos, a.p1, a.p4_10], ['AL_M', 36, 1, 2, 1]);
+  assert.deepStrictEqual([t.pos, t.p1, t.gare, t.corridori], [1, 2, 3, 2]);
+  assert.strictEqual(t.punti, classifica(s.rows, { codice: 'AL_M', view: 'team', squadre: s.squadre })[0].punti);
+  assert.strictEqual(numeriStagione(s, 'atleta', 'NESSUNO'), null);
+});

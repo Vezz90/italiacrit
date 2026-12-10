@@ -976,7 +976,7 @@ const DEFAULT_OG_IMG = `${SITE_URL}/assets/og-default.png`;
 // _ogCropPosition, ecc.): Facebook cache i byte dell'immagine per URL separatamente
 // dai meta tag, e "Scrape Again" sul debugger a volte aggiorna solo i secondi —
 // un parametro di versione nell'URL costringe Facebook a trattarla come nuova.
-const OG_IMG_VERSION = 16;
+const OG_IMG_VERSION = 17;
 const GARA_OG_IMG_VERSION = 18;
 const _garaOgImageUrl = id => `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(id)}?v=${GARA_OG_IMG_VERSION}`;
 // Impronta dei risultati mostrati nell'immagine di anteprima di una gara:
@@ -1443,6 +1443,9 @@ async function _cxStagioneClassifica(key) {
 // La stagione su strada calcolata come la pagina Classifica (vedi strada.js). Tenuta un minuto; se il database non risponde
 // si usa l'ultima buona, e solo se non c'e i risultati FCI senza correzioni.
 let _stradaUltima = null, _stradaTs = 0, _stradaInCorso = null;
+// punti, posizione e piazzamenti come nella pagina dell'atleta o del team (risultati a mano e correzioni compresi)
+const _numeriStagione = (tipo, id) => _stradaStagioneClassifica().then(d => stradaLib.numeriStagione(d, tipo, id))
+  .catch(e => { console.warn('[og] numeri stagione:', e.message); return null; });
 function _stradaStagioneClassifica() {
   if (_stradaUltima && Date.now() - _stradaTs < 60e3) return Promise.resolve(_stradaUltima);
   return _stradaInCorso ||= (async () => {
@@ -2595,7 +2598,8 @@ app.get('/og/atleta/:id', async (req, res) => {
   const title    = `${ath.cognome||''} ${ath.nome||''}`.trim() || id;
   const cat      = _OG_CAT_MAP[ath.categoria] || ath.categoria || '';
   const parts    = [cat, ath.team_attuale].filter(Boolean);
-  if (ath.punti_totali) parts.push(`${ath.punti_totali} pt`);
+  const puntiStagione = (await _numeriStagione('atleta', id))?.punti || ath.punti_totali;
+  if (puntiStagione) parts.push(`${puntiStagione} pt`);
   if (ath.vittorie)     parts.push(`${ath.vittorie} vitt.`);
   const desc     = parts.join(' · ') || 'Ciclista — Italia Cycling Stats';
   const img      = `${API_BASE_URL}/api/og-image/atleta/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}`;
@@ -14182,7 +14186,9 @@ app.get('/api/og-image/atleta/:id', async (req, res) => {
       try {
         const photo = await getEntityPhoto('atleta', atletaId).catch(() => null);
         const foto = photo ? await _fetchRawImageBuffer(photo).catch(() => null) : null;
-        const nuova = await ogStileVideo.immagineAtleta(cardData, { logo: _ogLogoDataUri(), foto });
+        const n = await _numeriStagione('atleta', atletaId);
+        const dati = { ...cardData, badge: _OG_CAT_MAP[a.categoria] || badge, ...(n ? { punti: n.punti, pos: n.pos, p1: n.p1, p2: n.p2, p3: n.p3, p4_10: n.p4_10, badge: _OG_CAT_MAP[n.codice] || badge } : {}) };
+        const nuova = await ogStileVideo.immagineAtleta(dati, { logo: _ogLogoDataUri(), foto });
         if (nuova) return nuova;
       } catch (e) { console.warn('[og] atleta in stile video non riuscita:', e.message); }
 
@@ -15249,7 +15255,10 @@ app.get('/api/og-image/team/:id', async (req, res) => {
         const primi10 = teamRows.filter(r => Number(r.posizione) >= 1 && Number(r.posizione) <= 10).length;
         const conta = {}; for (const r of teamRows) if (r.categoria) conta[r.categoria] = (conta[r.categoria] || 0) + 1;
         const cat = String(Object.keys(conta).sort((x, y) => conta[y] - conta[x])[0] || '').replace(/_/g, ' ');
-        const nuova = await ogStileVideo.immagineTeam({ nome: teamName, badge: cat || 'TEAM', punti, vittorie: wins, podi: top3, primi10, gare: races, corridori: riders }, { logo: _ogLogoDataUri(), foto });
+        const n = await _numeriStagione('team', teamId);
+        const dati = { nome: teamName, badge: _OG_CAT_MAP[cat.replace(/ /g, '_')] || cat || 'TEAM', punti, vittorie: wins, podi: top3, primi10, gare: races, corridori: riders,
+          ...(n ? { badge: _OG_CAT_MAP[n.codice] || n.codice, punti: n.punti, vittorie: n.p1, podi: n.p1 + n.p2 + n.p3, primi10: n.p1 + n.p2 + n.p3 + n.p4_10, gare: n.gare, corridori: n.corridori } : {}) };
+        const nuova = await ogStileVideo.immagineTeam(dati, { logo: _ogLogoDataUri(), foto });
         if (nuova) return nuova;
       } catch (e) { console.warn('[og] team in stile video non riuscita:', e.message); }
 

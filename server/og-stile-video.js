@@ -98,7 +98,7 @@ function teamSvg(d, { logo, conLogo }) {
   }
   const ini = nome.split(/\s+/).filter(Boolean).slice(0, 3).map(s => s[0]).join('');
   const yN = 150 + px * 0.95, y = 410, h = 150, g = 14;
-  const larg = [270, 200, 200, 200, 200], xs = []; let xx = 56; for (const w of larg) { xs.push(xx); xx += w + g; }
+  const larg = [248, 196, 196, 196, 196], xs = []; let xx = 56; for (const w of larg) { xs.push(xx); xx += w + g; }
   const corpo = `
   <rect x="72" y="146" width="236" height="236" rx="40" fill="${C.acc}"/>
   <rect x="80" y="154" width="220" height="220" rx="34" fill="#ffffff"/>
