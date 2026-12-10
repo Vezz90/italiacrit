@@ -597,8 +597,9 @@ async function _cicSitemapAthletes() {
     readDataJsonFromGH('athletes.json'),
   ]);
   const conScheda = new Set(manuali.map(r => r.atleta_id));
+  const aliases = readDataJson('atleti_alias.json') || {};
   const ids = [...new Set(storici.map(r => r.atleta_id))]
-    .filter(id => id && conScheda.has(id) && !(athletes?.[id]?.risultati || []).length).sort();
+    .filter(id => id && !Object.hasOwn(aliases, id) && conScheda.has(id) && !(athletes?.[id]?.risultati || []).length).sort();
   if (ids.length) _cicSmAth = { ts: Date.now(), ids };
   return ids;
 }
@@ -814,9 +815,10 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
       { loc: `${CANONICAL}/privacy`,        priority: '0.2', changefreq: 'yearly' },
       { loc: `${CANONICAL}/record`,        priority: '0.4', changefreq: 'weekly' },
     ];
+    const aliases = readDataJson('atleti_alias.json') || {};
     const lastOf = list => (list || []).reduce((m, r) => (r && r.data && r.data > m ? r.data : m), '');
     for (const [id, a] of Object.entries(athletes || {})) {
-      if (!id || !a || !(a.risultati && a.risultati.length)) continue;
+      if (!id || Object.hasOwn(aliases, id) || !a || !(a.risultati && a.risultati.length)) continue;
       urls.push({ loc: `${CANONICAL}/atleta/${encodeURIComponent(id)}`, priority: '0.7', changefreq: 'weekly', lastmod: lastOf(a.risultati) });
     }
     const garaDate = new Map();
@@ -830,7 +832,7 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
       const gareCx = new Map(), atletiCx = new Map();
       for (const r of await _cxTutte()) {
         if (!gareCx.has(r.gara_id)) gareCx.set(r.gara_id, r.data);
-        if (r.atleta_id && !(athletes?.[r.atleta_id]?.risultati || []).length && !(atletiCx.get(r.atleta_id) > r.data)) atletiCx.set(r.atleta_id, r.data);
+        if (r.atleta_id && !Object.hasOwn(aliases, r.atleta_id) && !(athletes?.[r.atleta_id]?.risultati || []).length && !(atletiCx.get(r.atleta_id) > r.data)) atletiCx.set(r.atleta_id, r.data);
       }
       for (const [gid, d] of gareCx) urls.push({ loc: `${CANONICAL}/gara/${encodeURIComponent(gid)}`, priority: '0.5', changefreq: 'monthly', lastmod: d });
       for (const [id, d] of atletiCx) urls.push({ loc: `${CANONICAL}/atleta/${encodeURIComponent(id)}`, priority: '0.5', changefreq: 'weekly', lastmod: d });
@@ -15244,17 +15246,49 @@ function _readIndexHtmlTemplate() {
   return _indexHtmlTemplate;
 }
 function _visibleSummary(title, details, content) {
-  return `<section aria-labelledby="summary-title" style="max-width:72rem;margin:0 auto;padding:1rem">
+  return `<section id="page-summary" aria-labelledby="summary-title">
     <h1 id="summary-title">${_ogHtmlEsc(title)}</h1>
     <p>${_ogHtmlEsc(details)}</p>
     ${content}
   </section>`;
 }
+const _summaryStyle = `<style>
+  #page-summary {max-width:72rem;margin:0 auto;padding:calc(var(--nav-h, 0px) + 1rem) 1rem 1rem}
+  body:has(#page-summary) :is(#attesa-pagina,#initial-loader) {display:none!important}
+  body:has(#page-summary) #app {padding-top:0}
+</style>`;
+const _summaryHandoff = `<script>
+  (() => {
+    const summary = document.getElementById('page-summary');
+    const app = document.getElementById('app');
+    const html = document.documentElement;
+    const initialUrl = location.pathname + location.hash;
+    let waited = html.classList.contains('n-cambio');
+    function update() {
+      const loading = html.classList.contains('n-cambio');
+      waited ||= loading;
+      const navigated = location.pathname + location.hash !== initialUrl;
+      const ready = waited ? !loading : window.__icsReady && app.querySelector('main h1, main h2');
+      if (!navigated && !ready) return;
+      summary.remove();
+      observer.disconnect();
+      window.removeEventListener('icsReady', update);
+    }
+    const observer = new MutationObserver(update);
+    observer.observe(html, {attributes:true, attributeFilter:['class']});
+    observer.observe(app, {childList:true, subtree:true});
+    window.addEventListener('icsReady', update);
+    update();
+  })();
+</script>`;
 function _injectHeadTags(html, { title, desc, canonical, ogImage, noscript, jsonld, visibleSummary }) {
   const t = _ogHtmlEsc(title), d = _ogHtmlEsc(desc), c = _ogHtmlEsc(canonical), img = _ogHtmlEsc(ogImage);
   if (noscript) html = html.replace(/<body([^>]*)>/i, (m) => `${m}<noscript>${noscript}</noscript>`);
   if (visibleSummary) {
-    html = html.replace('<div id="app">', () => `<div id="app"><noscript>${visibleSummary}</noscript>`);
+    html = html.replace('</head>', () => `${_summaryStyle}</head>`);
+    html = html.replace('<div id="app">', () => `${visibleSummary}<div id="app">`);
+    // L'osservatore si installa dopo il markup ma prima del bootstrap della SPA.
+    html = html.replace('<!-- Tooltip sparkline -->', () => `${_summaryHandoff}<!-- Tooltip sparkline -->`);
   } else {
     const seo = `<div id="seo-static" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"><h1>${t.replace(/ \| ICS$/, '')}</h1><p>${d}</p>${noscript || ''}</div>`;
     html = html.replace(/<div id="app">/, () => `<div id="app">${seo}`);
@@ -15454,25 +15488,36 @@ async function _getHeadMetaFor(type, id) {
       const podio = top.slice(0, 3).map((r, i) => `${i + 1}° ${_cicName(r.atleta_id)}${r.team ? ' (' + _titleWords(r.team) + ')' : ''}`).join(', ');
       const desc = `${dLong}${luogo ? ' — ' + luogo : ''}${race.regione ? ', ' + _titleWords(race.regione) : ''}. ${podio ? podio + '. ' : ''}Ordine d'arrivo e classifica ${cat} di ${nome} ${year}.`.slice(0, 300);
       const slug = _cicSlug(race);
-      const list = top.map(r => `<li value="${_ogHtmlEsc(r.posizione)}">${_ogHtmlEsc(_cicName(r.atleta_id))}${r.team ? ' — ' + _ogHtmlEsc(_titleWords(r.team)) : ''}</li>`).join('');
+      const list = top.map(r => {
+        const name = _ogHtmlEsc(_cicName(r.atleta_id));
+        const rider = r.atleta_id ? `<a href="/atleta/${encodeURIComponent(r.atleta_id)}">${name}</a>` : name;
+        return `<li value="${_ogHtmlEsc(r.posizione)}">${rider}${r.team ? ' — ' + _ogHtmlEsc(_titleWords(r.team)) : ''}</li>`;
+      }).join('');
       return {
         title: `${nome} ${year} - Risultati ${cat} | ICS`, desc,
         canonical: `${SITE_URL}/gara/${slug}`, ogImage: DEFAULT_OG_IMG,
-        visibleSummary: list ? _visibleSummary(nome, [dLong, cat, luogo].filter(Boolean).join(' · '),
-          `<h2>Ordine d’arrivo</h2><ol style="padding-inline-start:2rem">${list}</ol>`) : undefined,
+        visibleSummary: _visibleSummary(nome, [dLong, cat, luogo].filter(Boolean).join(' · '),
+          list ? `<h2>Ordine d’arrivo</h2><ol style="padding-inline-start:2rem">${list}</ol>` : ''),
       };
     }
     const [calRaw, resultsRaw] = await Promise.all([
       readDataJsonFromGH('calendar.json'), readDataJsonFromGH('results_raw.json'),
     ]);
     const cal = _findCalEntryForNativeGaraId(calRaw, id);
-    const { results, title, desc } = await _buildGaraNarrative(id, cal, resultsRaw, calRaw);
+    const { results, title, desc, raceName, raceDate, luogo } = await _buildGaraNarrative(id, cal, resultsRaw, calRaw);
     if (!results.length && !cal) return _metaCxGara(id).catch(() => null);
     const canonical = `${SITE_URL}/gara/${encodeURIComponent(id)}`;
     const media = await _mediaForIds([id, cal && cal.id]).catch(() => ({ videos: [], photos: [], ext: [] }));
+    const rows = results.slice(0, 10).map(r => {
+      const name = _ogHtmlEsc([r.cognome, r.nome].filter(Boolean).join(' '));
+      const rider = name && r.atleta_id ? `<a href="/atleta/${encodeURIComponent(r.atleta_id)}">${name}</a>` : name;
+      return `<li value="${_ogHtmlEsc(r.posizione)}">${[rider, _ogHtmlEsc(r.team)].filter(Boolean).join(' — ')}</li>`;
+    }).join('');
     return {
       title: `${title} | ICS`, desc, canonical,
       ogImage: `${_garaOgImageUrl(id)}&r=${_ogResultsTag(results, await _ogPhotoSig(id))}`,
+      visibleSummary: _visibleSummary(raceName, [raceDate, results[0]?.categoria, luogo].filter(Boolean).join(' · '),
+        rows ? `<h2>Ordine d’arrivo</h2><ol style="padding-inline-start:2rem">${rows}</ol>` : ''),
       noscript: (media.photos.length || media.videos.length || (media.ext || []).length) ? `<h1>${_ogHtmlEsc(title)}</h1>${_mediaNoscript(media, title, canonical)}` : undefined,
       jsonld: _mediaLd(media, title, canonical),
     };
@@ -15488,7 +15533,7 @@ async function _getHeadMetaFor(type, id) {
     // ultimi risultati dell'archivio (ciclismo.info): servono sia per riconoscere gli atleti storici sia come testo della pagina
     let recent = [];
     if (supabase) {
-      const { data: rr } = await supabase.from('ciclismo_results').select('data, posizione, categoria, team, nome_gara').eq('atleta_id', id).order('data', { ascending: false }).limit(12);
+      const { data: rr } = await supabase.from('ciclismo_results').select('data, posizione, categoria, team, nome_gara, gara_ciclismo_url').eq('atleta_id', id).order('data', { ascending: false }).limit(12);
       recent = rr || [];
     }
     if (!ath && recent.length) {
@@ -15524,14 +15569,16 @@ async function _getHeadMetaFor(type, id) {
       : recent;
     const list = results.slice(0, 10).map(r => {
       const name = e(_titleWords(r.nome_gara || ''));
-      const race = r.gara_id ? `<a href="/gara/${e(encodeURIComponent(r.gara_id))}">${name}</a>` : name;
+      const archiveId = ciclismoGaraId(r.gara_ciclismo_url);
+      const raceId = r.gara_id || (archiveId && _cicSlug({ id: archiveId, nome: r.nome_gara, data: r.data, categoria: r.categoria }));
+      const race = raceId ? `<a href="/gara/${encodeURIComponent(raceId)}">${name}</a>` : name;
       return `<li>${e(String(r.data || '').slice(0, 10))} — ${race}: ${r.posizione ? e(r.posizione) + '°' : 'n.d.'}${r.team ? ' (' + e(_titleWords(r.team)) + ')' : ''}</li>`;
     }).join('');
     return {
       title: `${title} | ICS`, desc,
       canonical: `${SITE_URL}/atleta/${encodeURIComponent(id)}`,
       ogImage: `${API_BASE_URL}/api/og-image/atleta/${encodeURIComponent(id)}?v=${OG_IMG_VERSION}`,
-      visibleSummary: list ? _visibleSummary(title, desc, `<h2>Risultati recenti</h2><ul style="padding-inline-start:2rem">${list}</ul>`) : undefined,
+      visibleSummary: _visibleSummary(title, desc, list ? `<h2>Risultati recenti</h2><ul style="padding-inline-start:2rem">${list}</ul>` : ''),
     };
   }
   if (type === 'team') {
@@ -15859,8 +15906,9 @@ app.get('*', async (req, res, next) => {
   if (m && m[1] === 'atleta') {
     // scheda doppia unita a quella vera (data/atleti_alias.json): 301 verso l'indirizzo giusto
     try {
-      const al = JSON.parse(fs.readFileSync(path.join(FRONTEND_DIR, 'data', 'atleti_alias.json'), 'utf8'));
-      const real = al[decodeURIComponent(m[2])];
+      const aliases = readDataJson('atleti_alias.json') || {};
+      const id = decodeURIComponent(m[2]);
+      const real = Object.hasOwn(aliases, id) && aliases[id];
       if (real) return res.redirect(301, `/atleta/${encodeURIComponent(real)}`);
     } catch (_) { /* nessun alias */ }
   }
