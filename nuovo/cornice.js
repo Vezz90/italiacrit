@@ -306,7 +306,7 @@
 
   // ---------- passaggio da una pagina all'altra ----------
   // Il sito disegna subito la sua pagina e quella nuova arriva un attimo dopo: nel frattempo la vecchia resta coperta.
-  const MEZZE = /^\/(cerca|record|regolamento|privacy|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|articoli|articolo|forma)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
+  const MEZZE = /^\/(cerca|record|regolamento|privacy|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|articoli|articolo|forma|road-to-pro)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
   const dove = () => (location.hash.startsWith('#/') ? location.hash.slice(1).split('?')[0] : location.pathname);
   // pagine che condividono la stessa pagina nuova hanno la stessa chiave: li non si copre nulla
   function chiave() {

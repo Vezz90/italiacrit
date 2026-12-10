@@ -5448,6 +5448,8 @@ function route() {
   if (match('/record')) return renderStatistiche(null);
   if (match('/statistiche')) return (typeof window.renderAlmanacco === 'function' ? window.renderAlmanacco() : renderHomeDashboard());
   if (match('/comparatore')) return renderComparatore();
+  // Road to Pro (10/12/2026): gli italiani che passano nelle squadre UCI, anno per anno (roadtopro.js)
+  if (match('/road-to-pro')) return (typeof window.renderRoadToPro === 'function' ? window.renderRoadToPro() : renderHomeDashboard());
   if (match('/regolamento')) return renderRegolamento();
   if (match('/privacy')) return renderPrivacy();
   if (match('/login')) return renderLogin();

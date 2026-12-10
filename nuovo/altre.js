@@ -3,8 +3,8 @@
    rivestito con gli stessi colori, caratteri e riquadri (anteprima locale). */
 (function () {
   'use strict';
-  const PAGINE = /^\/(cerca|record|regolamento|privacy|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|articoli|articolo|forma)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
-  const NOMI = { cerca: 'Cerca', record: 'Record', regolamento: 'Regolamento', privacy: 'Privacy', login: 'Accedi', register: 'Registrati', profilo: 'Il mio profilo', messaggi: 'Messaggi', articoli: 'Articoli', redazione: 'Redazione', statistiche: 'Statistiche', forma: 'Forma', 'reset-password': 'Reimposta password', 'completa-profilo': 'Completa il profilo' };
+  const PAGINE = /^\/(cerca|record|regolamento|privacy|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|articoli|articolo|forma|road-to-pro)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
+  const NOMI = { cerca: 'Cerca', record: 'Record', regolamento: 'Regolamento', privacy: 'Privacy', login: 'Accedi', register: 'Registrati', profilo: 'Il mio profilo', messaggi: 'Messaggi', articoli: 'Articoli', 'road-to-pro': 'Road to Pro', redazione: 'Redazione', statistiche: 'Statistiche', forma: 'Forma', 'reset-password': 'Reimposta password', 'completa-profilo': 'Completa il profilo' };
   let ospite = null, radice = null, quale = '', chiaro = false;
   const percorso = () => location.hash.startsWith('#/') ? location.hash.slice(1) : location.pathname;
 

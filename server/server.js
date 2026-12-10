@@ -3955,6 +3955,65 @@ app.post('/api/admin/join-popup', requireAdmin, async (req, res) => {
     res.json({ ok: true, on, pct });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+// ── Road to Pro: passaggi annunciati inseriti a mano ──
+// La pagina /road-to-pro usa i registri UCI (data/road-to-pro.json) e i passaggi annunciati
+// dai giornali (data/road-to-pro-annunciati.json). Qui l'admin aggiunge quelli che conosce
+// prima che escano i registri, o nasconde una riga annunciata sbagliata (kv_store 'road_to_pro_manuali').
+const _RTP_KEY = 'road_to_pro_manuali';
+const _RTP_LIV = ['WT', 'PRO', 'CT'];
+function _rtpTesto(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
+function _rtpRiga(b) {
+  b = b || {};
+  const a = parseInt(b.a, 10), n = _rtpTesto(b.n, 80), s = _rtpTesto(b.s, 80), da = _rtpTesto(b.da, 80);
+  const l = _rtpTesto(b.l, 3).toUpperCase(), dl = _rtpTesto(b.dl, 3).toUpperCase(), t = _rtpTesto(b.t, 1), g = b.g === 'F' ? 'F' : 'M';
+  if (!(a >= 2000 && a <= 2100)) throw new Error('Anno non valido');
+  if (n.length < 3 || !s) throw new Error('Servono il nome e la squadra di arrivo');
+  if (!_RTP_LIV.includes(l)) throw new Error('Livello non valido');
+  if (dl && !_RTP_LIV.includes(dl)) throw new Error('Livello di partenza non valido');
+  if (!['p', 'g', 's'].includes(t)) throw new Error('Tipo non valido');
+  const id = _rtpTesto(b.id, 80).toUpperCase();
+  if (id && !/^[A-Z0-9_]{2,80}$/.test(id)) throw new Error('Id atleta non valido');
+  const f = _rtpTesto(b.f, 300);
+  if (f && !/^https:\/\/[^\s"']+$/.test(f)) throw new Error('La fonte deve essere un indirizzo https');
+  const r = { k: 'm' + require('crypto').randomBytes(5).toString('hex'), a, n, g, l, s, t };
+  if (da) r.da = da;
+  if (dl) r.dl = dl;
+  if (id) r.id = id;
+  if (f) r.f = f;
+  return r;
+}
+async function _rtpDati() {
+  const v = await kvRead(_RTP_KEY, null);
+  return { righe: Array.isArray(v && v.righe) ? v.righe : [], nascosti: Array.isArray(v && v.nascosti) ? v.nascosti : [] };
+}
+app.get('/api/public/road-to-pro', async (req, res) => {
+  try { res.set('Cache-Control', 'public, max-age=60'); res.json(await _rtpDati()); }
+  catch { res.json({ righe: [], nascosti: [] }); }
+});
+app.post('/api/admin/road-to-pro', requireAdmin, async (req, res) => {
+  try {
+    let r;
+    try { r = _rtpRiga(req.body); } catch (e) { return res.status(400).json({ error: e.message }); }
+    const d = await _rtpDati();
+    if (d.righe.length >= 500) return res.status(400).json({ error: 'Troppe righe: togline qualcuna' });
+    d.righe.push(r);
+    await kvWrite(_RTP_KEY, { ...d, by: req.user.id, at: new Date().toISOString() });
+    res.json({ ok: true, riga: r });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// toglie una riga inserita a mano, oppure nasconde una riga annunciata del file
+app.delete('/api/admin/road-to-pro/:k', requireAdmin, async (req, res) => {
+  try {
+    const k = String(req.params.k || '').slice(0, 40);
+    if (!/^[a-z0-9_-]{2,40}$/i.test(k)) return res.status(400).json({ error: 'Chiave non valida' });
+    const d = await _rtpDati();
+    const prima = d.righe.length;
+    d.righe = d.righe.filter(r => r.k !== k);
+    if (d.righe.length === prima && !d.nascosti.includes(k)) d.nascosti.push(k);
+    await kvWrite(_RTP_KEY, { ...d, by: req.user.id, at: new Date().toISOString() });
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/api/admin/funnel', requireAdmin, async (req, res) => {
   try {
     const days = Math.max(1, Math.min(180, parseInt(req.query.days, 10) || 30));

@@ -33,6 +33,8 @@ data/team_rankings/
 !data/extra_roster.json
 !data/almanacco.json
 !data/carriere.json
+!data/road-to-pro.json
+!data/road-to-pro-annunciati.json
 !data/titoli_campione.json
 !data/titoli_stagioni.json
 !data/medaglie_internazionali.json
