@@ -96,7 +96,7 @@
     const nome = r.id ? `<a href="/atleta/${esc(r.id)}">${esc(r.n)}</a>` : esc(r.n);
     const sotto = r.t === 's' ? 'stagista' : r.max && r.max !== r.l ? `poi ${LIV[r.max]}` : '';
     const da = r.da ? `<span class="da">${esc(r.da)}${r.dl ? ` <span class="rtp-liv ${r.dl}" title="${LIV[r.dl]}">${r.dl}</span>` : r.t === 'p' ? ` <span class="rtp-liv CLUB" title="Società dilettantistica o juniores">CLUB</span>` + (r.dy && r.dy !== r.sz ? ` (ultima su ICS: ${r.dy})` : '') : r.dy && r.dy !== r.sz ? ` (ultima su ICS: ${r.dy})` : ''}</span><span class="fr" aria-label="passa a">→</span>` : '';
-    const ann = r.ann ? (r.f ? `<a class="rtp-ann" href="${esc(r.f)}" target="_blank" rel="noopener nofollow" title="Fonte dell'annuncio">annunciato ↗</a>` : '<span class="rtp-ann">annunciato</span>') + (admin() && r.k ? `<button type="button" class="rtp-via" data-via="${esc(r.k)}" title="Togli questo passaggio" aria-label="Togli">×</button>` : '') : '';
+    const ann = r.ann ? '<span class="rtp-ann" title="Passaggio annunciato, in attesa dei registri UCI">annunciato</span>' + (admin() && r.k ? `<button type="button" class="rtp-via" data-via="${esc(r.k)}" title="Togli questo passaggio" aria-label="Togli">×</button>` : '') : '';
     return `<div class="rtp-riga"><div class="rtp-nome">${nome}${ann}${sotto ? `<small>${esc(sotto)}</small>` : ''}</div>
       <div class="rtp-strada">${da}<span class="a">${esc(r.s)} <span class="rtp-liv ${r.l}" title="${LIV[r.l]}">${r.l}</span></span></div></div>`;
   }
@@ -122,7 +122,7 @@
       <div class="rtp-griglia">
         <div>${perLiv.length ? perLiv.map(([k, rr]) => `<section class="rtp-card"><h2><span class="rtp-liv ${k}">${k}</span> ${st.t === 's' ? 'Stagisti in ' + LIV[k] : LIV[k] + ' nel ' + (st.anno + 1)}<small>${rr.length} ${rr.length === 1 ? 'corridore' : 'corridori'}</small></h2>${rr.map(riga).join('')}</section>`).join('')
           : `<section class="rtp-card"><p class="rtp-vuoto">Nessun corridore per questa scelta.</p></section>`}
-          ${st.anno >= ultimo && st.t !== 's' ? `<section class="rtp-card"><p class="rtp-nota" style="margin:0">Le squadre ${st.anno + 1} saranno ufficiali quando l'UCI pubblica gli organici, di solito a gennaio. Fino ad allora qui ci sono i passaggi già annunciati (segnati «annunciato», con la fonte), che poi lasciano il posto a quelli dei registri.</p></section>` : ''}
+          ${st.anno >= ultimo && st.t !== 's' ? `<section class="rtp-card"><p class="rtp-nota" style="margin:0">Le squadre ${st.anno + 1} saranno ufficiali quando l'UCI pubblica gli organici, di solito a gennaio. Fino ad allora qui ci sono i passaggi già annunciati (segnati «annunciato»), che poi lasciano il posto a quelli dei registri.</p></section>` : ''}
           ${admin() ? formAdmin() : ''}</div>
         <aside>
           <section class="rtp-card"><h2>Fine ${st.anno} → ${st.anno + 1}</h2>
@@ -130,7 +130,7 @@
             <p class="rtp-nota" style="margin:10px 0 0">${TIPI.find(x => x[0] === st.t)[1]}, ${st.g === 'M' ? 'uomini' : 'donne'}.</p></section>
           ${topVivai.length ? `<section class="rtp-card rtp-vivai"><h2>Da dove arrivano<small>fine ${st.anno}</small></h2><ol>${topVivai.map(([n, c]) => `<li><span>${esc(n)}</span><b>${c}</b></li>`).join('')}</ol></section>` : ''}
           <section class="rtp-card"><h2>Come leggere</h2><p class="rtp-nota">Per ogni stagione, gli italiani che alla fine dell'anno passano: a sinistra della freccia la squadra con cui hanno corso, a destra quella dell'anno dopo e il suo livello. «Passano nelle UCI» sono i dilettanti che entrano per la prima volta in una squadra UCI (per gli anni più vecchi i registri possono avere lacune); «Salgono di livello» chi era già in una Continental o in una ProTeam e sale. Chi cambia squadra restando allo stesso livello non compare. Il nome porta alla scheda solo quando siamo sicuri che sia la stessa persona.</p>
-            <p class="rtp-nota">Fonte: registri squadre UCI, incrociati con lo storico ICS; i passaggi «annunciati» vengono dai giornali, con il link alla notizia. Aggiornato al ${esc(new Date(dati.aggiornato).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }))}.</p></section>
+            <p class="rtp-nota">Fonte: registri squadre UCI, incrociati con lo storico ICS; i passaggi «annunciati» vengono dalle notizie delle squadre e dei giornali. Aggiornato al ${esc(new Date(dati.aggiornato).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }))}.</p></section>
         </aside>
       </div>`;
   }
@@ -148,7 +148,7 @@
         <label>Genere${sel('g', [['M', 'Uomini'], ['F', 'Donne']], st.g)}</label>
         <label>Tipo${sel('t', [['', 'Passaggio'], ['s', 'Stagista']], '')}</label>
         <label>Id scheda ICS (facoltativo)<input name="ics" maxlength="80" placeholder="ROSSI_MARIO"></label>
-        <label class="largo">Fonte (link all'annuncio, facoltativo)<input name="f" type="url" maxlength="300" placeholder="https://"></label>
+        <label class="largo">Fonte (link all'annuncio, resta solo nei dati, facoltativo)<input name="f" type="url" maxlength="300" placeholder="https://"></label>
         <button type="submit">Aggiungi</button><p class="rtp-esito" id="rtp-esito" role="status"></p>
       </form></section>`;
   }
