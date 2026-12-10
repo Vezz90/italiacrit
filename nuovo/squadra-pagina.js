@@ -530,7 +530,15 @@
   // ---------- azioni: sempre quelle del sito ----------
   function condividi() {
     const q = vista.q;
-    window._shareTeamData = { _id: id, nome: vista.nome, cat: cat ? catLabel(cat) : '', punti: q ? q.punti : 0, pos: q && q.voce ? q.voce.pos : null, p1: q ? q.v : 0, p2: q ? q.s : 0, p3: q ? q.t : 0, p4_10: q ? q.dieci : 0, atleti: q ? q.atleti.slice().sort((a, b) => b.punti - a.punti).slice(0, 5).map(a => { const x = vista.due[disc].g.atleti[a.id] || {}; return { ...x, id: a.id, cognome: x.cognome || a.nome, nome: x.nome || '', puntiTot: a.punti }; }) : [] };
+    window._shareTeamData = { _id: id, nome: vista.nome, photo_url: vista.ov && vista.ov.photo_url ? mediaUrl(vista.ov.photo_url) : null, cat: cat ? catLabel(cat) : '', punti: q ? q.punti : 0, pos: q && q.voce ? q.voce.pos : null, p1: q ? q.v : 0, p2: q ? q.s : 0, p3: q ? q.t : 0, p4_10: q ? q.dieci : 0, atleti: q ? q.atleti.slice().sort((a, b) => b.punti - a.punti).slice(0, 5).map(a => { const x = vista.due[disc].g.atleti[a.id] || {}; return { ...x, id: a.id, cognome: x.cognome || a.nome, nome: x.nome || '', puntiTot: a.punti }; }) : [] };
+    // per il video della stagione: il miglior piazzamento del team in ogni gara e le gare vinte
+    if (q) {
+      const meglio = new Map();
+      for (const x of q.strada) { const r = x.r, p = +r.posizione, k = r.gara_id || `${r.data}|${r.nome_gara}`; if (!(p >= 1 && p <= 10) || !/^\d{4}-\d{2}-\d{2}/.test(r.data || '')) continue; const m = meglio.get(k); if (!m || p < m.p) meglio.set(k, { p, x }); }
+      const tutte = [...meglio.values()];
+      window._shareTeamData.video = { andamento: tutte.map(m => [m.x.r.data, m.p]),
+        vinte: tutte.filter(m => m.p === 1 && m.x.r.gara_id).sort((a, b) => (a.x.r.data < b.x.r.data ? 1 : -1)).map(({ x }) => ({ gara_id: x.r.gara_id, data: x.r.data, gara: x.r.nome_gara || '', atleta: (x.nomi[0] || {}).nome || '', atleta_id: (x.nomi[0] || {}).id || '', soloTag: false })) };
+    }
     window.triggerShareTeam();
   }
   const delSito = (selettore, altrimenti) => { const b = document.querySelector(selettore); if (b) b.click(); else altrimenti(); };

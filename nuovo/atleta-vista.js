@@ -320,7 +320,10 @@ function condividi(){
   const {p,d,vuoto}=attuale();if(vuoto)return avviso('Nessun risultato in questa stagione da condividere');
   const righe=d.storico?[...d.ris,...d.extra].filter(r=>r[2]>0):d.ris,c=conta({ris:righe});
   window.showShareModal('atleta',{_id:p.id,cognome:p.cognome,nome:p.nome,cat:(d.categoria||p.categoria).toUpperCase(),team:d.team,punti:d.punti??0,pos:d.pos||'-',
-    p1:c.v,p2:c.s,p3:c.t,p4_10:c.dieci-c.v-c.s-c.t,gare:c.dieci,photo_url:p.foto||null});
+    p1:c.v,p2:c.s,p3:c.t,p4_10:c.dieci-c.v-c.s-c.t,gare:c.dieci,photo_url:p.foto||null,
+    // per il video della stagione: piazzamenti nei 10 e gare vinte (le foto si cercano quando si crea il video)
+    video:{andamento:righe.filter(r=>/^\d{4}-\d{2}-\d{2}/.test(r[0])&&+r[2]>=1&&+r[2]<=10).map(r=>[r[0],+r[2]]),
+      vinte:righe.filter(r=>+r[2]===1&&r[8]).sort((x,y)=>x[0]<y[0]?1:-1).map(r=>({gara_id:r[8],data:r[0],gara:r[1],atleta_id:p.id,soloTag:!!r[10]}))}});
 }
 function duello(a,b){
   const m=new Map(b.ris.map(r=>[r[8],r[2]]));let x=0,y=0;

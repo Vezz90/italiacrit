@@ -1,5 +1,9 @@
 const path = require('path');
 const fs   = require('fs');
+// Caratteri del video della stagione per le immagini di anteprima di atleti e team:
+// vanno dati a fontconfig prima del primo uso di sharp (vedi server/og-stile-video.js).
+const ogStileVideo = require('./og-stile-video');
+ogStileVideo.preparaCaratteri(path.join(__dirname, '..', 'video', 'font'));
 
 // Carica variabili da .env.local (solo in locale, mai in produzione)
 // Le variabili già presenti nell'ambiente hanno precedenza.
@@ -972,7 +976,7 @@ const DEFAULT_OG_IMG = `${SITE_URL}/assets/og-default.png`;
 // _ogCropPosition, ecc.): Facebook cache i byte dell'immagine per URL separatamente
 // dai meta tag, e "Scrape Again" sul debugger a volte aggiorna solo i secondi —
 // un parametro di versione nell'URL costringe Facebook a trattarla come nuova.
-const OG_IMG_VERSION = 15;
+const OG_IMG_VERSION = 16;
 const GARA_OG_IMG_VERSION = 18;
 const _garaOgImageUrl = id => `${API_BASE_URL}/api/og-image/gara/${encodeURIComponent(id)}?v=${GARA_OG_IMG_VERSION}`;
 // Impronta dei risultati mostrati nell'immagine di anteprima di una gara:
@@ -14174,6 +14178,13 @@ app.get('/api/og-image/atleta/:id', async (req, res) => {
         if (idx >= 0) pos = idx + 1;
       }
       const cardData = { cognome, nome: nomeP, team: a.team_attuale || '', badge, punti: a.punti_totali || 0, pos, p1, p2, p3, p4_10 };
+      // Stile del video della stagione (come le grafiche di Condividi); se non riesce, la card di prima
+      try {
+        const photo = await getEntityPhoto('atleta', atletaId).catch(() => null);
+        const foto = photo ? await _fetchRawImageBuffer(photo).catch(() => null) : null;
+        const nuova = await ogStileVideo.immagineAtleta(cardData, { logo: _ogLogoDataUri(), foto });
+        if (nuova) return nuova;
+      } catch (e) { console.warn('[og] atleta in stile video non riuscita:', e.message); }
 
       // Card di testo piena larghezza (nome, badge, hero punti+posizione,
       // griglia statistiche) sempre come base; se l'atleta ha una foto profilo,
@@ -15232,6 +15243,15 @@ app.get('/api/og-image/team/:id', async (req, res) => {
       const races = new Set(teamRows.map(r => r.gara_id)).size;
       const riders = new Set(teamRows.map(r => r.atleta_id)).size;
       const teamCardData = { nome: teamName, punti, wins, top3, races, riders };
+      try {
+        const photo = await getEntityPhoto('team', teamId).catch(() => null);
+        const foto = photo ? await _fetchRawImageBuffer(photo).catch(() => null) : null;
+        const primi10 = teamRows.filter(r => Number(r.posizione) >= 1 && Number(r.posizione) <= 10).length;
+        const conta = {}; for (const r of teamRows) if (r.categoria) conta[r.categoria] = (conta[r.categoria] || 0) + 1;
+        const cat = String(Object.keys(conta).sort((x, y) => conta[y] - conta[x])[0] || '').replace(/_/g, ' ');
+        const nuova = await ogStileVideo.immagineTeam({ nome: teamName, badge: cat || 'TEAM', punti, vittorie: wins, podi: top3, primi10, gare: races, corridori: riders }, { logo: _ogLogoDataUri(), foto });
+        if (nuova) return nuova;
+      } catch (e) { console.warn('[og] team in stile video non riuscita:', e.message); }
 
       // Card di testo piena larghezza come base, con avatar circolare in alto
       // a destra sovrapposto se il team ha un logo/foto profilo (override

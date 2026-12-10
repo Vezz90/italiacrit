@@ -34567,6 +34567,16 @@ async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGar
   const p=SHARE_PLATFORMS[platKey]||SHARE_PLATFORMS.instagram;
   const canvas=document.createElement('canvas'); canvas.width=p.w; canvas.height=p.h;
   const ctx=canvas.getContext('2d');
+  // Atleta e team (nuova grafica): la grafica ha lo stesso stile del video della stagione
+  // (video/condividi.js). Se gli script o i caratteri non arrivano si usa la grafica di sempre.
+  if ((type==='atleta' || type==='team') && payload?.video) {
+    try {
+      await _caricaVideoScript();
+      const d = { ...payload, vittorie: [], andamento: payload.video.andamento || [] }; delete d.video;
+      const R = await window.ICSVideo.risorse(d, '/video/');
+      return window.ICSVideo.grafica(type, d, R, p.w, p.h);
+    } catch (e) { console.warn('grafica in stile video non riuscita', e); }
+  }
   const logo=await _getLogo();
   // Assicura che i webfont (Inter Tight) siano pronti prima di disegnare sul canvas
   try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch(e){}
@@ -34711,6 +34721,11 @@ window.showShareModal = async function(type, payload) {
         <button class="share-action-btn share-action-download" id="share-dl-btn" onclick="window.downloadShareCard()">⬇ Scarica</button>
         <button class="share-action-btn share-action-native" id="share-native-btn" onclick="window.nativeShare()">↗ Condividi</button>
       </div>
+      ${((type==='atleta' || type==='team') && payload?.video && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream) ? `<div class="share-actions" id="share-actions-video" style="display:flex;flex-direction:column;align-items:stretch;gap:6px">
+        <button class="share-action-btn" id="share-video-btn" style="background:linear-gradient(90deg,#e0135c,#a3124a);color:#fff;border:0" onclick="window.creaVideoCondividi()">🎬 Crea il video della stagione</button>
+        <div id="share-video-out" style="display:none;gap:8px"></div>
+        <div id="share-video-nota" style="font-size:.72rem;color:var(--text-muted);text-align:center">Video verticale con musica, per storie e reel. Si crea in tempo reale: tieni aperta questa pagina.</div>
+      </div>` : ''}
       ${((type==='gara' || type==='class') && authUser()?.role==='admin') ? `<div class="share-actions" id="share-actions-ig" style="display:flex;flex-direction:column;align-items:stretch;gap:8px"><div id="share-ig-accs" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center"></div>
         <button class="share-action-btn" id="share-ig-btn" style="flex:1;background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888);color:#fff;border:0" onclick="window.publishShareToInstagram()">📸 Pubblica su Instagram</button>
       </div>` : ''}
@@ -34736,7 +34751,66 @@ window.showShareModal = async function(type, payload) {
   await _refreshPreview();
 };
 
-window.closeShareModal=function(){const e=document.getElementById('share-overlay');if(e)e.remove();};
+window.closeShareModal=function(){const e=document.getElementById('share-overlay');if(e)e.remove();_videoCondividi.stop=true;};
+
+// ── Video della stagione (Condividi atleta e team) ─────────
+// Il video si disegna e si registra nel browser di chi condivide (video/condividi.js
+// e video/musica.js, caricati solo al primo uso): scheda, grafico dei piazzamenti
+// "a profilo di tappa", tutte le foto delle vittorie, musica a caso tra 5.
+// payload.video = { andamento:[[data,pos]], vinte:[{gara_id,data,gara,atleta,atleta_id,soloTag}] }
+const _videoCondividi = { script: null, stop: false };
+function _caricaVideoScript(){
+  if (window.ICSVideo && window.ICSMusica) return Promise.resolve();
+  if (!_videoCondividi.script) _videoCondividi.script = Promise.all(['video/musica.js?v=2','video/condividi.js?v=2'].map(src => new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = '/' + src; s.onload = ok; s.onerror = () => { _videoCondividi.script = null; no(new Error('script del video non caricato')); }; document.head.appendChild(s);
+  })));
+  return _videoCondividi.script;
+}
+// Le foto delle vittorie: per ogni gara vinta la foto con il vincitore segnato,
+// altrimenti la prima foto della gara se non ha nessuno segnato (come nella galleria della scheda)
+async function _fotoVittorieVideo(vinte){
+  if (!vinte || !vinte.length) return [];
+  const dati = await fetch(`${API_BASE}/race-photos`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  const perGara = new Map();
+  for (const p of (dati.photos || [])) { if (!p.filename || !p.gara_id) continue; if (!perGara.has(p.gara_id)) perGara.set(p.gara_id, []); perGara.get(p.gara_id).push(p); }
+  const segnati = p => String(p.atleta_ids || '').split(',').map(x => x.trim()).filter(Boolean);
+  const out = [], viste = new Set();
+  for (const v of vinte) {
+    const lista = perGara.get(v.gara_id) || [];
+    const p = lista.find(x => v.atleta_id && segnati(x).includes(v.atleta_id)) || (!v.soloTag && lista[0] && !segnati(lista[0]).length ? lista[0] : null);
+    if (!p || viste.has(p.filename)) continue;
+    viste.add(p.filename);
+    out.push({ src: `${MEDIA_BASE}/photos/${p.filename}`, gara: v.gara || '', data: v.data || '', atleta: v.atleta || '' });
+  }
+  return out;
+}
+window.creaVideoCondividi = async function(){
+  const btn = document.getElementById('share-video-btn'), out = document.getElementById('share-video-out'), nota = document.getElementById('share-video-nota');
+  const type = _shareType, payload = _sharePayload;
+  if (!btn || !payload?.video) return;
+  _videoCondividi.stop = false;
+  btn.disabled = true; out.style.display = 'none'; out.innerHTML = '';
+  try {
+    btn.textContent = '⏳ Preparo il video…';
+    const [, vittorie] = await Promise.all([_caricaVideoScript(), _fotoVittorieVideo(payload.video.vinte)]);
+    const d = { ...payload, andamento: payload.video.andamento || [], vittorie };
+    delete d.video;
+    const file = await window.ICSVideo.registra(type, d, { base: '/video/', avanzamento: p => { btn.textContent = `🎬 Creo il video… ${Math.round(p * 100)}%`; } });
+    if (_videoCondividi.stop) return;
+    const url = URL.createObjectURL(file);
+    btn.textContent = '🎬 Rifai il video (musica diversa)'; btn.disabled = false;
+    const puoi = navigator.canShare && navigator.canShare({ files: [file] });
+    out.innerHTML = `<a class="share-action-btn share-action-download" style="flex:1;text-align:center;text-decoration:none" href="${url}" download="${esc(file.name)}">⬇ Scarica il video</a>` +
+      (puoi ? `<button class="share-action-btn share-action-native" style="flex:1" id="share-video-share">↗ Condividi il video</button>` : '');
+    out.style.display = 'flex';
+    if (nota) nota.textContent = `Pronto: ${(file.size / 1048576).toFixed(1)} MB · ${file.type.includes('mp4') ? 'MP4' : 'WebM'}${file.musica ? ' · musica ' + file.musica : ''}`;
+    const sh = document.getElementById('share-video-share');
+    if (sh) sh.onclick = async () => { try { await navigator.share({ title: 'Italia Cycling Stats', files: [file] }); } catch (e) { if (e && e.name !== 'AbortError') showToast('Condivisione non riuscita: usa Scarica', 'error'); } };
+  } catch (e) {
+    btn.disabled = false; btn.textContent = '🎬 Crea il video della stagione';
+    showToast('Video non creato: ' + (e && e.message || e), 'error');
+  }
+};
 
 window.setSharePlat=async function(k){
   _sharePlatKey=k;
