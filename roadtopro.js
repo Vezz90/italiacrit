@@ -38,7 +38,7 @@
   .rtp .rtp-card h2{margin:0 0 10px;font:700 17px Montserrat,sans-serif;display:flex;align-items:center;gap:8px}
   .rtp-card h2 small{margin-left:auto;font:600 13px 'Source Sans 3',sans-serif;color:#61708a}
   .rtp-liv{display:inline-block;font:800 11px Montserrat,sans-serif;letter-spacing:.4px;padding:3px 7px;border-radius:6px;color:#fff;vertical-align:middle}
-  .rtp-liv.WT{background:#e0135c}.rtp-liv.PRO{background:#1f4e8c}.rtp-liv.CT{background:#4a5b74}
+  .rtp-liv.WT{background:#e0135c}.rtp-liv.PRO{background:#1f4e8c}.rtp-liv.CT{background:#4a5b74}.rtp-liv.CLUB{background:#8a97ab}
   .rtp-riga{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);gap:4px 14px;padding:10px 0;border-top:1px solid #eef1f5}
   .rtp-riga:first-of-type{border-top:0}
   .rtp-nome{font-weight:700;font-size:16px}
@@ -95,10 +95,10 @@
   function riga(r) {
     const nome = r.id ? `<a href="/atleta/${esc(r.id)}">${esc(r.n)}</a>` : esc(r.n);
     const sotto = r.t === 's' ? 'stagista' : r.max && r.max !== r.l ? `poi ${LIV[r.max]}` : '';
-    const da = r.da ? `<span class="da">${esc(r.da)}${r.dl ? ` <span class="rtp-liv ${r.dl}">${r.dl}</span>` : r.dy && r.dy !== r.sz ? ` (ultima su ICS: ${r.dy})` : ''}</span><span class="fr" aria-label="passa a">→</span>` : '';
+    const da = r.da ? `<span class="da">${esc(r.da)}${r.dl ? ` <span class="rtp-liv ${r.dl}" title="${LIV[r.dl]}">${r.dl}</span>` : r.t === 'p' ? ` <span class="rtp-liv CLUB" title="Società dilettantistica o juniores">CLUB</span>` + (r.dy && r.dy !== r.sz ? ` (ultima su ICS: ${r.dy})` : '') : r.dy && r.dy !== r.sz ? ` (ultima su ICS: ${r.dy})` : ''}</span><span class="fr" aria-label="passa a">→</span>` : '';
     const ann = r.ann ? (r.f ? `<a class="rtp-ann" href="${esc(r.f)}" target="_blank" rel="noopener nofollow" title="Fonte dell'annuncio">annunciato ↗</a>` : '<span class="rtp-ann">annunciato</span>') + (admin() && r.k ? `<button type="button" class="rtp-via" data-via="${esc(r.k)}" title="Togli questo passaggio" aria-label="Togli">×</button>` : '') : '';
     return `<div class="rtp-riga"><div class="rtp-nome">${nome}${ann}${sotto ? `<small>${esc(sotto)}</small>` : ''}</div>
-      <div class="rtp-strada">${da}<span class="a">${esc(r.s)}</span></div></div>`;
+      <div class="rtp-strada">${da}<span class="a">${esc(r.s)} <span class="rtp-liv ${r.l}" title="${LIV[r.l]}">${r.l}</span></span></div></div>`;
   }
 
   function disegna() {
