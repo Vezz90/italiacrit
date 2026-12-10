@@ -3,7 +3,7 @@
   'use strict';
   const e_ = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LENTE = '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
-  const VOCI = [['Home', ''], ['Risultati', 'risultati'], ['Classifiche', 'classifica'], ['Albo d’oro', 'albo'], ['Atleti', 'atleti'], ['Squadre', 'team'], ['Gare', 'gare'], ['Calendario', 'calendario'], ['Statistiche', 'statistiche'], ['Comparatore', 'comparatore'], ['Media', 'media']];
+  const VOCI = [['Home', ''], ['Risultati', 'risultati'], ['Classifiche', 'classifica'], ['Albo d’oro', 'albo'], ['Atleti', 'atleti'], ['Squadre', 'team'], ['Gare', 'gare'], ['Calendario', 'calendario'], ['Statistiche', 'statistiche'], ['Comparatore', 'comparatore'], ['Road to Pro', 'road-to-pro'], ['Media', 'media']];
 
   const STILE_CONTO = `
     .conto-admin{position:relative}

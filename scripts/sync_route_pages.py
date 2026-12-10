@@ -27,6 +27,7 @@ PAGES = {
     'regolamento': ("Regolamento punteggi e classifiche | ICS", "Come vengono calcolati i punti e le classifiche di Italia Cycling Stats."),
     'privacy':     ("Privacy e cookie | Italia Cycling Stats", "Come Italia Cycling Stats tratta i dati di visitatori e iscritti, quali cookie usa e come esercitare i tuoi diritti."),
     'record':      ("Record e primati del ciclismo agonistico italiano | ICS", "I record e i primati di atleti e team del ciclismo agonistico italiano."),
+    'road-to-pro': ("Road to Pro: gli italiani che passano professionisti | ICS", "Anno per anno, i corridori italiani che a fine stagione passano in una squadra UCI (Continental, ProTeam, WorldTeam): da quale squadra partono e dove arrivano."),
 }
 
 
@@ -70,6 +71,28 @@ def athlete_directory(page):
                            f'    <ul style="padding-inline-start:2rem">\n{items}\n    </ul>')
 
 
+def road_to_pro_summary(page):
+    # testo leggibile anche senza JavaScript: i passaggi dell'ultima stagione (annunciati e da registri UCI)
+    rows = read_data('road-to-pro.json').get('righe', [])
+    try:
+        ann = read_data('road-to-pro-annunciati.json').get('righe', [])
+    except FileNotFoundError:
+        ann = []
+    tutte = [r for r in rows + ann if r.get('t') in ('p', 'g')]
+    if not tutte:
+        return initial_content(page, 'Road to Pro', '    <p>Gli italiani che passano nelle squadre UCI.</p>')
+    anno = max(r['a'] for r in tutte)
+    livelli = {'WT': 'WorldTeam', 'PRO': 'ProTeam', 'CT': 'Continental'}
+    scelte = sorted((r for r in tutte if r['a'] == anno), key=lambda r: (['WT', 'PRO', 'CT'].index(r['l']), r['n']))
+    items = '\n'.join(
+        f'      <li>{html.escape(r["n"])}: {html.escape(r.get("da") or "")}{" → " if r.get("da") else ""}'
+        f'{html.escape(r["s"])} ({livelli[r["l"]]})</li>'
+        for r in scelte
+    )
+    return initial_content(page, f'Road to Pro: chi passa professionista a fine {anno - 1}',
+                           f'    <ul style="padding-inline-start:2rem">\n{items}\n    </ul>')
+
+
 def regional_summary(page, name, stats):
     period = f"{stats['from']}–{stats['to']}"
     counts = stats['counts']
@@ -101,6 +124,8 @@ def main():
         out = sub(r'<meta name="twitter:description" content=".*?" />', f'<meta name="twitter:description" content="{d}" />', out)
         if slug == 'atleti':
             out = athlete_directory(out)
+        if slug == 'road-to-pro':
+            out = road_to_pro_summary(out)
         out = out.replace('\n', nl)
         path = os.path.join(ROOT, slug + '.html')
         old = open(path, encoding='utf-8', newline='').read() if os.path.exists(path) else None

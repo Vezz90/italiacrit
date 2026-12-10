@@ -811,6 +811,7 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
       ...['abruzzo', 'basilicata', 'calabria', 'campania', 'emilia-romagna', 'friuli-venezia-giulia', 'lazio', 'liguria', 'lombardia', 'marche', 'molise', 'piemonte', 'puglia', 'sardegna', 'sicilia', 'toscana', 'trentino-alto-adige', 'umbria', 'valle-d-aosta', 'veneto']
         .map(r => ({ loc: `${CANONICAL}/statistiche/regione/${r}`, priority: '0.5', changefreq: 'monthly' })),
       { loc: `${CANONICAL}/comparatore`,   priority: '0.4', changefreq: 'monthly' },
+      { loc: `${CANONICAL}/road-to-pro`,   priority: '0.5', changefreq: 'weekly' },
       { loc: `${CANONICAL}/regolamento`,   priority: '0.3', changefreq: 'monthly' },
       { loc: `${CANONICAL}/privacy`,        priority: '0.2', changefreq: 'yearly' },
       { loc: `${CANONICAL}/record`,        priority: '0.4', changefreq: 'weekly' },
