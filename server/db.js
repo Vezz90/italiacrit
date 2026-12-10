@@ -577,6 +577,19 @@ async function migrate() {
     `ALTER TABLE message_reports ENABLE ROW LEVEL SECURITY`,
     `REVOKE ALL ON TABLE message_blocks, message_reports FROM anon, authenticated`,
     `REVOKE ALL ON SEQUENCE message_reports_id_seq FROM anon, authenticated`,
+    // 10/12/2026: lo stesso telefono riceve le notifiche di tutti gli account con cui ci si è entrati.
+    // push_subscriptions resta una riga per dispositivo; qui gli account legati a ogni dispositivo.
+    `CREATE TABLE IF NOT EXISTS push_subscription_users (
+      endpoint   TEXT NOT NULL REFERENCES push_subscriptions(endpoint) ON DELETE CASCADE,
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (endpoint, user_id)
+    )`,
+    `INSERT INTO push_subscription_users (endpoint, user_id)
+       SELECT endpoint, user_id FROM push_subscriptions WHERE user_id IS NOT NULL ON CONFLICT DO NOTHING`,
+    `CREATE INDEX IF NOT EXISTS idx_push_subscription_users_user ON push_subscription_users(user_id)`,
+    `ALTER TABLE push_subscription_users ENABLE ROW LEVEL SECURITY`,
+    `REVOKE ALL ON TABLE push_subscription_users FROM anon, authenticated`,
   ];
   for (const sql of migrations) {
     try { await run(sql); } catch (e) { console.warn('[migrate]', e.message); }

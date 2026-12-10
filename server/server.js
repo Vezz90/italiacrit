@@ -292,7 +292,11 @@ async function sendPushToUser(userId, { title, body, url }) {
   if (!webpush || !VAPID_PUBLIC || !VAPID_PRIVATE || !userId) return { sent: 0 };
   let sent = 0;
   try {
-    const subs = await rawQuery(`SELECT * FROM push_subscriptions WHERE user_id=$1`, [userId]).then(r => r.rows);
+    // tutti i dispositivi legati all'account, anche se dopo ci si è entrati con un altro account (10/12/2026)
+    const subs = await rawQuery(
+      `SELECT ps.* FROM push_subscriptions ps
+       WHERE ps.user_id=$1 OR EXISTS (SELECT 1 FROM push_subscription_users pu WHERE pu.endpoint=ps.endpoint AND pu.user_id=$1)`,
+      [userId]).then(r => r.rows);
     const payload = JSON.stringify({ title, body, url: url || '/' });
     await Promise.all(subs.map(async s => {
       try {
@@ -316,7 +320,9 @@ async function sendPushToAdmins({ title, body, url }) {
   let sent = 0;
   try {
     const subs = await rawQuery(
-      `SELECT ps.* FROM push_subscriptions ps JOIN users u ON u.id = ps.user_id WHERE u.role = 'admin'`
+      `SELECT ps.* FROM push_subscriptions ps
+       WHERE EXISTS (SELECT 1 FROM users u WHERE u.role = 'admin' AND (u.id = ps.user_id
+               OR EXISTS (SELECT 1 FROM push_subscription_users pu WHERE pu.endpoint = ps.endpoint AND pu.user_id = u.id)))`
     ).then(r => r.rows);
     const payload = JSON.stringify({ title, body, url: url || '/' });
     await Promise.all(subs.map(async s => {
@@ -5226,6 +5232,10 @@ app.post('/api/push/subscribe', _pushLimiter, async (req, res) => {
        ON CONFLICT (endpoint) DO UPDATE SET p256dh=$2, auth=$3, user_id=COALESCE($4, push_subscriptions.user_id)`,
       [subscription.endpoint, subscription.keys.p256dh, subscription.keys.auth, userId]
     );
+    // 10/12/2026: il dispositivo resta legato anche agli account con cui ci si era entrati prima
+    if (userId) await rawQuery(
+      `INSERT INTO push_subscription_users (endpoint, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+      [subscription.endpoint, userId]);
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
