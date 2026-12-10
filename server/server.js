@@ -3077,22 +3077,25 @@ app.get('/api/profile/details', requireAuth, async (req, res) => {
 app.patch('/api/profile/details', requireAuth, async (req, res) => {
   try {
     const b = req.body || {};
-    const clip = (v, n) => String(v ?? '').trim().slice(0, n);
     const prima = (await queries.getUserDetails(req.user.id)) || {};
+    // Un campo che la richiesta non manda resta com'era: chi ha una scheda atleta collegata
+    // non manda più squadra e anno di nascita (li legge dalla scheda), e non devono sparire
+    // (l'anno di nascita serve anche alle regole dei messaggi).
+    const clip = (k, n) => String((Object.prototype.hasOwnProperty.call(b, k) ? b[k] : prima[k]) ?? '').trim().slice(0, n);
     const details = await queries.upsertUserDetails({
       user_id:        req.user.id,
-      bio:            clip(b.bio, 500),
-      location:       clip(b.location, 120),
-      instagram:      clip(b.instagram, 120),
-      facebook:       clip(b.facebook, 200),
-      strava:         clip(b.strava, 200),
-      website:        clip(b.website, 200),
-      specialty:      clip(b.specialty, 60),
-      birth_year:     clip(b.birth_year, 10),
-      favorite_team:  clip(b.favorite_team, 120),
-      staff_role:     clip(b.staff_role, 80),
-      public_contact: clip(b.public_contact, 160),
-      favorite_rider: clip(b.favorite_rider, 120),
+      bio:            clip('bio', 500),
+      location:       clip('location', 120),
+      instagram:      clip('instagram', 120),
+      facebook:       clip('facebook', 200),
+      strava:         clip('strava', 200),
+      website:        clip('website', 200),
+      specialty:      clip('specialty', 60),
+      birth_year:     clip('birth_year', 10),
+      favorite_team:  clip('favorite_team', 120),
+      staff_role:     clip('staff_role', 80),
+      public_contact: clip('public_contact', 160),
+      favorite_rider: clip('favorite_rider', 120),
     });
     const CAMPI = ['bio', 'location', 'instagram', 'facebook', 'strava', 'website', 'specialty', 'birth_year', 'favorite_team', 'staff_role', 'public_contact', 'favorite_rider'];
     const cambiati = CAMPI.filter(f => String(prima[f] ?? '') !== String(details[f] ?? ''));

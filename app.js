@@ -36310,20 +36310,87 @@ window._regSelectAtleta = function(id, label, team) {
   }
 };
 
+// ── Ricerca delle squadre del sito (iscrizione e profilo) ─────────────────────
+// Prima si confrontava il testo così com'era: «ASD Ciclistica Fiorentina» non trovava
+// «A.S.D. CICLISTICA FIORENTINA» (punti, accenti, parole in ordine diverso) e il campo
+// squadra del profilo non cercava affatto. Qui: squadre della strada e del ciclocross,
+// confronto senza punteggiatura/accenti, ogni parola deve esserci (in qualsiasi ordine);
+// sigle come ASD, GS, SSD non sono obbligatorie.
+const _SQ_SIGLE = new Set(['asd', 'ssd', 'ssdrl', 'srl', 'gs', 'gc', 'uc', 'sc', 'vc', 'ac', 'as', 'us', 'cs', 'ss', 'a', 's', 'd', 'team', 'ciclistica', 'ciclismo', 'ciclistico']);
+function _sqNorm(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function _squadreSito() {
+  const out = new Map();
+  const add = (gd) => {
+    for (const [id, t] of Object.entries((gd && gd.teams) || {})) {
+      if (!t || !t.nome) continue;
+      const n = (t.atleti && t.atleti.length) || 0;
+      const e = out.get(id);
+      if (e) { e.n = Math.max(e.n, n); continue; }
+      const k = _sqNorm(t.nome);
+      out.set(id, { id, nome: String(t.nome).trim(), n, k, kc: k.replace(/ /g, '') });
+    }
+  };
+  add(typeof globalData !== 'undefined' ? globalData : null);
+  try { add(window.CX && window.CX.otherGd && window.CX.otherGd()); } catch (_) {}
+  return [...out.values()];
+}
+function _cercaSquadre(q, max = 8) {
+  const nq = _sqNorm(q);
+  if (nq.length < 2) return [];
+  const tutte = nq.split(' ');
+  const parole = tutte.filter(w => !_SQ_SIGLE.has(w));
+  const usa = parole.length ? parole : tutte;
+  return _squadreSito()
+    .filter(t => usa.every(w => t.k.includes(w) || t.kc.includes(w)))
+    .map(t => ({ ...t, s: t.k.startsWith(nq) || t.kc.startsWith(nq.replace(/ /g, '')) ? 0 : t.k.split(' ').some(w => w.startsWith(usa[0])) ? 1 : 2 }))
+    .sort((a, b) => a.s - b.s || b.n - a.n || a.nome.localeCompare(b.nome))
+    .slice(0, max);
+}
+// Elenco a tendina sotto un campo di testo: scrivendo propone le squadre del sito,
+// cliccando ne mette il nome esatto. Si può sempre lasciare il nome scritto a mano.
+function _sqTendina(input) {
+  if (!input || input.dataset.sqTendina) return;
+  input.dataset.sqTendina = '1';
+  input.setAttribute('autocomplete', 'off');
+  const box = document.createElement('div');
+  // sopra il resto del modulo (non lo spinge giù) e abbastanza larga anche in una colonna stretta
+  box.style.cssText = 'position:absolute;left:0;top:100%;z-index:50;min-width:min(280px,90vw);width:100%;box-sizing:border-box;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);box-shadow:0 6px 18px rgba(0,0,0,.18);display:none;max-height:220px;overflow-y:auto;font-size:.85rem;margin-top:2px;text-align:left;font-weight:400;text-transform:none;letter-spacing:normal';
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:relative';
+  input.insertAdjacentElement('beforebegin', wrap);
+  wrap.appendChild(input);
+  wrap.appendChild(box);
+  const mostra = () => {
+    const ris = _cercaSquadre(input.value);
+    if (!ris.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.innerHTML = ris.map(t => `<div data-nome="${esc(t.nome)}" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border-subtle)"><strong>${esc(t.nome)}</strong>${t.n ? `<span style="color:var(--text-muted);font-size:.76rem;margin-left:8px">${t.n} atleti</span>` : ''}</div>`).join('');
+    box.style.display = 'block';
+  };
+  input.addEventListener('input', mostra);
+  input.addEventListener('focus', () => { if (input.value.trim().length >= 2) mostra(); });
+  input.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; }, 150));
+  box.addEventListener('mousedown', (ev) => {
+    const r = ev.target.closest('[data-nome]');
+    if (!r) return;
+    ev.preventDefault();
+    input.value = r.dataset.nome;
+    box.style.display = 'none';
+  });
+}
+
 // Ricerca team nel form registrazione
 window._regTeamSearch = function(q) {
   const results = document.getElementById('reg-team-results');
   if (!results) return;
   if (!q || q.length < 2) { results.style.display = 'none'; return; }
-  const teams = globalData?.teams || {};
-  const matches = Object.entries(teams)
-    .filter(([, t]) => (t.nome || '').toLowerCase().includes(q.toLowerCase()))
-    .slice(0, 8);
+  const matches = _cercaSquadre(q, 8);
   results.style.display = 'block';
-  results.innerHTML = (matches.length ? matches.map(([id, t]) =>
+  results.innerHTML = (matches.length ? matches.map(t =>
     `<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border-subtle)"
-          onmousedown="window._regSelectTeam('${escJs(id)}','${escJs((t.nome||''))}')">
-      <strong>${esc(t.nome||id)}</strong>
+          onmousedown="window._regSelectTeam('${escJs(t.id)}','${escJs(t.nome)}')">
+      <strong>${esc(t.nome)}</strong>${t.n ? `<span style="color:var(--text-muted);font-size:.76rem;margin-left:8px">${t.n} atleti</span>` : ''}
     </div>`).join('') : '') +
     `<div style="padding:8px 12px;color:var(--text-muted);font-size:.78rem;cursor:pointer"
           onmousedown="window._regSelectTeam('', document.getElementById('reg-team-search').value)">
@@ -36495,17 +36562,22 @@ async function renderCompletaProfilo() {
     det = (await apiCall('/profile/details')).details || {};
     if (user.role === 'genitore' || user.role === 'parente') famiglia = (await apiCall('/profile')).profile;
   } catch (e) { window.location.hash = '/profilo'; return; }
-  _cpDisegna(user, comp, det, famiglia);
+  // Atleta con la scheda collegata: squadra, categoria e anno si leggono dalla scheda
+  let sito = null;
+  if (comp && comp.entity && comp.entity.type === 'atleta') sito = await _datiAtletaSito(comp.entity.id).catch(() => ({ atleta_id: comp.entity.id }));
+  _cpDisegna(user, comp, det, famiglia, sito);
 }
 
-function _cpDisegna(user, comp, det, famiglia) {
+function _cpDisegna(user, comp, det, famiglia, sito) {
   const role = user.role;
   const ent = comp && comp.entity;
   _track('passo2_aperto');
   if (ent || (famiglia && famiglia.some(f => f.status === 'active'))) _track('collegato');
   window._cpDet = det;
   window._cpRole = role;
-  const campi = _CP_CAMPI[role] || [];
+  // con la scheda atleta collegata l'anno di nascita non si chiede: lo mostra il riquadro «dati dalla scheda»
+  const campi = (_CP_CAMPI[role] || []).filter(([k]) => !(sito && k === 'birth_year'));
+  window._cpCampi = campi;
   const inp = 'width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--border-subtle);border-radius:8px;background:var(--bg-card);color:var(--text-primary);font-size:.9rem;font-family:inherit';
 
   // Foto profilo (atleta, team, media): mostra quella che c'è già
@@ -36588,18 +36660,19 @@ function _cpDisegna(user, comp, det, famiglia) {
             <p class="auth-sub">Qualche minuto e il tuo profilo è pronto. Tutto si può cambiare quando vuoi.</p>
           </div>
           <div id="cp-err" class="auth-error" style="display:none"></div>
-          ${fotoHtml}${famHtml}${campiHtml}
+          ${fotoHtml}${sito ? _datiSitoHtml(sito) : ''}${famHtml}${campiHtml}
           <button type="button" class="${(!ent && role === 'media') ? 'auth-btn auth-btn-secondary' : 'auth-btn'}" id="cp-salva" data-lbl="${campi.length ? 'Salva e vai al mio profilo' : 'Vai al mio profilo'}" style="margin-top:6px" onclick="window._cpSalva()">${campi.length ? 'Salva e vai al mio profilo' : 'Vai al mio profilo'}</button>
           <div style="text-align:center;margin-top:12px"><a href="#/profilo" style="font-size:.86rem;color:var(--text-muted);text-decoration:underline">Lo faccio dopo</a></div>
         </div>
       </div>
     </div>`);
+  _sqTendina(document.getElementById('cp-favorite_team'));
 }
 
 window._cpSalva = async function() {
   const btn = document.getElementById('cp-salva');
   const err = document.getElementById('cp-err');
-  const campi = _CP_CAMPI[window._cpRole] || [];
+  const campi = window._cpCampi || _CP_CAMPI[window._cpRole] || [];
   const nuovo = {};
   for (const k of _CP_TUTTI) nuovo[k] = (window._cpDet && window._cpDet[k]) || '';
   for (const [k] of campi) { const el = document.getElementById('cp-' + k); if (el) nuovo[k] = el.value.trim(); }
@@ -36831,7 +36904,7 @@ async function renderMyProfile() {
     else if (user.role === 'admin')       await _dashAdmin(el, user);
     else el.innerHTML = `<p style="color:var(--text-muted)">Pannello non disponibile per il ruolo "${esc(user.role)}".</p>`;
     // Card "Il mio profilo" (campi personali) per tutti i ruoli tranne admin
-    if (user.role !== 'admin') _injectProfileFieldsCard(el, user);
+    if (user.role !== 'admin') _injectProfileFieldsCard(el, user, profile);
   } catch(err) {
     const el = document.getElementById('dash-body');
     if (el) el.innerHTML = `
@@ -36850,7 +36923,66 @@ window.doLogout = function() {
 
 // ── CARD "IL MIO PROFILO" (campi personali, tutti i ruoli) ────────────────────
 
-async function _injectProfileFieldsCard(el, user) {
+// Atleta con la scheda collegata e verificata: l'id della scheda (altrimenti null)
+function _atletaCollegatoId(user, profile) {
+  return (user && user.role === 'atleta' && profile && !Array.isArray(profile) && profile.status === 'active' && profile.atleta_id) ? profile.atleta_id : null;
+}
+
+// Dati che il sito conosce già di un atleta, letti ogni volta dalla scheda (mai copiati nel
+// profilo): così il cambio di squadra a inizio stagione, la nuova categoria o una correzione
+// dell'admin si vedono da soli. Stessa precedenza della pagina atleta: correzioni dell'admin,
+// poi la stagione caricata (strada o ciclocross), poi l'archivio storico.
+async function _datiAtletaSito(atleta_id) {
+  const ov = await getEntityOverrides('atleta', atleta_id).catch(() => ({})) || {};
+  const gd = (typeof globalData !== 'undefined' && globalData) || {};
+  let a = gd.athletes && gd.athletes[atleta_id];
+  if (!a && typeof _ensurePcsAthletesLoaded === 'function') {
+    try { await _ensurePcsAthletesLoaded(); } catch (_) {}
+    a = gd.athletes && gd.athletes[atleta_id];
+  }
+  let altro = null;
+  try { altro = window.CX && window.CX.otherGd && window.CX.otherGd()?.athletes?.[atleta_id]; } catch (_) {}
+  let storico = null;
+  try { storico = await _ciclismoResultsOnce(atleta_id); } catch (_) {}
+  const righe = (storico && Array.isArray(storico.risultati)) ? storico.risultati : [];
+  const ultima = righe.reduce((m, r) => (r && r.team && (!m || String(r.data || r.stagione || '') > String(m.data || m.stagione || ''))) ? r : m, null);
+
+  const cognome = ov.cognome || (a && a.cognome) || (altro && altro.cognome) || '';
+  const nome = ov.nome || (a && a.nome) || (altro && altro.nome) || '';
+  let team = ov.team || (a && a.team_attuale) || (altro && altro.team_attuale) || '';
+  let teamId = ov.team_id || (a && a.team_id) || (altro && altro.team_id) || '';
+  let teamQuando = '';
+  if (ov.team && !ov.team_id) {
+    const tn = String(ov.team).trim().toLowerCase();
+    const t = Object.values(gd.teams || {}).find(x => String(x.nome || '').trim().toLowerCase() === tn);
+    teamId = t ? t.id : '';
+  }
+  if (!team && ultima) { team = ultima.team; teamId = ''; teamQuando = ultima.stagione ? `ultima squadra nota, ${ultima.stagione}` : 'ultima squadra nota'; }
+  if (teamId && !((gd.teams && gd.teams[teamId]) || (altro && window.CX?.otherGd?.()?.teams?.[teamId]))) teamId = '';
+  const catCode = ov.categoria || (typeof athleteHomeCat === 'function' && athleteHomeCat(atleta_id)) || (a && a.categoria) || (altro && altro.categoria) || '';
+  const categoria = catCode ? catLabel(catCode) : (ultima && ultima.categoria) || '';
+  const anno = (ov.anno_nascita && String(ov.anno_nascita)) || (storico && _athBirthYear(storico.data_nascita)) || '';
+  return { atleta_id, nome: `${cognome} ${nome}`.trim(), team, teamId, teamQuando, categoria, anno: anno ? String(anno) : '' };
+}
+
+// Riquadro «Dati dal sito» (sola lettura) per chi ha la scheda atleta collegata
+function _datiSitoHtml(x) {
+  const riga = (et, val) => `<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--border-subtle);font-size:.86rem"><span style="color:var(--text-muted);min-width:104px;flex:none">${et}</span><span style="color:var(--text-primary);font-weight:600">${val}</span></div>`;
+  const nd = '<span style="color:var(--text-muted);font-weight:400">non ancora nei dati</span>';
+  const team = x.team
+    ? (x.teamId ? `<a href="#/team/${esc(x.teamId)}" style="color:inherit">${esc(x.team)}</a>` : esc(x.team)) + (x.teamQuando ? ` <span style="color:var(--text-muted);font-weight:400;font-size:.78rem">(${esc(x.teamQuando)})</span>` : '')
+    : nd;
+  return `<div id="pf-dati-sito" style="padding:10px 12px;background:var(--bg-elevated);border-radius:10px;margin-bottom:12px">
+      <div style="font-size:.74rem;letter-spacing:.06em;color:var(--text-muted);margin-bottom:2px">DATI DALLA TUA SCHEDA ATLETA</div>
+      ${riga('Nome', x.nome ? esc(x.nome) : nd)}
+      ${riga('Squadra', team)}
+      ${riga('Categoria', x.categoria ? esc(x.categoria) : nd)}
+      ${riga('Anno di nascita', x.anno ? esc(x.anno) : nd)}
+      <div style="font-size:.76rem;color:var(--text-muted);margin-top:8px;line-height:1.4">Si aggiornano da soli con i risultati (per esempio quando cambi squadra). Qualcosa non va? Scrivici a info@italiacyclingstats.com. <a href="#/atleta/${esc(x.atleta_id)}" style="color:var(--accent)">Vedi la scheda →</a></div>
+    </div>`;
+}
+
+async function _injectProfileFieldsCard(el, user, profile) {
   const grid = el.querySelector('.dash-grid');
   const card = document.createElement('div');
   card.className = 'dash-card';
@@ -36858,16 +36990,31 @@ async function _injectProfileFieldsCard(el, user) {
   card.innerHTML = `<div class="admin-loading">Caricamento profilo…</div>`;
   if (grid) grid.prepend(card); else el.prepend(card);
   let details = {};
-  try { const d = await apiCall('/profile/details'); details = d.details || {}; } catch {}
-  _renderProfileFieldsCard(card, user, details);
+  const collegato = _atletaCollegatoId(user, profile);
+  const [d, sito] = await Promise.all([
+    apiCall('/profile/details').catch(() => ({})),
+    collegato ? _datiAtletaSito(collegato).catch(() => null) : null,
+  ]);
+  details = (d && d.details) || {};
+  _renderProfileFieldsCard(card, user, details, collegato ? (sito || { atleta_id: collegato }) : null);
 }
 
-function _renderProfileFieldsCard(card, user, d) {
+function _renderProfileFieldsCard(card, user, d, sito) {
   const role = user.role;
   const f = (k) => esc(d[k] || '');
+  window._pfCollegato = !!sito;
   // Campi comuni a tutti i ruoli
   let roleFields = '';
-  if (role === 'atleta') {
+  if (role === 'atleta' && sito) {
+    // Scheda collegata: squadra e anno di nascita arrivano dalla scheda (riquadro sopra)
+    roleFields = `
+      <label class="pf-label">Specialità
+        <select id="pf-specialty" class="pf-input">
+          ${SPECIALITA_OPTS.map(o => `<option value="${o}" ${d.specialty===o?'selected':''}>${o||'— seleziona —'}</option>`).join('')}
+        </select>
+      </label>
+      <label class="pf-label">Corridore preferito<input type="text" id="pf-favorite_rider" class="pf-input" value="${f('favorite_rider')}" placeholder="es. Tadej Pogačar" /></label>`;
+  } else if (role === 'atleta') {
     const reqStar = '<span style="color:var(--red-hot)">*</span>';
     roleFields = `
       <label class="pf-label">Specialità ${reqStar}
@@ -36876,7 +37023,7 @@ function _renderProfileFieldsCard(card, user, d) {
         </select>
       </label>
       <label class="pf-label">Anno di nascita ${reqStar}<input type="text" id="pf-birth_year" class="pf-input" value="${f('birth_year')}" placeholder="es. 2007" required /></label>
-      <label class="pf-label">Team di appartenenza ${reqStar}<input type="text" id="pf-favorite_team" class="pf-input" value="${f('favorite_team')}" placeholder="es. ASD Ciclistica Fiorentina" required /></label>
+      <label class="pf-label">Team di appartenenza ${reqStar}<input type="text" id="pf-favorite_team" class="pf-input" value="${f('favorite_team')}" placeholder="Scrivi e scegli la tua squadra" required /></label>
       <label class="pf-label">Corridore preferito<input type="text" id="pf-favorite_rider" class="pf-input" value="${f('favorite_rider')}" placeholder="es. Tadej Pogačar" /></label>`;
   } else if (role === 'team') {
     roleFields = `
@@ -36884,16 +37031,18 @@ function _renderProfileFieldsCard(card, user, d) {
       <label class="pf-label">Contatto pubblico<input type="text" id="pf-public_contact" class="pf-input" value="${f('public_contact')}" placeholder="email o telefono pubblico" /></label>`;
   } else if (role === 'appassionato' || role === 'genitore' || role === 'parente') {
     roleFields = `
-      <label class="pf-label">Team preferito<input type="text" id="pf-favorite_team" class="pf-input" value="${f('favorite_team')}" placeholder="Squadra preferita" /></label>
+      <label class="pf-label">Team preferito<input type="text" id="pf-favorite_team" class="pf-input" value="${f('favorite_team')}" placeholder="Scrivi e scegli una squadra" /></label>
       <label class="pf-label">Corridore preferito<input type="text" id="pf-favorite_rider" class="pf-input" value="${f('favorite_rider')}" placeholder="es. Tadej Pogačar" /></label>`;
   }
 
+  const obblig = role === 'atleta' && !sito;
   card.innerHTML = `
     <div class="dash-card-title"><span>📝</span>Il mio profilo</div>
-    ${role === 'atleta' ? `<p style="font-size:.74rem;color:var(--text-muted);margin:0 0 8px"><span style="color:var(--red-hot)">*</span> Campi obbligatori</p>` : ''}
+    ${sito ? _datiSitoHtml(sito) : ''}
+    ${obblig ? `<p style="font-size:.74rem;color:var(--text-muted);margin:0 0 8px"><span style="color:var(--red-hot)">*</span> Campi obbligatori</p>` : ''}
     <div class="pf-grid">
       <label class="pf-label pf-full">Bio<textarea id="pf-bio" class="pf-input" rows="2" placeholder="Una breve presentazione">${f('bio')}</textarea></label>
-      <label class="pf-label${role==='atleta'?' pf-required':''}">Località${role==='atleta'?' <span style="color:var(--red-hot)">*</span>':''}<input type="text" id="pf-location" class="pf-input" value="${f('location')}" placeholder="Città / Regione"${role==='atleta'?' required':''} /></label>
+      <label class="pf-label${obblig?' pf-required':''}">Località${obblig?' <span style="color:var(--red-hot)">*</span>':''}<input type="text" id="pf-location" class="pf-input" value="${f('location')}" placeholder="Città / Regione"${obblig?' required':''} /></label>
       ${roleFields}
       <label class="pf-label">Instagram<input type="text" id="pf-instagram" class="pf-input" value="${f('instagram')}" placeholder="@handle o URL" /></label>
       <label class="pf-label">Facebook<input type="text" id="pf-facebook" class="pf-input" value="${f('facebook')}" placeholder="pagina o URL" /></label>
@@ -36903,6 +37052,8 @@ function _renderProfileFieldsCard(card, user, d) {
       <button class="dash-btn dash-btn--primary" id="pf-save" onclick="window.saveProfileDetails(this)">Salva profilo</button>
       <span id="pf-msg" style="font-size:.8rem;color:var(--text-muted)"></span>
     </div>`;
+  // Squadra (di appartenenza o preferita): propone le squadre del sito mentre si scrive
+  _sqTendina(card.querySelector('#pf-favorite_team'));
 }
 
 // Partecipazione gara — toggle 3 stati
@@ -36930,7 +37081,8 @@ window.saveProfileDetails = async function(btn) {
   const msg = document.getElementById('pf-msg');
   // Validazione campi obbligatori per atleta
   const user = authUser();
-  if (user?.role === 'atleta') {
+  // Con la scheda atleta collegata squadra e anno di nascita vengono dalla scheda: nessun obbligo
+  if (user?.role === 'atleta' && !window._pfCollegato) {
     if (!val('pf-specialty')) { if (msg) { msg.textContent = 'Specialità obbligatoria'; msg.style.color = 'var(--red-hot)'; } return; }
     if (!val('pf-birth_year')) { if (msg) { msg.textContent = 'Anno di nascita obbligatorio'; msg.style.color = 'var(--red-hot)'; } return; }
     if (!val('pf-favorite_team')) { if (msg) { msg.textContent = 'Team di appartenenza obbligatorio'; msg.style.color = 'var(--red-hot)'; } return; }
@@ -36938,14 +37090,10 @@ window.saveProfileDetails = async function(btn) {
   }
   if (btn) { btn.disabled = true; btn.textContent = 'Salvataggio…'; }
   try {
-    await apiCall('/profile/details', { method: 'PATCH', body: {
-      bio: val('pf-bio'), location: val('pf-location'),
-      instagram: val('pf-instagram'), facebook: val('pf-facebook'),
-      strava: val('pf-strava'), website: val('pf-website'),
-      specialty: val('pf-specialty'), birth_year: val('pf-birth_year'),
-      favorite_team: val('pf-favorite_team'), staff_role: val('pf-staff_role'),
-      public_contact: val('pf-public_contact'), favorite_rider: val('pf-favorite_rider'),
-    }});
+    // Si mandano solo i campi presenti nel riquadro: gli altri il server li lascia come sono
+    const body = {};
+    for (const k of _CP_TUTTI) { const el = document.getElementById('pf-' + k); if (el) body[k] = (el.value || '').trim(); }
+    await apiCall('/profile/details', { method: 'PATCH', body });
     if (msg) { msg.textContent = '✓ Salvato'; msg.style.color = 'var(--green-pos, #16a34a)'; }
   } catch (e) {
     if (msg) { msg.textContent = 'Errore: ' + e.message; msg.style.color = 'var(--red-hot)'; }
@@ -37162,7 +37310,7 @@ async function _dashAtleta(el, user, profile) {
           ${atleta_id ? `<a href="#/atleta/${esc(atleta_id)}" class="dash-btn dash-btn--outline dash-btn--sm">👁 Vedi il mio profilo →</a>` : ''}
         </div>
         ${profile.fci_code ? `<div style="font-size:.8rem;color:var(--text-muted)">Tessera FCI: <strong>${esc(profile.fci_code)}</strong></div>` : ''}
-        ${profile.team ? `<div style="font-size:.84rem;color:var(--text-muted);margin-top:4px">Team dichiarato: <strong style="color:var(--text-primary)">${esc(profile.team)}</strong></div>` : ''}
+        ${profile.team && !atleta_id ? `<div style="font-size:.84rem;color:var(--text-muted);margin-top:4px">Team dichiarato: <strong style="color:var(--text-primary)">${esc(profile.team)}</strong></div>` : ''}
         ${!atleta_id ? `<div style="font-size:.78rem;color:var(--text-muted);margin-top:6px;padding:8px;background:var(--bg-base);border-radius:6px">⚠️ Il profilo non è ancora associato a un atleta nei dati FCI — in attesa di verifica admin.</div>` : ''}
         <div class="dash-stats-row" style="margin-top:10px">
           <div class="dash-stat"><div class="dash-stat-val">${totalGare}</div><div class="dash-stat-lbl">Gare</div></div>
@@ -37178,7 +37326,7 @@ async function _dashAtleta(el, user, profile) {
         <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:800;color:var(--text-primary);margin-bottom:6px">${esc(teamData.nome||teamId)}</div>
         <div style="font-size:.82rem;color:var(--text-muted);margin-bottom:10px">${teamData.atleti ? teamData.atleti.length + ' atleti in rosa' : ''}</div>
         <a href="#/team/${esc(teamId)}" class="dash-btn dash-btn--outline dash-btn--sm">👥 Vai alla scheda team →</a>
-      </div>` : profile.team ? `
+      </div>` : (profile.team && !atleta_id) ? `
       <div class="dash-card">
         <div class="dash-card-title"><span>👥</span>Il tuo team</div>
         <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:800;color:var(--text-primary);margin-bottom:6px">${esc(profile.team)}</div>
