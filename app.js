@@ -4703,7 +4703,7 @@ function _invitaNotifiche() {
     const u = authUser();
     if (!u) return;
     if (/#\/(completa-profilo|login|register|admin|reset)/.test(_resolveVirtualHash())) return;
-    if (document.getElementById('ics-invito-notifiche') || document.getElementById('ics-invito-foto') || document.querySelector('.itc-gate-split')) return;
+    if (document.getElementById('ics-invito-notifiche') || document.getElementById('ics-invito-foto') || document.getElementById('ics-invito-gara') || document.getElementById('ics-invito-collega') || document.querySelector('.itc-gate-split')) return;
     try { if (!localStorage.getItem('ics-cookie-consenso')) return; } catch { return; }   // prima la scelta sui cookie
     const chiave = 'ics-invito-notifiche-' + u.id;
     let ultimo = 0;
@@ -4805,6 +4805,7 @@ const _appBoot = async () => {
   registerServiceWorker();
   setTimeout(_renderPushButton, 800);
   setTimeout(_pushRicollega, 3000);     // notifiche già permesse: le lega all'account con cui si è entrati
+  setTimeout(_invitaPresenza, 15000);  // all'atleta collegato: «Ci sarai?» sulla prossima gara (vedi _invitaPresenza)
   setTimeout(_invitaNotifiche, 20000);  // a chi è iscritto e non ha le notifiche: banner per attivarle
   _loadFollows();
   setTimeout(_invitaFoto, 12000);   // a chi è già iscritto e non ha la foto: invito gentile (vedi _invitaFoto)
@@ -5127,6 +5128,7 @@ function navTo(path) {
   if (window.location.pathname !== path) history.pushState(null, '', path);
   route();
   window.scrollTo(0, 0);
+  try { _programmaInvitoCollega(); } catch (_) {}
 }
 window.navTo = navTo;
 
@@ -36846,6 +36848,424 @@ async function _invitaFoto() {
   } catch { /* l'invito è facoltativo: se qualcosa non va, niente */ }
 }
 
+// ── Le mie gare: «Ci sarai?» per l'atleta collegato ──────────────────────────
+// Le gare proposte a un atleta: prima quelle in cui risulta iscritto o partente
+// (elenchi SegreteriaGare, già pubblici), poi quelle del calendario della sua
+// categoria e del suo sesso, nella sua regione o nazionali/internazionali.
+// Mai le gare con la data da confermare (31/12). La risposta (Ci sarò / Forse / No)
+// si salva sull'account e la vede solo l'atleta: la maggior parte degli atleti è
+// minorenne, quindi la presenza futura non compare da nessuna parte nel pubblico.
+
+// Posizione di un risultato: i dati usano «posizione», alcune righe vecchie «pos»
+function _posRis(r) { const p = r && (r.posizione != null && r.posizione !== '' ? r.posizione : r.pos); const n = parseInt(p, 10); return n > 0 ? n : null; }
+
+const _slAtletaCache = {};
+function _startlistAtleta(aid) {
+  if (!_slAtletaCache[aid]) {
+    _slAtletaCache[aid] = fetch(`${API_BASE}/startlists/atleta/${encodeURIComponent(aid)}`)
+      .then(r => r.ok ? r.json() : { righe: [] }).then(d => d.righe || []).catch(() => []);
+  }
+  return _slAtletaCache[aid];
+}
+
+// La regione in cui l'atleta corre di più (gare regionali dei suoi risultati)
+function _regioneAtleta(aid) {
+  const conta = {};
+  for (const r of (globalData?.resultsRaw || [])) {
+    if (r.atleta_id !== aid || r.tipo !== 'regionale' || !r.regione) continue;
+    conta[r.regione] = (conta[r.regione] || 0) + 1;
+  }
+  const top = Object.entries(conta).sort((a, b) => b[1] - a[1])[0];
+  return top ? top[0] : '';
+}
+
+// La gara del calendario è per la categoria e il sesso dell'atleta?
+function _garaPerAtleta(g, codice) {
+  const [liv0, gen] = String(codice || '').split('_');
+  const liv = /^ES/.test(liv0) ? 'ES' : liv0;
+  const t = String(g.categoria || '').toLowerCase();
+  const pat = { ES: /esord/, AL: /alliev|\ball\b/, JUN: /junior|\bjun\b/, ELI: /elite|under ?23|\bun ?23|\bu23/ }[liv];
+  if (!pat) return false;
+  const donne = /\bdonn|femmin/.test(t), misto = /m\/f|promiscu/.test(t);
+  const livOk = pat.test(t) || (gen === 'F' && (liv === 'JUN' || liv === 'ELI') && /\bopen\b/.test(t) && donne);
+  if (!livOk) return false;
+  // Esordienti: una gara solo del 1° anno non è per un 2° anno, e viceversa
+  if (liv === 'ES' && !donne) {
+    const primo = /1\s*°|primo/.test(t), secondo = /2\s*°|secondo/.test(t);
+    if (liv0 === 'ES1' && secondo && !primo) return false;
+    if (liv0 === 'ES2' && primo && !secondo) return false;
+  }
+  if (gen === 'F') return donne || misto;
+  return !donne || misto;
+}
+
+// Elenco delle gare da proporre (giorni: quanti giorni avanti guardare)
+async function _gareProposte(aid, giorni) {
+  const oggi = new Date().toISOString().slice(0, 10);
+  const fino = new Date(Date.now() + giorni * 864e5).toISOString().slice(0, 10);
+  const cal = globalData?.calendar || [];
+  const codice = (typeof athleteHomeCat === 'function' && athleteHomeCat(aid)) || globalData?.athletes?.[aid]?.categoria || '';
+  const regione = _regioneAtleta(aid);
+  const out = new Map();
+  const inFinestra = d => d && d >= oggi && d <= fino && !String(d).endsWith('-12-31');
+  for (const r of await _startlistAtleta(aid)) {
+    if (!inFinestra(r.race_date) || !r.gara_id) continue;
+    const g = cal.find(c => c.id === r.gara_id);
+    const prima = out.get(r.gara_id);
+    out.set(r.gara_id, {
+      id: r.gara_id, data: r.race_date,
+      nome: (g && g.nome) || String(r.source_event || r.gara_id).replace(/_\d{4}-\d{2}-\d{2}.*$/, '').replace(/_/g, ' '),
+      luogo: (g && g.luogo) || '', elenco: (prima && prima.elenco === 'partenti') ? 'partenti' : r.kind,
+    });
+  }
+  for (const g of cal) {
+    if (out.has(g.id) || !inFinestra(g.data) || !_garaPerAtleta(g, codice)) continue;
+    if (g.tipo === 'regionale' && (!regione || g.regione !== regione)) continue;
+    out.set(g.id, { id: g.id, data: g.data, nome: g.nome, luogo: g.luogo || '', elenco: null });
+  }
+  return [...out.values()].sort((a, b) => (a.elenco ? 0 : 1) - (b.elenco ? 0 : 1) || a.data.localeCompare(b.data)).slice(0, 12)
+    .sort((a, b) => a.data.localeCompare(b.data));
+}
+
+let _partecipazioniCache = null;
+async function _partecipazioni(forza) {
+  if (!_partecipazioniCache || forza) {
+    _partecipazioniCache = apiCall('/participations')
+      .then(d => Object.fromEntries((d.participations || []).map(p => [p.gara_id, p.status])))
+      .catch(() => ({}));
+  }
+  return _partecipazioniCache;
+}
+
+// Chi risulta iscritto o partente e non ha ancora risposto viene segnato presente da solo
+async function _segnaIscritti(gare, parts) {
+  for (const g of gare) {
+    if (!g.elenco || parts[g.id]) continue;
+    try { await apiCall(`/participations/${encodeURIComponent(g.id)}`, { method: 'POST', body: { status: 'yes', note: 'auto:' + g.elenco } }); parts[g.id] = 'yes'; g.auto = true; } catch {}
+  }
+}
+
+function _dataGaraBreve(d) {
+  try {
+    const x = new Date(d + 'T12:00:00');
+    return x.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'numeric' });
+  } catch { return d; }
+}
+
+const _RISP = { yes: ['Ci sarò', 'var(--green-pos,#16a34a)'], maybe: ['Forse', '#f59e0b'], no: ['No', 'var(--red-hot,#e8001d)'] };
+function _pulsantiRisposta(gid, st) {
+  return Object.entries(_RISP).map(([k, [lab, col]]) =>
+    `<button type="button" data-risp="${k}" aria-pressed="${st === k}" onclick="window.setParticipation('${escJs(gid)}','${k}',this)" style="padding:5px 11px;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer;border:1px solid ${st === k ? col : 'var(--border-subtle)'};background:${st === k ? col : 'transparent'};color:${st === k ? '#fff' : 'var(--text-secondary)'}">${lab}</button>`).join('');
+}
+
+// Riquadro «Le mie gare» del profilo: le gare proposte con la risposta e, sotto, le gare che si seguono
+async function _riempiMieGare(card, user, profile) {
+  const aid = _atletaCollegatoId(user, profile);
+  const seguite = getMyRaces().filter(r => (r.data || '') >= new Date().toISOString().slice(0, 10)).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
+  let proposte = [], parts = {};
+  if (aid) {
+    [proposte, parts] = await Promise.all([_gareProposte(aid, 21), _partecipazioni()]);
+    await _segnaIscritti(proposte, parts);
+  }
+  const riga = g => `<div class="mg-riga" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border-subtle);flex-wrap:wrap">
+      <div style="flex:1;min-width:170px">
+        <div style="font-size:.74rem;color:var(--text-muted)">${esc(_dataGaraBreve(g.data))}${g.luogo ? ' · ' + esc(g.luogo) : ''}</div>
+        <a href="#/gara/${encodeURIComponent(g.id)}" style="font-size:.88rem;font-weight:700;color:var(--text-primary);text-decoration:none">${esc(g.nome)}</a>
+        ${g.elenco ? `<div style="font-size:.72rem;color:var(--green-pos,#16a34a);font-weight:700">Risulti tra gli ${g.elenco === 'partenti' ? 'partenti' : 'iscritti'}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:4px;flex:none">${_pulsantiRisposta(g.id, parts[g.id] || '')}</div>
+    </div>`;
+  const parteProposte = aid ? `
+      <div style="font-size:.8rem;color:var(--text-muted);margin:0 0 6px;line-height:1.45">Le prossime gare della tua categoria. Dicci se ci sarai: la risposta la vedi solo tu.</div>
+      ${proposte.length ? proposte.map(riga).join('') : '<p class="dash-skill-empty">Nessuna gara della tua categoria nelle prossime tre settimane.</p>'}`
+    : user.role === 'atleta' ? `<p class="dash-skill-empty">Quando la tua scheda atleta sarà collegata e verificata, qui ti proporremo le tue prossime gare.</p>` : '';
+  const parteSeguite = `
+      <div style="font-size:.74rem;letter-spacing:.06em;color:var(--text-muted);margin:${aid || user.role === 'atleta' ? '16px' : '0'} 0 4px">GARE CHE SEGUI</div>
+      ${seguite.length ? seguite.slice(0, 6).map(r => `<div class="dash-cal-row">
+          <div class="dash-cal-date">${(r.data || '').slice(8, 10)}/${(r.data || '').slice(5, 7)}</div>
+          <div style="flex:1"><div class="dash-cal-name">${esc((r.nome || r.id).slice(0, 40))}</div></div>
+          <button class="dash-collect-rm" style="position:static" title="Non seguire più" onclick="window.toggleMyRace('${escJs(r.id)}');renderMyProfile()">✕</button>
+        </div>`).join('') : '<p class="dash-skill-empty">Nessuna. Nel calendario tocca ＋ sulle gare che vuoi seguire.</p>'}
+      <a href="#/calendario" class="dash-btn dash-btn--outline dash-btn--sm" style="margin-top:8px">Apri il calendario →</a>`;
+  card.innerHTML = `<div class="dash-card-title"><span>📅</span>Le mie gare</div>${parteProposte}${parteSeguite}`;
+  return { proposte, parts };
+}
+
+// Partecipazione gara: salva la risposta e aggiorna i pulsanti della riga
+window.setParticipation = async function(garaId, status, btn) {
+  try {
+    await apiCall(`/participations/${encodeURIComponent(garaId)}`, { method: 'POST', body: { status } });
+    const parts = await _partecipazioni(); parts[garaId] = status;
+    const box = btn && btn.parentElement;
+    if (box) box.innerHTML = _pulsantiRisposta(garaId, status);
+  } catch (e) { showToast('Errore: ' + e.message, 'error'); }
+};
+
+// Banner in basso «Ci sarai?» per l'atleta con la scheda collegata. Una gara alla volta
+// (la più vicina dei prossimi 10 giorni a cui non ha ancora risposto), al massimo una volta
+// ogni 3 giorni, mai due volte la stessa gara; «Non chiedermelo più» lo spegne (si riaccende
+// dal profilo, Impostazioni). Non compare insieme agli altri inviti.
+function _invitiAperti() {
+  return document.getElementById('ics-invito-notifiche') || document.getElementById('ics-invito-foto') || document.getElementById('ics-invito-gara') || document.getElementById('ics-invito-collega') || document.querySelector('.itc-gate-split');
+}
+function _chiaviGara(uid) { return { quando: 'ics-invito-gara-' + uid, chieste: 'ics-invito-gara-chieste-' + uid, spento: 'ics-invito-gara-off-' + uid }; }
+async function _invitaPresenza() {
+  try {
+    const u = authUser();
+    if (!u || u.role !== 'atleta') return;
+    if (/#\/(completa-profilo|login|register|admin|reset)/.test(_resolveVirtualHash())) return;
+    if (_invitiAperti()) return;
+    try { if (!localStorage.getItem('ics-cookie-consenso')) return; } catch { return; }
+    const k = _chiaviGara(u.id);
+    let chieste = [];
+    try {
+      if (localStorage.getItem(k.spento)) return;
+      if (Date.now() - (+localStorage.getItem(k.quando) || 0) < 3 * 864e5) return;
+      chieste = JSON.parse(localStorage.getItem(k.chieste) || '[]');
+    } catch { return; }
+    const { profile } = await apiCall('/profile');
+    const aid = _atletaCollegatoId(u, profile);
+    if (!aid) return;
+    const [gare, parts] = await Promise.all([_gareProposte(aid, 10), _partecipazioni()]);
+    await _segnaIscritti(gare, parts);
+    const g = gare.find(x => !chieste.includes(x.id) && (!parts[x.id] || x.auto));
+    if (!g || _invitiAperti()) return;
+    const ricorda = () => {
+      try {
+        localStorage.setItem(k.quando, String(Date.now()));
+        localStorage.setItem(k.chieste, JSON.stringify(chieste.concat(g.id).slice(-60)));
+      } catch {}
+    };
+    const quando = _dataGaraBreve(g.data);
+    const testo = g.auto
+      ? `Risulti tra gli ${g.elenco === 'partenti' ? 'partenti' : 'iscritti'} di <b>${esc(g.nome)}</b> (${esc(quando)}): ti abbiamo segnato presente. Va bene?`
+      : `<b>${esc(g.nome)}</b>, ${esc(quando)}${g.luogo ? ' a ' + esc(g.luogo) : ''}. Ci sarai?`;
+    const bottoni = g.auto
+      ? [['yes', 'Sì, ci sarò', true], ['no', 'No, non ci sarò', false]]
+      : [['yes', 'Ci sarò', true], ['maybe', 'Forse', false], ['no', 'No', false]];
+    const b = document.createElement('div');
+    b.id = 'ics-invito-gara';
+    b.setAttribute('role', 'dialog');
+    b.setAttribute('aria-label', 'Prossima gara');
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9400;max-width:460px;margin:0 auto;background:var(--bg-card,#fff);color:var(--text-primary,#111);border:1px solid var(--border-subtle,#ddd);border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;gap:12px;align-items:flex-start;font-size:.9rem;line-height:1.4';
+    b.innerHTML = `<div style="font-size:1.5rem;line-height:1">🚴</div>
+      <div style="flex:1">
+        <div>${testo}</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          ${bottoni.map(([st, lab, pieno]) => `<button type="button" data-st="${st}" style="padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:700;${pieno ? 'border:0;background:var(--red-hot,#e8001d);color:#fff' : 'border:1px solid var(--border-subtle,#ccc);background:transparent;color:inherit'}">${lab}</button>`).join('')}
+        </div>
+        <div style="margin-top:8px;font-size:.76rem;color:var(--text-muted)">La risposta la vedi solo tu. <a href="#" id="inv-gara-off" style="color:inherit;text-decoration:underline">Non chiedermelo più</a></div>
+      </div>
+      <button type="button" id="inv-gara-x" aria-label="Chiudi" style="border:0;background:transparent;color:var(--text-muted);font-size:1.1rem;cursor:pointer;line-height:1">✕</button>`;
+    document.body.appendChild(b);
+    b.querySelector('#inv-gara-x').onclick = () => { ricorda(); b.remove(); };
+    b.querySelector('#inv-gara-off').onclick = ev => {
+      ev.preventDefault(); ricorda();
+      try { localStorage.setItem(k.spento, '1'); } catch {}
+      b.remove(); showToast('Va bene: puoi riattivarlo dal tuo profilo, in Impostazioni', 'info');
+    };
+    b.querySelectorAll('button[data-st]').forEach(x => x.onclick = async () => {
+      ricorda(); b.remove();
+      try {
+        await apiCall(`/participations/${encodeURIComponent(g.id)}`, { method: 'POST', body: { status: x.dataset.st } });
+        parts[g.id] = x.dataset.st;
+        showToast('Segnato. Le tue gare sono nel profilo, alla voce «Gare»', 'success');
+      } catch (e) { showToast('Errore: ' + e.message, 'error'); }
+    });
+  } catch (e) { console.warn('[gare] invito:', e.message); }
+}
+
+// Sulla scheda di un corridore, a chi non è iscritto (o è un atleta non ancora collegato):
+// «È la tua scheda?». Al massimo una volta ogni 14 giorni; porta all'iscrizione con la
+// scheda già scelta, o al profilo per chi è già iscritto.
+async function _invitaCollegaScheda() {
+  try {
+    const m = /^#?\/atleta\/([^/?#]+)/.exec(_resolveVirtualHash());
+    if (!m) return;
+    const aid = decodeURIComponent(m[1]);
+    const u = authUser();
+    if (u && u.role !== 'atleta') return;
+    if (_invitiAperti() || document.getElementById('ics-join-popup')) return;
+    // appena visto il popup «Entra nel gruppo» (in questa visita o negli ultimi 2 giorni): non si insiste
+    if (typeof _joinPopupMostrato !== 'undefined' && _joinPopupMostrato) return;
+    try { if (Date.now() - (+localStorage.getItem('ics-join-popup') || 0) < 2 * 864e5) return; } catch { return; }
+    try { if (!localStorage.getItem('ics-cookie-consenso')) return; } catch { return; }
+    const chiave = 'ics-invito-collega';
+    try { if (Date.now() - (+localStorage.getItem(chiave) || 0) < 14 * 864e5) return; } catch { return; }
+    if (u) {
+      const { profile } = await apiCall('/profile').catch(() => ({}));
+      if (profile) return;   // ha già una scheda collegata o in verifica
+    }
+    const a = globalData?.athletes?.[aid];
+    const nome = a ? `${a.nome || ''} ${a.cognome || ''}`.trim().toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (x, p, c) => p + c.toUpperCase()) : '';
+    if (_invitiAperti() || !_resolveVirtualHash().includes('/atleta/' + m[1])) return;
+    const ricorda = () => { try { localStorage.setItem(chiave, String(Date.now())); } catch {} };
+    const b = document.createElement('div');
+    b.id = 'ics-invito-collega';
+    b.setAttribute('role', 'dialog');
+    b.setAttribute('aria-label', 'Collega la tua scheda');
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:9400;max-width:460px;margin:0 auto;background:var(--bg-card,#fff);color:var(--text-primary,#111);border:1px solid var(--border-subtle,#ddd);border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:flex;gap:12px;align-items:flex-start;font-size:.9rem;line-height:1.4';
+    b.innerHTML = `<div style="font-size:1.5rem;line-height:1">🚴</div>
+      <div style="flex:1">
+        <div><b>${nome ? 'Sei ' + esc(nome) + '?' : 'È la tua scheda?'}</b> ${u ? 'Collega la scheda al tuo account' : 'Iscriviti gratis e collega la tua scheda'}: ti ricordiamo le tue prossime gare e puoi mettere foto e social.</div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button type="button" id="inv-col-si" style="padding:7px 14px;border-radius:9px;border:0;background:var(--red-hot,#e8001d);color:#fff;font-weight:700;cursor:pointer">${u ? 'Collega la scheda' : 'Sì, sono io'}</button>
+          <button type="button" id="inv-col-no" style="padding:7px 14px;border-radius:9px;border:1px solid var(--border-subtle,#ccc);background:transparent;color:inherit;cursor:pointer">Non ora</button>
+        </div>
+      </div>`;
+    document.body.appendChild(b);
+    b.querySelector('#inv-col-no').onclick = () => { ricorda(); b.remove(); };
+    b.querySelector('#inv-col-si').onclick = () => {
+      ricorda(); b.remove();
+      if (u) { window.location.hash = '/profilo'; return; }
+      try { _track('invito_collega_clic'); } catch {}
+      if (a) _regBozzaSalva({ ruolo: 'atleta', passo: 2, atleta_id: aid, atleta_label: `${a.cognome || ''} ${a.nome || ''}`.trim() });
+      window.location.hash = '/register';
+    };
+  } catch (e) { console.warn('[collega] invito:', e.message); }
+}
+let _invitaCollegaTimer = null;
+function _programmaInvitoCollega() {
+  clearTimeout(_invitaCollegaTimer);
+  if (/^#?\/atleta\//.test(_resolveVirtualHash())) _invitaCollegaTimer = setTimeout(_invitaCollegaScheda, 9000);
+}
+window.addEventListener('hashchange', _programmaInvitoCollega);
+window.addEventListener('popstate', _programmaInvitoCollega);
+setTimeout(_programmaInvitoCollega, 1500);
+
+// ── «Il mio profilo» in quattro schede: Io · Gare · Messaggi · Impostazioni ───
+// In cima a «Io» il riquadro «Cosa fare adesso» (al massimo tre cose utili).
+function _stileProfilo() {
+  if (document.getElementById('pf-stile')) return;
+  const s = document.createElement('style');
+  s.id = 'pf-stile';
+  s.textContent = `
+    .pf-schede{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--border-subtle);overflow-x:auto;scrollbar-width:none}
+    .pf-schede::-webkit-scrollbar{display:none}
+    .pf-schede button,.pf-schede a{flex:none;padding:10px 14px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--text-secondary);font:inherit;font-weight:700;font-size:.92rem;cursor:pointer;text-decoration:none;white-space:nowrap}
+    .pf-schede [aria-selected=true]{color:var(--text-primary);border-bottom-color:var(--red-hot,#e8001d)}
+    .pf-badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--red-hot,#e8001d);color:#fff;font-size:.7rem;line-height:18px;text-align:center}
+    .pf-fare{display:flex;flex-direction:column;gap:8px}
+    .pf-fare a,.pf-fare button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-elevated);color:var(--text-primary);font:inherit;cursor:pointer;text-decoration:none}
+    .pf-fare b{display:block;font-size:.92rem}
+    .pf-fare span.sub{font-size:.8rem;color:var(--text-muted)}
+    .pf-fare .ico{font-size:1.4rem;flex:none}
+    .pf-pannello[hidden]{display:none!important}
+    @media(max-width:600px){.dash-hero-name{font-size:1.25rem;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}}`;
+  document.head.appendChild(s);
+}
+
+const _PF_SCHEDE = [['io', 'Io'], ['gare', 'Gare'], ['messaggi', 'Messaggi'], ['impostazioni', 'Impostazioni']];
+function _schedaDelRiquadro(c) {
+  const t = (c.querySelector('.dash-card-title')?.textContent || '').replace(/[^\p{L}\p{N} ]/gu, '').trim();
+  if (c.id === 'dash-mie-gare' || /^(Le mie gare|Il mio calendario|Prossime gare)/.test(t)) return 'gare';
+  if (c.id === 'dash-myfields-card' || /^(Notifiche|Condivisione social|I miei dati|Promemoria gare)/.test(t)) return 'impostazioni';
+  return 'io';
+}
+
+async function _cosaFareAdesso(user, profile, extra) {
+  // Atleta senza scheda: l'unica cosa da fare è collegarla (il riquadro qui sotto)
+  if (user.role === 'atleta' && !profile) return '';
+  const cose = [];
+  const aid = _atletaCollegatoId(user, profile);
+  if (aid && extra && extra.proposte) {
+    const senza = extra.proposte.filter(g => !extra.parts[g.id]).length;
+    if (senza) cose.push(['📅', `Ci sarai? ${senza === 1 ? '1 gara aspetta' : senza + ' gare aspettano'} la tua risposta`, 'Rispondi in un tocco: lo vedi solo tu', "window._pfScheda('gare')"]);
+  }
+  if (['atleta', 'team', 'media'].includes(user.role)) {
+    const c = await apiCall('/profile/completion').catch(() => null);
+    if (c && c.entity && c.needs_photo) cose.push(['📷', c.entity.type === 'team' ? 'Aggiungi il logo della squadra' : 'Aggiungi la tua foto', 'Ci vuole un minuto', "location.hash='/completa-profilo'"]);
+  }
+  if (user.role === 'appassionato' && !(typeof getWatchlist === 'function' && getWatchlist().length)) {
+    cose.push(['⭐', 'Segui i tuoi corridori', 'Sulla scheda di un atleta tocca «Segui»', "location.hash='/atleti'"]);
+  }
+  try { if (pushStatus() === 'default') cose.push(['🔔', 'Attiva le notifiche', 'Messaggi e novità sui corridori che segui', 'window.enablePushNotifications()']); } catch {}
+  if (!cose.length) return '';
+  return `<div class="dash-card dash-card--accent" id="dash-cosa-fare" style="grid-column:1/-1">
+      <div class="dash-card-title"><span>👉</span>Cosa fare adesso</div>
+      <div class="pf-fare">${cose.slice(0, 3).map(([ico, t, s, az]) => `<button type="button" onclick="${az}"><span class="ico">${ico}</span><span><b>${esc(t)}</b><span class="sub">${esc(s)}</span></span></button>`).join('')}</div>
+    </div>`;
+}
+
+window._pfScheda = function(k) {
+  try { sessionStorage.setItem('ics-profilo-scheda', k); } catch {}
+  document.querySelectorAll('.pf-schede [data-scheda]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.scheda === k)));
+  document.querySelectorAll('.pf-pannello').forEach(p => { p.hidden = p.dataset.scheda !== k; });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+// Riquadro delle impostazioni del banner «Ci sarai?» (solo atleta)
+function _riquadroInvitoGare(user) {
+  const k = _chiaviGara(user.id);
+  let spento = false; try { spento = !!localStorage.getItem(k.spento); } catch {}
+  return `<div class="dash-card">
+      <div class="dash-card-title"><span>🚴</span>Promemoria gare</div>
+      <label class="dash-toggle-row">
+        <div><div class="dash-toggle-label">Chiedimi se ci sarò alle prossime gare</div><div class="dash-toggle-desc">Un avviso in basso, al massimo ogni 3 giorni</div></div>
+        <input type="checkbox" class="dash-toggle" ${spento ? '' : 'checked'} onchange="try{this.checked?localStorage.removeItem('${k.spento}'):localStorage.setItem('${k.spento}','1')}catch(e){}" />
+      </label>
+    </div>`;
+}
+
+async function _riordinaProfilo(el, user, profile) {
+  const grid = el.querySelector('.dash-grid');
+  if (!grid) return;
+  _stileProfilo();
+  // Via i riquadri che ripetono il menu del sito
+  grid.querySelectorAll(':scope > .dash-card').forEach(c => {
+    const t = (c.querySelector('.dash-card-title')?.textContent || '').replace(/[^\p{L}\p{N} ]/gu, '').trim();
+    if (/^(Azioni rapide|Esplora|Cosa puoi fare)/.test(t)) c.remove();
+  });
+  // «Le mie gare» al posto dei due calendari
+  grid.querySelectorAll(':scope > .dash-card').forEach(c => {
+    const t = (c.querySelector('.dash-card-title')?.textContent || '').replace(/[^\p{L}\p{N} ]/gu, '').trim();
+    if (/^(Il mio calendario|Prossime gare)/.test(t)) c.remove();
+  });
+  const mieGare = document.createElement('div');
+  mieGare.className = 'dash-card';
+  mieGare.id = 'dash-mie-gare';
+  mieGare.innerHTML = '<div class="admin-loading">Caricamento…</div>';
+  grid.appendChild(mieGare);
+  const extra = await _riempiMieGare(mieGare, user, profile).catch(() => null);
+  if (user.role === 'atleta') grid.insertAdjacentHTML('beforeend', _riquadroInvitoGare(user));
+  // Il modulo dei dati si chiama «I miei dati» e va in Impostazioni
+  const campi = document.getElementById('dash-myfields-card');
+  const titoloCampi = campi && campi.querySelector('.dash-card-title');
+  if (titoloCampi) titoloCampi.innerHTML = '<span>📝</span>I miei dati';
+
+  // Pannelli
+  const pannelli = {};
+  for (const [k] of _PF_SCHEDE) {
+    if (k === 'messaggi') continue;
+    const p = document.createElement('div');
+    p.className = 'dash-grid pf-pannello';
+    p.dataset.scheda = k;
+    pannelli[k] = p;
+  }
+  [...grid.children].forEach(c => pannelli[_schedaDelRiquadro(c)].appendChild(c));
+  const fare = await _cosaFareAdesso(user, profile, extra).catch(() => '');
+  if (fare) pannelli.io.insertAdjacentHTML('afterbegin', fare);
+  if (campi) pannelli.impostazioni.appendChild(campi);   // il modulo dati in fondo
+  const barra = document.createElement('div');
+  barra.className = 'pf-schede';
+  barra.setAttribute('role', 'tablist');
+  barra.innerHTML = _PF_SCHEDE.map(([k, lab]) => k === 'messaggi'
+    ? `<a href="#/messaggi" role="tab">${lab}<span class="pf-badge" id="pf-badge-msg" hidden></span></a>`
+    : `<button type="button" role="tab" data-scheda="${k}" onclick="window._pfScheda('${k}')">${lab}</button>`).join('');
+  grid.replaceWith(barra);
+  barra.after(pannelli.io, pannelli.gare, pannelli.impostazioni);
+  let scelta = 'io';
+  try { scelta = sessionStorage.getItem('ics-profilo-scheda') || 'io'; } catch {}
+  if (!pannelli[scelta]) scelta = 'io';
+  window._pfScheda(scelta);
+  // Messaggi non letti sulla scheda Messaggi
+  apiCall('/messages/unread-count').then(d => {
+    const n = (d && (d.count ?? d.unread ?? d.n)) || 0;
+    const b = document.getElementById('pf-badge-msg');
+    if (b && n > 0) { b.textContent = n > 9 ? '9+' : String(n); b.hidden = false; }
+  }).catch(() => {});
+}
+
 // ── MY PROFILE / DASHBOARD ────────────────────────────────────
 async function renderMyProfile() {
   if (!authUser()) { window.location.hash = '/login'; return; }
@@ -36886,6 +37306,8 @@ async function renderMyProfile() {
     </div>
   `);
 
+  // Il riquadro di QUESTO giro: preso subito, non dopo l'attesa del server
+  const el = document.getElementById('dash-body');
   // Async fill — con timeout per non restare appesi se Render è in cold-start
   try {
     const _withTimeout = (p, ms) => Promise.race([
@@ -36893,8 +37315,8 @@ async function renderMyProfile() {
       new Promise((_, rej) => setTimeout(() => rej(new Error('Il server non risponde (potrebbe essere in fase di riavvio). Riprova tra qualche secondo.')), ms)),
     ]);
     const { profile } = await _withTimeout(apiCall('/profile'), 25000);
-    const el = document.getElementById('dash-body');
-    if (!el) return;
+    // se nel frattempo la pagina è stata ridisegnata (due giri insieme) questo giro si ferma
+    if (!el || !el.isConnected) return;
     if      (user.role === 'atleta')      await _dashAtleta(el, user, profile);
     else if (user.role === 'team')        await _dashTeam(el, user, profile);
     else if (user.role === 'genitore')    await _dashGenitore(el, user, profile);
@@ -36904,7 +37326,11 @@ async function renderMyProfile() {
     else if (user.role === 'admin')       await _dashAdmin(el, user);
     else el.innerHTML = `<p style="color:var(--text-muted)">Pannello non disponibile per il ruolo "${esc(user.role)}".</p>`;
     // Card "Il mio profilo" (campi personali) per tutti i ruoli tranne admin
-    if (user.role !== 'admin') _injectProfileFieldsCard(el, user, profile);
+    if (user.role !== 'admin') {
+      await _injectProfileFieldsCard(el, user, profile);
+      // Quattro schede (Io · Gare · Messaggi · Impostazioni) con «Cosa fare adesso» in cima
+      if (el.isConnected) await _riordinaProfilo(el, user, profile);
+    }
   } catch(err) {
     const el = document.getElementById('dash-body');
     if (el) el.innerHTML = `
@@ -37055,26 +37481,6 @@ function _renderProfileFieldsCard(card, user, d, sito) {
   // Squadra (di appartenenza o preferita): propone le squadre del sito mentre si scrive
   _sqTendina(card.querySelector('#pf-favorite_team'));
 }
-
-// Partecipazione gara — toggle 3 stati
-window.setParticipation = async function(garaId, status, btn) {
-  try {
-    await apiCall(`/participations/${encodeURIComponent(garaId)}`, { method: 'POST', body: { status } });
-    // Aggiorna tutti i bottoni della riga
-    const row = btn?.closest('div[style*="border-bottom"]');
-    if (row) {
-      const btns = row.querySelectorAll('button');
-      const colors = { yes: 'var(--green-pos,#16a34a)', maybe: '#f59e0b', no: 'var(--red-hot)' };
-      const labels = { yes: 'yes', maybe: 'maybe', no: 'no' };
-      btns.forEach(b => {
-        const bSt = b.onclick?.toString().match(/'(yes|maybe|no)'/)?.[1];
-        if (!bSt) return;
-        b.style.background = bSt === status ? colors[bSt] : 'transparent';
-        b.style.color = bSt === status ? '#fff' : 'var(--text-secondary)';
-      });
-    }
-  } catch (e) { showToast('Errore: ' + e.message, 'error'); }
-};
 
 window.saveProfileDetails = async function(btn) {
   const val = (id) => document.getElementById(id)?.value?.trim() || '';
@@ -37274,10 +37680,9 @@ async function _dashAtleta(el, user, profile) {
     : [];
 
   const today = new Date().toISOString().slice(0,10);
-  const calendar = (globalData?.calendar || []).filter(g => (g.data||g.date||'') >= today).slice(0,10);
 
-  const totalVittorie = res.filter(r => r.atleta_id === atleta_id && (r.pos === 1 || r.pos === '1')).length;
-  const totalPodi     = res.filter(r => r.atleta_id === atleta_id && [1,2,3,'1','2','3'].includes(r.pos)).length;
+  const totalVittorie = res.filter(r => r.atleta_id === atleta_id && _posRis(r) === 1).length;
+  const totalPodi     = res.filter(r => r.atleta_id === atleta_id && [1,2,3].includes(_posRis(r))).length;
   const totalGare     = res.filter(r => r.atleta_id === atleta_id).length;
 
   // Atleta dati dal globalData (per team ecc.)
@@ -37285,12 +37690,6 @@ async function _dashAtleta(el, user, profile) {
   const teamId  = athData?.team_id || null;
   const teamData = teamId ? (globalData?.teams?.[teamId]) : null;
 
-  // Partecipazioni: carichiamo in parallelo
-  let participations = {};
-  try {
-    const pResp = await apiCall('/participations');
-    for (const p of (pResp.participations || [])) participations[p.gara_id] = p.status;
-  } catch {}
 
   const ath = atleta_id ? (globalData?.athletes?.[atleta_id]) : null;
   const riderName = ath ? `${ath.cognome||''} ${ath.nome||''}`.trim()
@@ -37357,40 +37756,13 @@ async function _dashAtleta(el, user, profile) {
         <div class="dash-results-list">
           ${myResults.map(r => `
             <div class="dash-result-row">
-              <div class="dash-result-pos ${r.pos==1?'pos-gold':r.pos==2?'pos-silver':r.pos==3?'pos-bronze':''}">${r.pos||'–'}</div>
-              <div class="dash-result-name" title="${esc(r.gara||'')}"><a href="#/gara/${esc(r.gara_id||'')}" style="color:inherit;text-decoration:none">${esc((r.gara||'').slice(0,28))}</a></div>
+              <div class="dash-result-pos ${_posRis(r)==1?'pos-gold':_posRis(r)==2?'pos-silver':_posRis(r)==3?'pos-bronze':''}">${_posRis(r)||'–'}</div>
+              <div class="dash-result-name" title="${esc(r.nome_gara||r.gara||'')}"><a href="#/gara/${esc(r.gara_id||'')}" style="color:inherit;text-decoration:none">${esc((r.nome_gara||r.gara||'').slice(0,28))}</a></div>
               <div class="dash-result-date">${(r.data||'').slice(5)}</div>
               <div class="dash-result-pts">${r.punti_effettivi||''}</div>
             </div>`).join('')}
         </div>
         ${atleta_id ? `<a href="#/atleta/${esc(atleta_id)}" class="dash-btn dash-btn--outline dash-btn--sm">Tutti i risultati →</a>` : ''}
-      </div>` : ''}
-
-      <!-- PROSSIME GARE + PARTECIPAZIONE -->
-      ${calendar.length ? `
-      <div class="dash-card">
-        <div class="dash-card-title"><span>📅</span>Prossime gare — ci sei?</div>
-        <p style="font-size:.76rem;color:var(--text-muted);margin:0 0 10px">Dicci se partecipi: il tuo team e gli organizzatori saranno avvisati.</p>
-        <div id="dash-cal-list">
-        ${calendar.map(g => {
-          const gid = g.id || g.gara_id || '';
-          const st  = participations[gid] || '';
-          const btnBase = 'padding:4px 10px;border-radius:4px;font-size:.75rem;font-weight:700;cursor:pointer;border:1px solid';
-          return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-subtle);flex-wrap:wrap">
-            <div style="min-width:36px;font-size:.75rem;color:var(--text-muted);font-family:var(--font-mono)">${(g.data||g.date||'').slice(5)}</div>
-            <div style="flex:1;min-width:0">
-              <div style="font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((g.nome||g.name||'').slice(0,34))}</div>
-              <div style="font-size:.72rem;color:var(--text-muted)">${esc(g.cat||g.categoria||'')}</div>
-            </div>
-            <div style="display:flex;gap:4px;flex-shrink:0">
-              <button style="${btnBase} var(--border-subtle);${st==='yes'?'background:var(--green-pos,#16a34a);color:#fff':'background:transparent;color:var(--text-secondary)'}" onclick="window.setParticipation('${escJs(gid)}','yes',this)">✓ Ci sono</button>
-              <button style="${btnBase} var(--border-subtle);${st==='maybe'?'background:#f59e0b;color:#fff':'background:transparent;color:var(--text-secondary)'}" onclick="window.setParticipation('${escJs(gid)}','maybe',this)">? Forse</button>
-              <button style="${btnBase} var(--border-subtle);${st==='no'?'background:var(--red-hot);color:#fff':'background:transparent;color:var(--text-secondary)'}" onclick="window.setParticipation('${escJs(gid)}','no',this)">✗ No</button>
-            </div>
-          </div>`;
-        }).join('')}
-        </div>
-        <a href="#/calendario" class="dash-btn dash-btn--outline dash-btn--sm" style="margin-top:8px">Tutto il calendario →</a>
       </div>` : ''}
 
       <!-- AZIONI RAPIDE -->
@@ -37489,7 +37861,7 @@ async function _dashTeam(el, user, profile) {
     teamRankRows.push({ cat, catLabel: catLabel(cat), pos: t.pos||idx+1, punti: t.punti, n_atleti: t.n_atleti||0 });
   }
 
-  const totalVittorie = teamRes.filter(r => r.pos===1||r.pos==='1').length;
+  const totalVittorie = teamRes.filter(r => _posRis(r)===1).length;
   const atleti = [...new Set(teamRes.map(r=>r.atleta_id).filter(Boolean))].length;
 
   el.innerHTML = `
@@ -37518,7 +37890,7 @@ async function _dashTeam(el, user, profile) {
               <div style="font-size:.82rem;font-weight:700">${esc(r.catLabel)}</div>
               <div style="font-size:.72rem;color:var(--text-muted)">${r.punti} punti · ${r.n_atleti} atleti</div>
             </div>
-            <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:900;color:${r.pos<=3?'var(--accent)':'var(--text-secondary)'}">#${r.pos}</div>
+            <div style="font-family:var(--font-display);font-size:1.6rem;font-weight:900;color:${r.pos<=3?'var(--accent)':'var(--text-secondary)'}">#${_posRis(r)}</div>
           </div>`).join('')}
         <a href="#/team" class="dash-btn dash-btn--outline dash-btn--sm" style="margin-top:4px">Classifica team →</a>
       </div>` : ''}
@@ -37529,7 +37901,7 @@ async function _dashTeam(el, user, profile) {
         <div class="dash-results-list">
           ${teamRes.map(r => `
             <div class="dash-result-row">
-              <div class="dash-result-pos">${r.pos||'–'}</div>
+              <div class="dash-result-pos">${_posRis(r)||'–'}</div>
               <div class="dash-result-name">${esc((r.cognome||'')+' '+(r.nome||'').slice(0,1)+'.')}</div>
               <div class="dash-result-date">${(r.data||'').slice(5)}</div>
               <div class="dash-result-pts">${r.punti_effettivi||''}</div>
@@ -37625,7 +37997,7 @@ async function _dashFamiglia(el, user, profile, role) {
   const atletaCards = links.filter(l => l.status === 'active' && l.linked_atleta_id).map(l => {
     const aid = l.linked_atleta_id;
     const myRes = res.filter(r => r.atleta_id === aid).sort((a,b)=>(b.data||'').localeCompare(a.data||'')).slice(0,3);
-    const vittorie = res.filter(r => r.atleta_id === aid && (r.pos===1||r.pos==='1')).length;
+    const vittorie = res.filter(r => r.atleta_id === aid && _posRis(r)===1).length;
     const rankInfo = _dashRankingInfo(aid);
     const bestRank = rankInfo && rankInfo.length ? rankInfo.reduce((b,r)=>r.pos<b.pos?r:b, rankInfo[0]) : null;
     return { l, aid, myRes, vittorie, bestRank };
@@ -37668,8 +38040,8 @@ async function _dashFamiglia(el, user, profile, role) {
         <div class="dash-results-list">
           ${myRes.map(r=>`
             <div class="dash-result-row">
-              <div class="dash-result-pos">${r.pos||'–'}</div>
-              <div class="dash-result-name">${esc((r.gara||'').slice(0,22))}</div>
+              <div class="dash-result-pos">${_posRis(r)||'–'}</div>
+              <div class="dash-result-name">${esc((r.nome_gara||r.gara||'').slice(0,22))}</div>
               <div class="dash-result-date">${(r.data||'').slice(5)}</div>
             </div>`).join('')}
         </div>` : ''}
@@ -37743,7 +38115,7 @@ async function _dashAppassionato(el, user) {
 
   // Top moments: best results in last 30 days
   const cutoff = new Date(Date.now() - 30*86400000).toISOString().slice(0,10);
-  const topRecent = res.filter(r => (r.data||'')>=cutoff && [1,2,3,'1','2','3'].includes(r.pos))
+  const topRecent = res.filter(r => (r.data||'')>=cutoff && [1,2,3].includes(_posRis(r)))
     .sort((a,b)=>(b.data||'').localeCompare(a.data||'')).slice(0,5);
 
   el.innerHTML = `
@@ -37773,7 +38145,7 @@ async function _dashAppassionato(el, user) {
         <div class="dash-results-list">
           ${topRecent.map(r => `
             <div class="dash-result-row">
-              <div class="dash-result-pos">${r.pos}</div>
+              <div class="dash-result-pos">${_posRis(r)}</div>
               <div class="dash-result-name"><a href="#/atleta/${esc(r.atleta_id||'')}" style="color:inherit;text-decoration:none">${esc((r.cognome||'')+' '+(r.nome||'').slice(0,1)+'.')}</a></div>
               <div class="dash-result-date">${(r.data||'').slice(5)}</div>
               <div class="dash-result-pts">${esc(r.team||'')}</div>
