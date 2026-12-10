@@ -2,8 +2,9 @@
 Ordini d'arrivo del ciclocross pubblicati da segreteriagare.it (PDF di CrossMgr), nello stesso formato di quelli FCI.
 
 Li usa cx_import.py per le gare che sulla pagina FCI non hanno ancora la classifica: escono poche ore dopo la gara, la FCI
-a volte il giorno dopo. Quando la FCI pubblica una categoria vale la sua. Il PDF ha il codice tesserato FCI ("License"),
-quindi i corridori si riconoscono dal codice e non dal nome.
+a volte il giorno dopo. Quando la FCI pubblica una categoria vale la sua, ma nei posti che lascia vuoti restano quelli del
+PDF: la FCI non pubblica gli stranieri. Il PDF ha il codice tesserato FCI ("License"), quindi i corridori si riconoscono dal
+codice e non dal nome; nei PDF di EvoData (es. Trofeo Citta' di Firenze) il codice manca e vale il nome.
 """
 import io, re, datetime
 
@@ -36,6 +37,32 @@ def _linee(page):
     return [sorted(l, key=lambda w: w['x0']) for l in linee]
 
 
+RIGA_EVO = re.compile(r'(?P<pos>\d+) \d+ (?P<nome>\D+?) (?:\d+ )?(?P<sesso>[MF]) (?P<cat>[A-Z]+\d?) \d+ (?P<club>.+) [A-Z]{3} (?P<uci>\d{11})(?: |$)')
+
+
+def _pagina_evodata(testi, gruppi):
+    """Pagina di un PDF EvoData: aggiunge le righe a gruppi e dice il titolo (None se il formato e' un altro). Tra le righe puo'
+    esserci la seconda parte di una squadra dal nome lungo."""
+    i = next((k for k, t in enumerate(testi) if t.startswith('Pos Pett Atleta') and 'UCI ID' in t), None)
+    m = next((m for m in (re.search(r'Ordine di Arrivo - ([^,]+)', t) for t in testi[:i or 0]) if m), None)
+    if i is None or not m or any(re.match(r'Fascia', t) for t in testi[:i]):
+        return None
+    ultima = None
+    for t in testi[i + 1:]:
+        r = RIGA_EVO.match(t)
+        if r:
+            nome = m.group(1).strip().upper()
+            g = gruppi.setdefault(nome, {'gruppo': nome, 'sesso': r.group('sesso'), 'righe': []})
+            ultima = {'pos': r.group('pos'), 'cod_fci': '', 'anno': '', 'nome': re.sub(r'\s+', ' ', r.group('nome')).strip().upper(), 'club': r.group('club').strip()}
+            g['righe'].append(ultima)
+        elif ultima and len(t) <= 25 and t == t.upper() and not re.search(r'\d', t):
+            ultima['club'] += ' ' + t
+            ultima = None
+        else:
+            ultima = None
+    return testi[0]
+
+
 def leggi(contenuto):
     """PDF -> (titolo della gara, [{'gruppo','sesso','righe'}]). Solo chi ha una posizione (niente ritirati)."""
     import pdfplumber
@@ -46,6 +73,8 @@ def leggi(contenuto):
             testi = [' '.join(w['text'] for w in l) for l in linee]
             i = next((k for k, t in enumerate(testi) if t.startswith('Pos Bib Name Team')), None)
             if i is None:
+                t = _pagina_evodata((page.extract_text() or '').split('\n'), gruppi)
+                titolo = titolo or t or ''
                 continue
             m = next((m for m in (re.match(r'(.+) \((Men|Women)\)$', t) for t in testi[:i]) if m), None)
             if not m:
@@ -102,7 +131,10 @@ def arrivi(sessione, gare_del_giorno, mappa_categoria, norm):
     for nome, contenuto in pdf_del_giorno(sessione, gare_del_giorno[0]['data']):
         titolo, gruppi = leggi(contenuto)
         righe = righe_per_gara(gruppi, mappa_categoria)
-        rid = scegli_gara(titolo, gare_del_giorno, norm) if righe else None
+        # internazionale e abbinata nazionale hanno lo stesso titolo: le distingue il nome del file
+        tipo = {'I': 'Internazionale', 'N': 'Nazionale'}.get(nome[8])
+        gare = [g for g in gare_del_giorno if not tipo or g.get('geo') == tipo]
+        rid = scegli_gara(titolo, gare, norm) if righe else None
         print(f"segreteriagare {nome}: {titolo or 'formato non previsto'} | {len(righe)} piazzamenti -> gara {rid or 'non riconosciuta'}", flush=True)
         if rid:
             out[rid] = righe

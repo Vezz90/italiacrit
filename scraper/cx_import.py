@@ -13,7 +13,9 @@ di classifica (che e' gia' la categoria passata a ottobre), NON dalla colonna "C
 dell'anno prima). I gruppi OPEN valgono ELI. Giovanissimi, Master e altro restano fuori e finiscono in review.json.
 
 Le gare recenti che la FCI non ha ancora pubblicato si leggono da segreteriagare.it (cx_segreteriagare.py): righe con
-"fonte": "segreteriagare", sostituite da quelle FCI categoria per categoria appena escono.
+"fonte": "segreteriagare", sostituite da quelle FCI categoria per categoria appena escono. Restano nei posti che la FCI lascia
+vuoti: gli stranieri non li pubblica. Allo stesso modo si aggiungono i corridori di cx_integrazioni.json, presi da altre
+classifiche ufficiali (es. trevisomtb.it, che si legge solo dal browser).
 
 Uscita (cartella data/ciclocross/<stagione>/):
   calendar.json   gare del calendario (ciclocross, team relay, gravel segnalato)
@@ -227,9 +229,48 @@ def dettaglio(rid):
 
 
 # ── Arrivi da SegreteriaGare ───
+CODICE_TEMPORANEO = re.compile(r'[A-Z]{2}\d{5}')    # stranieri senza tessera italiana: il codice cambia a ogni gara
+
+
+def ha_posti_vuoti(righe):
+    """C'e' una categoria in cui la FCI salta una posizione? (piu' gruppi della stessa categoria = una generale divisa)"""
+    posti = collections.defaultdict(set)
+    for r in righe:
+        if str(r['pos']).isdigit() and not r.get('staffetta'):
+            posti[r['cat']].add(int(r['pos']))
+    return any(len(p) < max(p) for p in posti.values())
+
+
+def posti_vuoti(righe_fci, righe_pdf):
+    """Una categoria di una gara: le righe del PDF da tenere accanto a quelle FCI. Solo se i due arrivi sono lo stesso (un solo
+    gruppo, almeno meta' dei corridori FCI nel PDF, quasi tutti nello stesso posto). Dopo l'ultimo della FCI solo chi non ha
+    una tessera italiana. Le righe scelte hanno "posto_vuoto": nei giri dopo sono le sole salvate e il confronto non si puo' rifare."""
+    if len({r['gruppo'] for r in righe_fci}) != 1 or len({r['pos'] for r in righe_pdf}) != len(righe_pdf):
+        return []
+    chiavi = lambda r: {r['cod_fci'], r['atleta_id']} - {''}
+    pdf = {k: r for r in righe_pdf for k in chiavi(r)}
+    comuni = [(r, next((pdf[k] for k in chiavi(r) if k in pdf), None)) for r in righe_fci]
+    comuni = [(a, b) for a, b in comuni if b]
+    uguali = sum(str(a['pos']) == str(b['pos']) for a, b in comuni)
+    if not all(r.get('posto_vuoto') for r in righe_pdf) and (
+            not comuni or len(comuni) * 2 < len(righe_fci) or uguali < 0.9 * len(comuni)):
+        return []
+    presenti = {k for r in righe_fci for k in chiavi(r)}
+    occupati = {int(r['pos']) for r in righe_fci if str(r['pos']).isdigit()}
+    ultimo = max(occupati, default=0)
+    return [{**r, 'gruppo': righe_fci[0]['gruppo'], 'posto_vuoto': True} for r in righe_pdf
+            if int(r['pos']) not in occupati and not chiavi(r) & presenti and (int(r['pos']) < ultimo or r['cod_fci'].startswith('SG_'))]
+
+
 def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
-    """Aggiunge le categorie che la FCI non ha (ancora). Gare di dal..al: si rilegge il PDF; altrimenti valgono le righe gia' salvate."""
-    fci_cat = {(r['gara'], r['cat']) for r in results}
+    """Aggiunge le categorie che la FCI non ha (ancora) e chi manca nelle altre. Gare di dal..al: si rilegge il PDF; altrimenti
+    valgono le righe gia' salvate, tranne una sola lettura ("sg_letto") se la FCI ha lasciato posti vuoti."""
+    fci_cat = collections.defaultdict(list)
+    for r in results:
+        fci_cat[(r['gara'], r['cat'])].append(r)
+    fci_gara = collections.defaultdict(list)
+    for r in results:
+        fci_gara[r['gara']].append(r)
     fci_chi = {(r['gara'], x) for r in results for x in (r['cod_fci'], r['atleta_id'])}
     trovati = {}
     per_giorno = collections.defaultdict(list)
@@ -237,17 +278,22 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
         vecchie = [r for r in prev_results.get(g['fci_id'], []) if r.get('fonte') == 'segreteriagare']
         if vecchie:
             trovati[g['fci_id']] = vecchie
-        if dal <= g['data'] <= al and 'relay' not in (g.get('tipo_gara') or '').lower():
+        if g['data'] <= al and 'relay' not in (g.get('tipo_gara') or '').lower():
             per_giorno[g['data']].append(g)
+    # da leggere: gare senza classifica, o con posti che ne' la FCI ne' le righe gia' salvate riempiono
+    def da_leggere(g):
+        if g['data'] < dal and (g.get('sg_letto') or not g.get('n_righe')):
+            return False
+        return not g.get('n_righe') or ha_posti_vuoti(fci_gara[g['fci_id']] + trovati.get(g['fci_id'], []))
     noti = {}                                       # stesso codice = stesso nome e stessa scheda delle gare FCI
     for r in [x for l in prev_results.values() for x in l] + results:
-        if r['cod_fci'] and r.get('fonte') != 'segreteriagare':
+        if r['cod_fci'] and not r.get('fonte'):
             noti[r['cod_fci']] = r
     per_nome = collections.defaultdict(set)
     for r in noti.values():
         per_nome[r['atleta_id']].add(r['cod_fci'])
     for data, gare in sorted(per_giorno.items()):
-        if all(g.get('n_righe') for g in gare):
+        if not any(da_leggere(g) for g in gare):
             continue
         try:
             import cx_segreteriagare as sg
@@ -255,6 +301,9 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
         except Exception as e:                      # SegreteriaGare non risponde: restano le righe del giro prima
             print(f'segreteriagare {data}: non letto ({e})', flush=True)
             continue
+        if data < dal:
+            for g in gare:
+                g['sg_letto'] = True
         for rid, righe in letti.items():
             if not righe:
                 continue
@@ -262,20 +311,38 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
             for x in righe:
                 aid = atleta_id(x['nome'])
                 stesso = per_nome.get(aid, set())
-                cod = x['cod_fci'] or (next(iter(stesso)) if len(stesso) == 1 else f'SG_{aid}')
+                cod = '' if CODICE_TEMPORANEO.fullmatch(x['cod_fci']) else x['cod_fci']
+                cod = cod or (next(iter(stesso)) if len(stesso) == 1 else f'SG_{aid}')
                 noto = noti.get(cod)
                 trovati[rid].append({'gara': rid, 'data': data, 'cat': x['cat'], 'gruppo': x['gruppo'], 'pos': x['pos'], 'cod_fci': cod,
                                      'atleta_id': noto['atleta_id'] if noto else aid, 'nome': noto['nome'] if noto else x['nome'],
                                      'club': x['club'], 'cat_fci': '', 'fonte': 'segreteriagare'})
     n = 0
     for rid, righe in trovati.items():
+        per_cat = collections.defaultdict(list)
         for r in righe:
-            if (rid, r['cat']) in fci_cat or (rid, r['cod_fci']) in fci_chi or (rid, r['atleta_id']) in fci_chi:
+            per_cat[r['cat']].append(r)
+        righe = [r for cat, l in per_cat.items() for r in (posti_vuoti(fci_cat[(rid, cat)], l) if (rid, cat) in fci_cat else l)]
+        for r in righe:
+            if (rid, r['cod_fci']) in fci_chi or (rid, r['atleta_id']) in fci_chi:
                 continue
             results.append(r)
             n += 1
     if n:
         print(f'piazzamenti da segreteriagare: {n}', flush=True)
+
+
+def aggiungi_integrazioni(results, integrazioni):
+    """Corridori mancanti trovati in altre classifiche ufficiali: entrano solo in un posto ancora vuoto."""
+    for x in integrazioni:
+        cat = [r for r in results if r['gara'] == x['gara'] and r['cat'] == x['cat']]
+        aid = atleta_id(x['nome'])
+        if not cat or any(str(r['pos']) == x['pos'] or r['atleta_id'] == aid for r in cat):
+            continue
+        codici = {r['cod_fci'] for r in results if r['atleta_id'] == aid}
+        results.append({'gara': x['gara'], 'data': cat[0]['data'], 'cat': x['cat'], 'gruppo': cat[0]['gruppo'], 'pos': x['pos'],
+                        'cod_fci': codici.pop() if len(codici) == 1 else f'SG_{aid}', 'atleta_id': aid, 'nome': x['nome'],
+                        'club': x['club'], 'cat_fci': '', 'fonte': x['fonte']})
 
 
 def disciplina_da_tipo(tipo):
@@ -336,15 +403,15 @@ def main():
         if riusa and 'relay' in (old.get('tipo_gara') or '').lower() and not any(r.get('staffetta') for r in prev_results[rid]):
             riusa = False  # staffetta salvata nel vecchio formato
         if riusa:
-            g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe') if k in old})
-            results.extend(r for r in prev_results[rid] if r.get('fonte') != 'segreteriagare')
+            g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe', 'sg_letto') if k in old})
+            results.extend(r for r in prev_results[rid] if not r.get('fonte'))
             calendario.append(g)
             continue
         d = dettaglio(rid) if (passata or not old) else None
         time.sleep(0.4)
         if passata and not d and old and rid in prev_results:   # la FCI non ha risposto: restano i risultati gia' salvati
-            g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe') if k in old})
-            results.extend(r for r in prev_results[rid] if r.get('fonte') != 'segreteriagare')
+            g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe', 'sg_letto') if k in old})
+            results.extend(r for r in prev_results[rid] if not r.get('fonte'))
             calendario.append(g)
             continue
         if d:
@@ -391,6 +458,7 @@ def main():
             print(f'  dettagli scaricati: {scaricate}', flush=True)
 
     aggiungi_segreteriagare(results, calendario, prev_results, limite, oggi)
+    aggiungi_integrazioni(results, json.load(open(Path(__file__).with_name('cx_integrazioni.json'), encoding='utf-8')))
     results.extend(categorie_staffetta(staffette, results))
 
     # schede doppie gia' unite (data/atleti_alias.json: vecchio id -> id vero)
