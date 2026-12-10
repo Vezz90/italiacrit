@@ -531,6 +531,30 @@
    "da": "Vini Fantini - BePink",
    "dl": "CT",
    "id": "SEGATO_GAIA"
+  },
+  {
+   "k": "balliana",
+   "a": 2027,
+   "n": "Balliana Enrico Andrea",
+   "g": "M",
+   "l": "CT",
+   "s": "Red Bull - Bora - Hansgrohe Rookies",
+   "t": "p",
+   "da": "Team Ecotek Zero24",
+   "id": "BALLIANA_ENRICO",
+   "f": "https://cyclingpro.net/spaziociclismo/worldtour/red-bull-bora-hansgrohe-rookies-svelato-lorganico-del-team-di-sviluppo-per-il-2027-tra-i-nuovi-arrivi-ce-enrico-andrea-balliana/"
+  },
+  {
+   "k": "rossignoli",
+   "a": 2027,
+   "n": "Rossignoli Matilde",
+   "g": "F",
+   "l": "CT",
+   "s": "Lidl-Trek Future Racing",
+   "t": "p",
+   "da": "BFT Burzoni",
+   "id": "ROSSIGNOLI_MATILDE",
+   "f": "https://www.cyclingnews.com/pro-cycling/womens-cycling/lidl-trek-launch-womens-development-team-with-rising-talents-from-usa-and-great-britain-among-10-rider-roster/"
   }
  ],
  "esclusi": [
