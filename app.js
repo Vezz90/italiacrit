@@ -20288,25 +20288,62 @@ async function _injectTeamClubHistory(team_id) {
   }
 }
 
+// Legami storici documentati, indipendenti dalle equivalenze nell'archivio.
+const _teamProjectHistory = [
+  {
+    ids: ['CYCLING_TEAM_VANGI_SPARO_CAPAROL', 'CYCLING_TEAM_AMBRA_CAVALLINI_VANGI',
+      'VANGI_SAMA_RICAMBI_IL_PIRATA', 'VANGI_IL_PIRATA_SAMA_RICAMBI',
+      'TEAM_VANGI_IL_PIRATA', 'TEAM_VANGI_TOMMASINI_IL_PIRATA'],
+    title: 'Il progetto Juniores Vangi',
+    text: 'Empolese Vangi (2005) → Vangi Di Nardo (2006) → Vangi Sparo Caparol (2007) → Ambra Cavallini Vangi (2008–2010). Il progetto Vangi torna tra gli Juniores nel 2023 con Il Pirata; dal 2024 la formazione corre con l’affiliazione Vangi.',
+    links: [
+      ['Vangi Sparo Caparol · 2007', '/team/CYCLING_TEAM_VANGI_SPARO_CAPAROL'],
+      ['Ambra Cavallini Vangi · 2008–2010', '/team/CYCLING_TEAM_AMBRA_CAVALLINI_VANGI'],
+      ['Vangi Sama Ricambi Il Pirata · 2023', '/team/VANGI_SAMA_RICAMBI_IL_PIRATA'],
+      ['Team Vangi Tommasini Il Pirata · 2026', '/team/TEAM_VANGI_TOMMASINI_IL_PIRATA'],
+      ['Empolese Vangi · 2005', 'https://met.cittametropolitana.fi.it/comunicati/comunicato.asp?id=22865'],
+      ['Vangi Di Nardo · 2006', 'https://www.amicidelpedale.com/albo-oro-trofeo-san-rocco'],
+      ['Archivio FCI Lucca', 'https://www.comitatoprovincialelucchesefci.it/storia-del-ciclismo-lucchese-2/classiche-lucchesi/coppa-martiri-lunatesi/'],
+      ['Il ritorno nel 2023 · FCI Toscana', 'https://www.fci-crt.it/la-novita-2023-ecco-il-team-juniores-vangi-sama-ricambi-il-pirata/']
+    ]
+  },
+  {
+    ids: ['CYCLING_TEAM_AMBRA_CAVALLINI_VANGI', 'TEAM_AMBRA_CAVALLINI_VANGI'],
+    title: 'Ambra Cavallini Vangi: Toscana e Sicilia',
+    text: 'Nel 2009 il bollettino FCI distingue l’affiliazione toscana 08S0623 da quella siciliana 17V1455. Le due formazioni collaboravano, ma i risultati dei due tesseramenti restano separati.',
+    links: [
+      ['Formazione toscana', '/team/CYCLING_TEAM_AMBRA_CAVALLINI_VANGI'],
+      ['Formazione siciliana', '/team/TEAM_AMBRA_CAVALLINI_VANGI'],
+      ['Bollettino FCI 2009', 'https://www.yumpu.com/it/document/view/15052449/prossime-gare-stf-federazione-ciclistica-italiana']
+    ]
+  }
+];
+function _renderTeamProjectHistory(team_id) {
+  return _teamProjectHistory.filter(r => r.ids.includes(team_id)).map(r =>
+    `<div class="team-lineage-bar"><span class="team-lineage-lbl">${esc(r.title)}</span>
+      <p>${esc(r.text)}</p><div class="team-lineage-chips">${r.links.map(([label, url]) =>
+        `<a class="team-lineage-chip" href="${esc(url)}"${url.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(label)}</a>`
+      ).join('')}</div></div>`).join('');
+}
 async function _injectTeamLineageBar(team_id) {
   const el = document.getElementById('team-lineage-bar');
   if (!el) return;
   const links = await _loadTeamLineage();
-  if (!links.length) return;
-  if (!document.getElementById('team-lineage-bar')) return; // pagina cambiata nel frattempo
+  if (document.getElementById('team-lineage-bar') !== el) return; // pagina cambiata nel frattempo
   const currentNome = globalData?.teams?.[team_id]?.nome || team_id;
   const chain = _teamLineageChain(team_id, links, currentNome);
-  if (chain.length < 2) return; // nessuna storia nota per questa squadra
-  el.innerHTML = `
+  const projectHistory = _renderTeamProjectHistory(team_id);
+  const clubHistory = chain.length >= 2 ? `
     <div class="team-lineage-bar">
       <span class="team-lineage-lbl">STORICO SQUADRA</span>
       <div class="team-lineage-chips">
         ${chain.map(c => c.current
           ? `<span class="team-lineage-chip team-lineage-chip--current">${esc(c.nome)}${c.season ? ` <span class="team-lineage-year">(${esc(c.season)})</span>` : ''}</span>`
-          : `<a href="#/team/${encodeURIComponent(c.team_id)}" class="team-lineage-chip">${esc(c.nome)}${c.season ? ` <span class="team-lineage-year">(${esc(c.season)})</span>` : ''}</a>`
+          : `<a href="/team/${encodeURIComponent(c.team_id)}" class="team-lineage-chip">${esc(c.nome)}${c.season ? ` <span class="team-lineage-year">(${esc(c.season)})</span>` : ''}</a>`
         ).join('<span class="team-lineage-arrow">→</span>')}
       </div>
-    </div>`;
+    </div>` : '';
+  el.innerHTML = clubHistory + projectHistory;
 }
 
 // ── PCS risultati estesi gara — appende righe nella tabella principale con stessa grafica ──
