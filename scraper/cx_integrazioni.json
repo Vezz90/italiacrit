@@ -34,5 +34,9 @@
  {"gara": "182472", "cat": "ELI_F", "pos": "5", "invece_di": "4", "nome": "AZZETTI NICOLE", "club": "ALE CX TEAM ASD", "fonte": "mtbonline.it"},
  {"gara": "182435", "cat": "ELI_M", "pos": "16", "nome": "BEYER ALWIN", "club": "DRESDNER SC 1898", "fonte": "cyclocross24.com"},
  {"gara": "182435", "cat": "ELI_M", "pos": "17", "nome": "ŠTAJNAR GAŠPER", "club": "POGI TEAM GUSTO LJUBLJANA", "fonte": "cyclocross24.com"},
- {"gara": "182435", "cat": "ELI_M", "pos": "18", "nome": "BEYER OSCAR", "club": "DRESDNER SC 1898", "fonte": "cyclocross24.com"}
+ {"gara": "182435", "cat": "ELI_M", "pos": "18", "nome": "BEYER OSCAR", "club": "DRESDNER SC 1898", "fonte": "cyclocross24.com"},
+ {"gara": "182473", "cat": "AL_M", "gruppo": "Allievi 1", "pos": "35", "nome": "CATANA DENIS STEFAN", "club": "CSM MEDIAS", "fonte": "mtbonline.it"},
+ {"gara": "182506", "cat": "AL_M", "gruppo": "AL2", "pos": "16", "nome": "HORN GERRY", "club": "ACCADEMIA CICLISTICA", "fonte": "trevisomtb.it"},
+ {"gara": "182506", "cat": "AL_F", "gruppo": "DA1", "pos": "11", "nome": "ŽALIG MANJA", "club": "SLOVENIA TEAM", "fonte": "trevisomtb.it"},
+ {"gara": "182517", "cat": "AL_F", "gruppo": "DA1", "pos": "7", "nome": "ŽALIG MANJA", "club": "SLOVENIA TEAM", "fonte": "trevisomtb.it"}
 ]

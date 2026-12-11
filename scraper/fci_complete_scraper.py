@@ -376,6 +376,33 @@ def load_forced_regional_gara_ids():
 # ═══════════════════════════════════════════════════════════════
 # 2. RISULTATI GARE via requests (pagine statiche)
 # ═══════════════════════════════════════════════════════════════
+# Posti vuoti nelle classifiche pubblicate dalla FCI (es. 5°, 7°): li legge il pannello admin da data/posizioni_mancanti.json
+POSIZIONI_MANCANTI: dict[str, dict] = {}
+
+
+def posti_vuoti(posizioni: list[int]) -> list[int]:
+    """Posti che mancano tra il 1° e l'ultimo. Dopo un pari merito il salto e' normale (6, 6, 8)."""
+    vuoti, attesa = [], 1
+    for p in sorted(posizioni):
+        if p > attesa:
+            vuoti += range(attesa, p)
+        attesa = max(attesa, p) + 1
+    return vuoti
+
+
+def segna_posti_vuoti(lette: list) -> None:
+    """Riempie POSIZIONI_MANCANTI. Categorie mischiate: se un'altra categoria dello stesso giorno e luogo non ha posti in comune con questa,
+    le due sono arrivate in un'unica classifica e i posti dell'altra non mancano."""
+    for chiave, posti, gara in lette:
+        vuoti = gara["mancanti"]
+        for k, altri, g in lette if vuoti else []:
+            if g is not gara and k == chiave and not (altri & posti):
+                vuoti = [p for p in vuoti if p not in altri]
+        if vuoti:
+            POSIZIONI_MANCANTI[gara["gara_id"]] = {**gara, "mancanti": vuoti}
+            print(f"  [posti vuoti] {gara['nome'][:60]} ({gara['cat']}): {vuoti}")
+
+
 def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: set) -> tuple[list[dict], set[str]]:
     """Parsa la pagina radice dei risultati FCI.
     Estrae dinamicamente la categoria dal tag <font color="#1a8ad8"> sopra ogni h4.
@@ -387,6 +414,7 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
     results = []
     excluded_gara_ids = set()
     new_races_count = 0
+    posizioni_lette = []  # (giorno e luogo, posti della FCI, gara): vedi segna_posti_vuoti
     pro_entries = collect_pro_calendar_entries(calendar_map)
 
     h4_races = soup.find_all("h4")
@@ -560,6 +588,7 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
         is_squadre = bool(re.search(r"A\s+SQUADRE", race_name_raw, re.I))
 
         section_rows = []
+        ex_primi = 0
         seen_pos_1 = False  # ex-aequo pos 1: solo il primo corridore è il vincitore ufficiale
         for row in table.find_all("tr"):
             th = row.find("th")
@@ -571,6 +600,7 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
             # Ex-aequo a posizione 1: salta il secondo corridore (solo il principale vince)
             if pos == 1:
                 if seen_pos_1:
+                    ex_primi += 1
                     continue
                 seen_pos_1 = True
 
@@ -589,7 +619,7 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
                 if not team: continue
                 section_rows.append({
                     "cognome": "", "nome": "", "atleta_id": "",
-                    "team": team, "team_id": team_id, "tempo": tempo,
+                    "team": team, "team_id": team_id, "tempo": tempo, "pos_fci": pos,
                 })
                 continue
 
@@ -629,7 +659,7 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
 
             section_rows.append({
                 "cognome": cognome, "nome": nome, "atleta_id": atleta_id,
-                "team": team, "team_id": team_id, "tempo": tempo,
+                "team": team, "team_id": team_id, "tempo": tempo, "pos_fci": pos,
             })
 
         # ── Divisione per genere + ricalcolo posizioni ──────────────────
@@ -642,6 +672,12 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
         # genere — altrimenti Matilde resterebbe "8ª" (posizione nel campo
         # misto) invece che nella sua reale posizione tra le sole donne, e i
         # suoi punti sarebbero calcolati sulla posizione sbagliata.
+        # (la rinumerazione resta: serve anche quando la FCI mischia le categorie. I posti vuoti si segnalano soltanto.)
+        if section_rows:
+            posti_fci = [r["pos_fci"] for r in section_rows] + [1] * ex_primi
+            posizioni_lette.append(((race_date, location_text or race_name_raw), set(posti_fci),
+                                    {"gara_id": gara_id, "nome": race_name_raw, "data": race_date, "cat": cat_code,
+                                     "mancanti": posti_vuoti(posti_fci), "ultimo": max(posti_fci)}))
         if race_gender == "M":
             male_rows   = [r for r in section_rows if not is_female_name(r["nome"])]
             female_rows = [r for r in section_rows if is_female_name(r["nome"])]
@@ -689,6 +725,7 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
             if rows and gid not in existing_ids:
                 existing_ids.add(gid)
 
+    segna_posti_vuoti(posizioni_lette)
     return results, excluded_gara_ids
 
 
@@ -1231,7 +1268,10 @@ async def run_cycle():
         soup, _ = get_page(url, SESSION)
         if not soup: continue
 
+        POSIZIONI_MANCANTI.clear()
         new_results, excluded_gara_ids = parse_risultati_page(soup, cal_by_date, existing_ids)
+        with open(DATA_DIR / "posizioni_mancanti.json", "w", encoding="utf-8") as f:
+            json.dump(sorted(POSIZIONI_MANCANTI.values(), key=lambda x: (x["data"], x["gara_id"]), reverse=True), f, ensure_ascii=False, indent=1)
 
         # Rimuove i vecchi risultati per le gare appena scaricate (così da aggiornare chi è stato inserito in un secondo momento)
         new_gara_ids = {r["gara_id"] for r in new_results}

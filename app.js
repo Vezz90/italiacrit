@@ -12886,6 +12886,10 @@ async function renderAdmin() {
           <span class="admin-nav-icon">🧬</span> <span class="admin-nav-lbl">Omonimi</span>
           <span class="admin-nav-badge" id="badge-omonimi"></span>
         </div>
+        <div class="admin-nav-item" data-section="posizioni-mancanti" onclick="adminNav('posizioni-mancanti')">
+          <span class="admin-nav-icon">🕳️</span> <span class="admin-nav-lbl">Posizioni mancanti</span>
+          <span class="admin-nav-badge" id="badge-posizioni-mancanti"></span>
+        </div>
         <div class="admin-nav-item" data-section="novita-profili" onclick="adminNav('novita-profili')">
           <span class="admin-nav-icon">🆕</span> <span class="admin-nav-lbl">Novità profili</span>
           <span class="admin-nav-badge" id="badge-novita-profili"></span>
@@ -12978,7 +12982,7 @@ async function renderAdmin() {
   // dall'utente: click sulla notifica non porta alla pagina giusta).
   const ADMIN_SECTIONS = ['overview','sync','foto-pending','foto-xpix','foto-ic','pcs-fix',
     'video-pending','video-yt','video-tutti','foto-tutti','media-profiles','media-seed',
-    'utenti-lista','utenti-pending','atleti-gestione','gare-gestione','team-lineage','omonimi','import-coda','novita-profili','iscrizioni','messaggi','analytics','foto-tag','albo-review',
+    'utenti-lista','utenti-pending','atleti-gestione','gare-gestione','team-lineage','omonimi','posizioni-mancanti','import-coda','novita-profili','iscrizioni','messaggi','analytics','foto-tag','albo-review',
     'social-queue','manual-gara','instagram','scraper'];
   const hashQuery = (window.location.hash.split('?')[1] || '');
   const tabParam = new URLSearchParams(hashQuery).get('tab') || new URLSearchParams(window.location.search).get('tab');
@@ -13085,6 +13089,7 @@ window.adminNav = async function(section) {
           ${card('utenti-pending', '📥', 'Profili in attesa', 'ov-profili-pending', 'Atleti, team e media da verificare')}
           ${card('team-lineage', '🔗', 'Collegamenti storico team', 'ov-tl', 'Squadre rinominate da confermare')}
           ${card('omonimi', '🧬', 'Omonimi da verificare', 'ov-omo', 'Schede doppie o persone diverse')}
+          ${card('posizioni-mancanti', '🕳️', 'Posizioni mancanti', 'ov-posm', 'Corridori che mancano negli ordini d’arrivo')}
           ${card('novita-profili', '🆕', 'Novità profili', 'ov-np', 'Foto e dati inseriti dagli iscritti')}
           ${card('iscrizioni', '🚪', 'Iscrizioni e popup', 'ov-isc', 'Popup «Entra nel gruppo» e dove si fermano')}
           ${card('albo-review', '🏆', "Fusioni albo d'oro", 'ov-albo', 'Gare dal nome simile da unire o separare')}
@@ -13159,6 +13164,10 @@ window.adminNav = async function(section) {
           const n = d.nuovi || 0;
           setPending('ov-np', n); setBadge('badge-novita-profili', n);
         }).catch(() => {});
+        apiCall('/admin/posizioni-mancanti').then(d => {
+          const n = d.aperte.reduce((s, x) => s + x.mancanti.length, 0);
+          setPending('ov-posm', n); setBadge('badge-posizioni-mancanti', n);
+        }).catch(() => { const el = document.getElementById('ov-posm'); if (el) el.textContent = '!'; });
         // solo il numero (l'elenco completo lo chiede la sezione Omonimi): se l'analisi non e ancora pronta, «…»
         fetch(`${API_BASE}/admin/omonimi/conteggio`, { headers: { Authorization: `Bearer ${authToken()}` } }).then(r => r.json()).then(d => {
           if (d.n == null) { const el = document.getElementById('ov-omo'); if (el) el.textContent = '…'; return; }
@@ -14323,6 +14332,49 @@ window.adminNav = async function(section) {
       })();
       break;
     }
+    // ── POSIZIONI MANCANTI ────────────────────────────────────
+    case 'posizioni-mancanti': {
+      main.innerHTML = `
+        <div class="admin-page-header">
+          <h1 class="admin-page-title">🕳️ Posizioni mancanti</h1>
+          <p class="admin-page-sub">Classifiche della stagione in corso, strada e ciclocross, dove manca qualcuno (per esempio c'è il 5° e il 7° ma non il 6°). Di solito è uno straniero che la Federazione non pubblica. Quando arriva una classifica con un buco ricevi un avviso.</p>
+        </div>
+        <div id="admin-posm-body"><div class="admin-loading">Caricamento…</div></div>`;
+      const CAT = { ELI_M: 'Open uomini', ELI_F: 'Open donne', JUN_M: 'Juniores', JUN_F: 'Donne Juniores', AL_M: 'Allievi', AL_F: 'Donne Allieve', ES1_M: 'Esordienti 1° anno', ES1_F: 'Donne Esordienti 1° anno', ES2_M: 'Esordienti 2° anno', ES2_F: 'Donne Esordienti 2° anno' };
+      const riga = (x, vista) => {
+        const cat = (x.disciplina === 'strada' && x.cat.startsWith('ELI')) ? (x.cat === 'ELI_F' ? 'Donne Elite' : 'Elite-Under 23') : (CAT[x.cat] || x.cat);
+        const cerca = 'https://www.google.com/search?q=' + encodeURIComponent(`${x.nome} ${x.data.slice(0, 4)} ${x.disciplina} classifica ordine d'arrivo`);
+        return `<div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:10px;padding:14px 18px">
+          <div style="font-size:.78rem;color:var(--text-muted)">${esc(x.data.split('-').reverse().join('/'))} · ${x.disciplina === 'strada' ? 'Strada' : 'Ciclocross'} · ${esc(cat)}${x.gruppo ? ' · ' + esc(x.gruppo) : ''}</div>
+          <div style="font-weight:700;margin:2px 0 6px">${esc(x.nome)}</div>
+          <div style="font-size:.9rem">Manca: <b>${x.mancanti.map(p => Number(p) + '°').join(', ')}</b> <span style="color:var(--text-muted)">(ultimo in classifica: ${Number(x.ultimo)}°)</span></div>
+          ${x.doppi.length ? `<div style="font-size:.8rem;color:var(--text-muted);margin-top:4px">Ci sono due corridori al ${x.doppi.map(p => Number(p) + '°').join(', ')} posto: forse non manca nessuno ma uno dei due è segnato male.</div>` : ''}
+          ${x.a_mano || vista ? '' : `<div style="font-size:.8rem;color:var(--text-muted);margin-top:4px">${x.disciplina === 'strada' ? 'Posto vuoto nella classifica della Federazione. Sul sito i corridori dopo sono saliti di un posto: controlla se manca davvero qualcuno o se le categorie sono mischiate.' : 'Qui «Aggiungi risultati» non basta (Esordienti, o due anni con classifiche separate): il nome va aggiunto all’importatore.'}</div>`}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <a class="tab-btn" href="/gara/${encodeURIComponent(x.gara_id)}" target="_blank" rel="noopener" style="text-decoration:none">Apri la gara</a>
+            <a class="tab-btn" href="${esc(cerca)}" target="_blank" rel="noopener" style="text-decoration:none">Cerca la classifica</a>
+            <button class="tab-btn" onclick="window._posmAct('${escJs(x.chiave)}','${vista ? 'riapri' : 'ok'}')">${vista ? 'Rimetti in elenco' : 'Non manca nessuno'}</button>
+          </div></div>`;
+      };
+      const mostra = (d) => {
+        const body = document.getElementById('admin-posm-body'); if (!body) return;
+        const n = d.aperte.reduce((s, x) => s + x.mancanti.length, 0);
+        const b = document.getElementById('badge-posizioni-mancanti'); if (b) { b.textContent = n || ''; b.style.display = n ? '' : 'none'; }
+        const elenco = (l, v) => `<div style="display:flex;flex-direction:column;gap:12px">${l.map(x => riga(x, v)).join('')}</div>`;
+        body.innerHTML = (n ? `<div style="font-size:.85rem;color:var(--text-muted);margin-bottom:12px">${n} post${n === 1 ? 'o' : 'i'} in ${d.aperte.length} classific${d.aperte.length === 1 ? 'a' : 'he'}</div>${elenco(d.aperte)}`
+          : '<div style="color:var(--text-muted);padding:24px 0">✅ Nessun posto vuoto: siamo in pari.</div>')
+          + (d.viste.length ? `<details style="margin-top:22px"><summary style="cursor:pointer;font-weight:700;margin-bottom:12px">Già controllate (${d.viste.length})</summary>${elenco(d.viste, true)}</details>` : '');
+      };
+      window._posmAct = async (chiave, azione) => {
+        try { mostra(await apiCall('/admin/posizioni-mancanti', { method: 'POST', body: { chiave, azione } })); }
+        catch (e) { showToast('Errore: ' + e.message, 'error'); }
+      };
+      apiCall('/admin/posizioni-mancanti').then(mostra).catch(e => {
+        const body = document.getElementById('admin-posm-body'); if (body) body.innerHTML = `<div style="color:var(--red-hot);padding:20px 0">Errore: ${esc(e.message)}</div>`;
+      });
+      break;
+    }
+
     case 'omonimi': {
       main.innerHTML = `
         <div class="admin-page-header">

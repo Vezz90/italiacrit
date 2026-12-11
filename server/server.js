@@ -4226,6 +4226,53 @@ app.get('/api/admin/omonimi/conteggio', requireAdmin, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'non disponibile' }); }
 });
 
+// ── Posizioni mancanti negli ordini d'arrivo (server/posizioni-mancanti.js) ──
+// Stagione in corso, strada e ciclocross. "Non manca nessuno" resta in kv_store 'posizioni_mancanti_viste'.
+const POSM = require('./posizioni-mancanti');
+async function _posizioniMancanti({ fresh = false } = {}) {
+  const idx = await readDataJsonFromGH('ciclocross/index.json', { fresh });
+  if (!idx?.current) throw new Error('dati del ciclocross non disponibili');
+  const [cal, res0, strada, manuali, viste] = await Promise.all([
+    readDataJsonFromGH(`ciclocross/${idx.current}/calendar.json`, { fresh }), readDataJsonFromGH(`ciclocross/${idx.current}/results.json`, { fresh }),
+    readDataJsonFromGH('posizioni_mancanti.json', { fresh }), queries.getAllManualResults(), kvRead('posizioni_mancanti_viste', {}),
+  ]);
+  if (!cal || !res0) throw new Error('dati del ciclocross non disponibili');
+  const res = await _cxRigheManuali(cal, res0, { aggiornaFirma: false });
+  return POSM.dividi([...POSM.mancantiCx(cal, res), ...POSM.mancantiStrada(strada, manuali)], viste);
+}
+// Dopo ogni giro dati: avviso agli admin solo per le gare con posti vuoti non ancora segnalati
+async function _avvisaPosizioniMancanti() {
+  const { aperte } = await _posizioniMancanti({ fresh: true });
+  const gia = await kvRead('posizioni_mancanti_avvisi', {});
+  const nuove = aperte.filter(x => gia[x.chiave] !== POSM.firma(x));
+  const ora = Object.fromEntries(aperte.map(x => [x.chiave, POSM.firma(x)]));
+  if (JSON.stringify(ora) !== JSON.stringify(gia)) await kvWrite('posizioni_mancanti_avvisi', ora);
+  if (!nuove.length) return;
+  const n = nuove.reduce((s, x) => s + x.mancanti.length, 0), x = nuove[0];
+  await notifyAdmins({
+    title: `🕳️ ${n === 1 ? 'Manca un corridore' : `Mancano ${n} corridori`} in classifica`,
+    body: `${x.nome} (${x.cat.replace('_', ' ')}): ${x.mancanti.slice(0, 6).map(p => p + '°').join(', ')}${nuove.length > 1 ? ` · e altre ${nuove.length - 1} classifiche` : ''}`,
+    url: '/#/admin?tab=posizioni-mancanti',
+  });
+}
+app.get('/api/admin/posizioni-mancanti', requireAdmin, async (req, res) => {
+  try { res.json(await _posizioniMancanti()); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/admin/posizioni-mancanti', requireAdmin, async (req, res) => {
+  try {
+    const { chiave, azione } = req.body || {};
+    if (!['ok', 'riapri'].includes(azione)) return res.status(400).json({ error: 'azione non valida' });
+    const { aperte, viste } = await _posizioniMancanti();
+    const x = [...aperte, ...viste].find(v => v.chiave === chiave);
+    if (!x) return res.status(404).json({ error: 'classifica non trovata' });
+    const v = await kvRead('posizioni_mancanti_viste', {});
+    if (azione === 'ok') v[chiave] = POSM.firma(x); else delete v[chiave];
+    await kvWrite('posizioni_mancanti_viste', v);
+    res.json(await _posizioniMancanti());
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 app.get('/api/admin/omonimi', requireAdmin, async (req, res) => {
   try {
     const [items, dec] = await Promise.all([omoBuild(), kvRead('omonimi_decisioni', {})]);
@@ -5339,6 +5386,7 @@ app.post('/api/internal/notify-results', async (req, res) => {
     notifyRankChanges().catch(e => console.warn('[rank] notify error:', e.message));
     _warmRecentOgImages().catch(e => console.warn('[og-warm] notify error:', e.message));
     _reconcilePendingStageVideos().catch(e => console.warn('[videos] reconcile error:', e.message));
+    _avvisaPosizioniMancanti().catch(e => console.warn('[posizioni] avviso:', e.message));
     res.json({ ok: true, ...r });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

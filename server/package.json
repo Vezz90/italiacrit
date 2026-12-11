@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --check server.js && node --check ../app.js && node --test test-sicurezza.js test-fase0.js test-messaggi.js test-archivista-squadre.js test-redazione-archivio.js test-redazione-dati.js test-redazione-ricerca.js test-redazione-stati.js test-rete-sicura.js test-cx24.js test-classifica-condivisa.js test-classifica-strada.js test-pcs-carriera.js",
+    "test": "node --check server.js && node --check ../app.js && node --test test-sicurezza.js test-fase0.js test-messaggi.js test-archivista-squadre.js test-redazione-archivio.js test-redazione-dati.js test-redazione-ricerca.js test-redazione-stati.js test-rete-sicura.js test-cx24.js test-classifica-condivisa.js test-classifica-strada.js test-pcs-carriera.js test-posizioni-mancanti.js",
     "postinstall": "npx playwright install chromium --with-deps || npx playwright install chromium || true"
   },
   "dependencies": {
