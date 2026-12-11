@@ -15332,10 +15332,11 @@ function _visibleSummary(title, details, content) {
     ${content}
   </section>`;
 }
+// Il testo e' per i motori di ricerca e per chi non ha JavaScript: agli altri, mentre la pagina si prepara, si vede solo il logo.
 const _summaryStyle = `<style>
   #page-summary {max-width:72rem;margin:0 auto;padding:calc(var(--nav-h, 0px) + 1rem) 1rem 1rem}
-  body:has(#page-summary) :is(#attesa-pagina,#initial-loader) {display:none!important}
-  body:has(#page-summary) #app {padding-top:0}
+  html:not(.ics-js) body:has(#page-summary) #app {padding-top:0}
+  html.ics-js #page-summary {display:none}
 </style>`;
 const _summaryHandoff = `<script>
   (() => {
