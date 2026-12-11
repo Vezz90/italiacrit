@@ -333,10 +333,15 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
 
 
 def aggiungi_integrazioni(results, integrazioni):
-    """Corridori mancanti trovati in altre classifiche ufficiali: entrano solo in un posto ancora vuoto."""
+    """Corridori mancanti trovati in altre classifiche ufficiali: entrano solo in un posto ancora vuoto.
+    "gruppo" serve quando nella categoria i due anni hanno classifiche separate; "invece_di" corregge un posto sbagliato."""
     for x in integrazioni:
-        cat = [r for r in results if r['gara'] == x['gara'] and r['cat'] == x['cat']]
+        cat = [r for r in results if r['gara'] == x['gara'] and r['cat'] == x['cat'] and x.get('gruppo') in (None, r['gruppo'])]
         aid = atleta_id(x['nome'])
+        if x.get('invece_di') and not any(str(r['pos']) == x['pos'] for r in cat):
+            for r in cat:
+                if r['atleta_id'] == aid and str(r['pos']) == x['invece_di']:
+                    r['pos'] = x['pos']
         if not cat or any(str(r['pos']) == x['pos'] or r['atleta_id'] == aid for r in cat):
             continue
         codici = {r['cod_fci'] for r in results if r['atleta_id'] == aid}
