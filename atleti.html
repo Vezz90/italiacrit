@@ -344,31 +344,48 @@
       setTimeout(function () { if (!window.ICSN) erroreCaricamento(); }, 20000);
     }
   } catch (e) { /* se qualcosa va storto resta la grafica di sempre */ }
-  // Scarica in parallelo e conserva l'ordine di esecuzione.
-  L.forEach(function (f) {
-    var preload = document.createElement('link');
-    preload.rel = 'preload'; preload.as = 'script'; preload.href = '/' + f;
-    document.head.appendChild(preload);
-  });
   function erroreCaricamento() {
     var attesa = document.getElementById('attesa-pagina');
     document.documentElement.classList.add('ics-attesa-pagina');
     attesa.querySelector('span').textContent = 'Impossibile caricare la pagina.';
     attesa.querySelector('button').hidden = false;
   }
-  function next(i) {
-    if (i === L.length) {
-      window.__icsReady = true;
-      window.dispatchEvent(new Event('icsReady'));
-      return;
+  // Gli script arrivano dal dominio (copia di Cloudflare). Quando il dominio e lento (13/12/2026: anche 90 KB/s, app.js oltre
+  // 25 s, la grafica nuova non arrivava in tempo) si prendono da Render, se serve le stesse versioni di questa pagina.
+  // Al primo errore da Render si riprova lo stesso script dal dominio.
+  var R = 'https://italiacrit.onrender.com/';
+  function load(base, start) {
+    L.slice(start).forEach(function (f) {
+      var preload = document.createElement('link');
+      preload.rel = 'preload'; preload.as = 'script'; preload.href = base + f;
+      document.head.appendChild(preload);
+    });
+    function next(i) {
+      if (i === L.length) {
+        window.__icsReady = true;
+        window.dispatchEvent(new Event('icsReady'));
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = base + L[i];
+      s.onload = function () { next(i + 1); };
+      s.onerror = function () { s.remove(); if (base !== '/') load('/', i); else erroreCaricamento(); };
+      document.body.appendChild(s);
     }
-    var s = document.createElement('script');
-    s.src = '/' + L[i];
-    s.onload = function () { next(i + 1); };
-    s.onerror = erroreCaricamento;
-    document.body.appendChild(s);
+    next(start);
   }
-  next(0);
+  function prova(url, ms) {
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, ms);
+    return fetch(url, { signal: ac.signal, cache: 'no-store' }).then(function (r) { clearTimeout(t); if (!r.ok) throw r; return r.text(); });
+  }
+  var prod = /(^|\.)italiacyclingstats\.com$/.test(location.hostname);
+  if (!prod || !window.fetch || !window.AbortController) return load('/', 0);
+  // il dominio risponde entro 1,5 s a un file piccolo: si resta sul dominio (il caso normale, nessun traffico su Render)
+  prova('/data/meta.json', 1500).then(function () { load('/', 0); }, function () {
+    prova(R + 'index.html', 3000).then(function (h) {
+      load(L.every(function (f) { return h.indexOf(f) > -1; }) ? R : '/', 0);
+    }).catch(function () { load('/', 0); });
+  });
 })();
 </script>
 </body>

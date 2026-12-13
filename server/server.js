@@ -7049,6 +7049,9 @@ async function _submitManualResult(req, res) {
       manual_id,
     });
     if (!row) return res.status(404).json({ error: 'Risultato manuale non trovato per questa gara' });
+    // 13/12/2026: reinserendo un ordine d'arrivo, dove cambiava l'atleta restava anche la riga vecchia nella stessa posizione
+    // (il conflitto e su gara, posizione e atleta) e la pagina mescolava vecchio e nuovo (Allievi donne di Legnaro)
+    if (req.user?.role === 'admin' && manual_id == null && row.id) await queries.deleteOlderManualAtPosition(garaId, pos, row.id).catch(e => console.warn('[manual-result] pulizia posizione', e.message));
     if (isCx) _cxTutteCache.rows = null;
     if (req.user?.role === 'admin' && !isCx && manual_id == null && req.body.source !== 'pdf') scheduleSocialQueue();   // pubblicazione automatica dopo 90 s (le altre righe del podio arrivano a ruota)
     res.json({ ok: true, row });

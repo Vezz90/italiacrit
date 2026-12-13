@@ -1180,6 +1180,11 @@ const queries = {
   getCxManualResults: () =>
     all(`SELECT id, gara_id, posizione, cognome, nome, atleta_id, team, tempo, updated_at FROM manual_results WHERE disciplina = 'ciclocross' ORDER BY gara_id, posizione`),
 
+  // ordine d'arrivo reinserito: in quella posizione resta solo la riga nuova (le righe della stessa gara e posizione salvate piu
+  // di 10 minuti prima si tolgono; quelle dello stesso invio restano, per gli ex aequo)
+  deleteOlderManualAtPosition: (garaId, posizione, keepId) =>
+    all(`DELETE FROM manual_results WHERE gara_id = $1 AND posizione = $2 AND id <> $3 AND updated_at < NOW() - INTERVAL '10 minutes' RETURNING id`, [garaId, posizione, keepId]),
+
   deleteManualResult: (id) =>
     run(`DELETE FROM manual_results WHERE id = $1`, [id]),
 
