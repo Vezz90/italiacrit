@@ -283,7 +283,8 @@
       voce('Data', /-12-31$/.test(cal.data || '') ? 'Da confermare' : giorno.charAt(0).toUpperCase() + giorno.slice(1));
       if (!sf) voce('Categoria', cal.categoria ? (catLabel(cal.categoria) || cal.categoria) : '');
       const prov = fci('Provincia');
-      voce('Località', [cal.luogo ? bello(cal.luogo) : bello(fci('Località') || fci('Localita')), prov ? `(${prov})` : ''].filter(Boolean).join(' '));
+      const luogo = String(cal.luogo || fci('Località') || fci('Localita')).replace(new RegExp(`\\s+${prov || '#'}$`, 'i'), '');   // "BARI BA" -> Bari (BA)
+      voce('Località', [bello(luogo), prov ? `(${prov})` : ''].filter(Boolean).join(' '));
       voce('Regione', cal.regione ? bello(cal.regione) : '');
       voce('Valore per la classifica', [cal.campionato_italiano ? 'Campionato italiano' : cal.campionato_regionale ? 'Campionato regionale' : cal.tipo ? bello(cal.tipo) : '', mult ? '×' + mult : ''].filter(Boolean).join(' · '));
       if (!sf) { voce('Ritrovo', r.luogo_ritrovo ? bello(r.luogo_ritrovo) : ''); voce('Indirizzo del ritrovo', r.indirizzo_ritrovo ? bello(r.indirizzo_ritrovo) : ''); }

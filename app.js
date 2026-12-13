@@ -1409,8 +1409,10 @@ function _dataBase() {
     if (!/(^|\.)italiacyclingstats\.com$/.test(location.hostname)) return '';
     const T = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
     const meta = (url, ms) => fetch(url, { cache: 'no-store', signal: T(ms) }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    // Render addormentato o in riavvio: non si aspetta oltre 3 s per sceglierlo (prima 8 s)
-    const [dom, ren] = await Promise.all([meta('data/meta.json', 8000), meta(`${RENDER_BASE}/data/meta.json`, 3000)]);
+    // Render addormentato o in riavvio: non si aspetta oltre 3 s per sceglierlo (prima 8 s). Il dominio si aspetta al massimo
+    // 1,5 s (13/12/2026): Render si chiede proprio quando il dominio e lento (copia di Cloudflare appena svuotata) e prima la
+    // riserva partiva solo dopo gli 8 s del meta.json del dominio (pagina ferma oltre 10 s dopo ogni aggiornamento dei dati)
+    const [dom, ren] = await Promise.all([meta('data/meta.json', 1500), meta(`${RENDER_BASE}/data/meta.json`, 3000)]);
     if (!ren || !ren.last_update) return '';
     if (dom && dom.last_update && Date.parse(dom.last_update) - Date.parse(ren.last_update) > 90 * 60e3) return '';   // Render e indietro: meglio il dominio
     return `${RENDER_BASE}/`;
