@@ -1399,7 +1399,7 @@ function _findDupAthlete(idx, p) {
 const cache = {};
 
 // ── Sorgente dei file di dati (data/*.json) ───────────────────────────────────
-// Dal dominio i file passano da GitHub Pages, che a volte e lentissimo (6,6 MB di athletes.json in oltre 90 secondi: la schermata di
+// Render e la riserva di _dataFetch. Dal dominio i file passano da GitHub Pages, che a volte e lentissimo (6,6 MB di athletes.json in oltre 90 secondi: la schermata di
 // caricamento restava per minuti). Lo stesso file da Render arriva in meno di 1 secondo. Si usa Render solo se i suoi dati sono
 // aggiornati (al massimo 90 minuti indietro rispetto al dominio) e solo in produzione; se Render non risponde, si ripiega sul dominio.
 let _dataBaseP = null;
@@ -1417,13 +1417,12 @@ function _dataBase() {
   })();
   return _dataBaseP;
 }
-// come fetch('data/...'), ma dalla sorgente piu veloce. (05/12/2026) Da Render i file non avevano un tempo massimo:
-// con Render lento (riavvio, pubblicazione, server occupato) la schermata di caricamento restava anche 2 minuti.
-// Ora, se Render non ha consegnato il file intero entro 4 s, lo si chiede anche al dominio e vale la prima copia
-// completa (l'altra si interrompe); se Render da errore si passa subito al dominio.
+// come fetch('data/...'), ma dalla sorgente piu veloce. (13/12/2026) Prima il dominio (copia di Cloudflare: quasi sempre
+// 0,2-0,6 s), perche ogni file preso da Render si paga in traffico (circa 2 MB a visita). Se il dominio non ha consegnato
+// il file intero entro 3 s (copia non pronta dopo un aggiornamento: GitHub Pages a volte e lentissimo) o da errore,
+// lo si chiede anche a Render, se i suoi dati sono aggiornati, e vale la prima copia completa (l'altra si interrompe).
 async function _dataFetch(path, init) {
-  const base = await _dataBase();
-  if (!base) return fetch(path, init);
+  if (!/(^|\.)italiacyclingstats\.com$/.test(location.hostname)) return fetch(path, init);
   const intero = (url, ctrl) => fetch(url, { ...(init || {}), signal: ctrl.signal }).then(async r => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const b = await r.blob();
@@ -1431,12 +1430,18 @@ async function _dataFetch(path, init) {
   });
   const cRender = new AbortController(), cDominio = new AbortController();
   return new Promise((ok, ko) => {
-    let fatto = false, dominio = false, errori = 0;
+    let fatto = false, render = false, attivi = 1, ultimoErrore = null;
     const vinci = (r, perdente) => { if (fatto) return; fatto = true; clearTimeout(attesa); perdente.abort(); ok(r); };
-    const sbaglia = e => { if (++errori === 2 && !fatto) { fatto = true; ko(e); } };
-    const chiediDominio = () => { if (dominio || fatto) return; dominio = true; intero(path, cDominio).then(r => vinci(r, cRender), sbaglia); };
-    const attesa = setTimeout(chiediDominio, 4000);
-    intero(base + path, cRender).then(r => vinci(r, cDominio), e => { chiediDominio(); sbaglia(e); });
+    const sbaglia = e => { ultimoErrore = e; if (--attivi === 0 && !fatto) { fatto = true; ko(e); } };
+    const chiediRender = () => {
+      if (render || fatto) return; render = true; attivi++;
+      _dataBase().then(base => {
+        if (!base) throw ultimoErrore || new Error('Render non disponibile');
+        return intero(base + path, cRender);
+      }).then(r => vinci(r, cDominio), sbaglia);
+    };
+    const attesa = setTimeout(chiediRender, 3000);
+    intero(path, cDominio).then(r => vinci(r, cRender), e => { chiediRender(); sbaglia(e); });
   });
 }
 
