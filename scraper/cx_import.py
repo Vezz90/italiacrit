@@ -225,7 +225,17 @@ def dettaglio(rid):
             if len(c) >= 5:
                 rows.append({'pos': c[0], 'cat_fci': c[1], 'cod_fci': c[2], 'nome': c[3], 'club': c[4]})
         classifiche.append({'gruppo': b.get_text(strip=True), 'righe': rows})
-    return {'info': info, 'classifiche': classifiche}
+    return {'info': info, 'classifiche': classifiche, 'scheda': scheda_testo(txt)}
+
+
+def scheda_testo(txt):
+    """La scheda della gara come la pubblica la FCI (informazioni, organizzatore, iscrizioni, programma e orari): il testo da
+    "ID Gara" fino alle classifiche. Il sito la mostra in "Info Gara" (nuovo/gara-pagina.js, schedaFci)."""
+    a = txt.find('ID Gara:')
+    if a < 0 or 'INFORMAZIONI GENERALI' not in txt[a:]:
+        return ''
+    fine = [i for i in (txt.find('\nCLASSIFICHE\n', a), txt.find('AGGIUNGI QUESTA GARA', a)) if i > 0]
+    return txt[a:min(fine) if fine else len(txt)].strip()[:20000]
 
 
 # ── Arrivi da SegreteriaGare ───
@@ -381,6 +391,11 @@ def main():
     f_cal = outdir / 'calendar.json'
     if f_cal.exists():
         prev_cal = {r['fci_id']: r for r in json.load(open(f_cal, encoding='utf-8'))}
+    # schede delle gare (Info Gara): si rileggono per le gare dei prossimi 3 giorni (programma e orari cambiano fino all'ultimo)
+    f_det = outdir / 'dettagli.json'
+    prev_det = json.load(open(f_det, encoding='utf-8')) if f_det.exists() else {}
+    dettagli, da_recuperare = {}, 30   # gare gia' salvate senza scheda: al massimo 30 a giro
+    fra3 = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
 
     # 1. calendario: luglio N .. giugno N+1
     mesi = [(start, m) for m in range(7, 13)] + [(start + 1, m) for m in range(1, 7)]
@@ -411,9 +426,21 @@ def main():
             g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe', 'sg_letto') if k in old})
             results.extend(r for r in prev_results[rid] if not r.get('fonte'))
             calendario.append(g)
+            if rid in prev_det:
+                dettagli[rid] = prev_det[rid]
+            elif da_recuperare > 0:
+                da_recuperare -= 1
+                d = dettaglio(rid)
+                time.sleep(0.4)
+                if d and d['scheda']:
+                    dettagli[rid] = d['scheda']
             continue
-        d = dettaglio(rid) if (passata or not old) else None
+        d = dettaglio(rid) if (passata or not old or rid not in prev_det or g['data'] <= fra3) else None
         time.sleep(0.4)
+        if d and d.get('scheda'):
+            dettagli[rid] = d['scheda']
+        elif rid in prev_det:
+            dettagli[rid] = prev_det[rid]
         if passata and not d and old and rid in prev_results:   # la FCI non ha risposto: restano i risultati gia' salvati
             g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe', 'sg_letto') if k in old})
             results.extend(r for r in prev_results[rid] if not r.get('fonte'))
@@ -494,6 +521,8 @@ def main():
     dump('calendar.json', calendario)
     dump('results.json', results)
     dump('athletes.json', atleti)
+    ids = {g['fci_id'] for g in calendario}
+    dump('dettagli.json', {k: v for k, v in sorted(dettagli.items()) if k in ids})
     json.dump(review, open(outdir / 'review.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     idx = outroot / 'index.json'
     seasons = sorted({p.name for p in outroot.iterdir() if p.is_dir()})

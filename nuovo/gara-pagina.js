@@ -185,27 +185,129 @@
     return { nome, programma, occhiello, meta, categorie: gruppo('Categorie della gara'), tappe: gruppo('Tappe del giro'), righe, perCategoria, schedaInfo, foto, condividi, gestione, extra, senzaAlbo, generale, edizioni };
   }
 
-  // la gara come sta nel calendario: data, luogo, categoria, valore, ritrovo
+  // Scheda della gara della Federazione (testo della pagina "Dettaglio gara"): sezioni con le voci "Etichetta: valore".
+  // Funziona sul testo salvato per la strada (con <br><b>) e su quello del ciclocross (una voce per riga).
+  const ETICHETTE = ['Iscrizioni Dal - Al', 'Categorie Ammesse', 'Categoria Geografica', 'Specifica Gara', 'Tipo di Accesso', 'Tipo di Gara', 'Tipo di Percorso',
+    'Tipo di Programma', 'Direttore di Corsa', 'Approvazione', 'Luogo Ritrovo', 'Indirizzo Ritrovo', 'Orario Ritrovo', 'Luogo Partenza', 'Orario Partenza',
+    'Luogo Arrivo', 'Orario Arrivo', 'Luogo Verifica', 'Punto Incontro DS', 'Lunghezza KM', 'Numero di tappe', 'Copre le tappe dal', 'Descrizione', 'Categoria',
+    'Località', 'Localita', 'Provincia', 'Indirizzo', 'Telefono', 'Servizi', 'Email', 'Città', 'Citta', 'Prova', 'Luogo', 'Nome', 'Note', 'Data', 'Sito', 'Tipo', 'CAP', 'al'];
+  const SEZIONI = { 'INFORMAZIONI GENERALI': 'gara', ORGANIZZATORE: 'organizzatore', ISCRIZIONI: 'iscrizioni', RITROVO: 'ritrovo', GIURIA: 'giuria', PROVE: 'prove' };
+  function schedaFci(grezzo) {
+    let t = String(Array.isArray(grezzo) ? grezzo.join(' ') : grezzo || '');
+    t = t.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;| /g, ' ').replace(/&amp;/g, '&');
+    const fine = t.search(/\n?\s*(CLASSIFICHE|AGGIUNGI QUESTA GARA|ISCRITTI\b|Pos\.?\s+Cat\.?\s+Cod\.? FCI|at\. Cod\. FCI)/);
+    if (fine > 0) t = t.slice(0, fine);
+    const inizio = t.search(/INFORMAZIONI GENERALI/);
+    if (inizio >= 0) t = t.slice(inizio); else if (!/(Descrizione|Luogo Partenza|Orario Partenza)\s*:/.test(t)) return null;
+    const lab = ETICHETTE.map(e => e.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    // un titolo di sezione e tale solo se subito dopo viene una voce, un'altra sezione o "1 - NOME" ("L'ORGANIZZATORE SI RISERVA..." no)
+    const re = new RegExp(`(?:^|\\s)(INFORMAZIONI GENERALI|ORGANIZZATORE|ISCRIZIONI|RITROVO|GIURIA|PROVE)(?=\\s+(?:\\d+\\s*-|Dettagli Giuria|PROVE\\b|GIURIA\\b|(?:Vice\\s+)?(?:${lab})\\s*:))|((?:^|[\\s|])(?:Vice\\s+)?(?:${lab})\\s*:)`, 'g');
+    const out = { gara: [], organizzatore: [], iscrizioni: [], giuria: [], prove: [] };
+    let sez = inizio >= 0 ? 'gara' : 'prove', prova = inizio >= 0 ? null : { titolo: '', voci: [] }, m;
+    if (prova) out.prove.push(prova);
+    const pezzi = [];
+    while ((m = re.exec(t))) pezzi.push({ i: m.index, fine: re.lastIndex, tok: (m[1] || m[2]).trim().replace(/\s*:$/, '').replace(/\s+/g, ' ') });
+    const pulito = s => s.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+    pezzi.forEach((p, k) => {
+      const valore = pulito(t.slice(p.fine, k + 1 < pezzi.length ? pezzi[k + 1].i : t.length));
+      if (SEZIONI[p.tok]) {
+        sez = SEZIONI[p.tok];
+        if (sez === 'giuria') { const g = valore.replace(/^Dettagli Giuria\s*Ruolo\s*Nome Giudice\s*/i, ''); if (g) out.giuria.push(g); }
+        if (sez === 'prove' || sez === 'ritrovo') { const titolo = valore.match(/^\d+\s*-\s*(.+)$/m); prova = { titolo: titolo ? titolo[1].trim() : '', voci: [] }; out.prove.push(prova); sez = 'prove'; }
+        return;
+      }
+      if (sez === 'prove') {
+        // una nuova prova (tappa) comincia con "Tipo" o "Prova" quando quella in corso ha gia il suo numero
+        if ((p.tok === 'Tipo' || p.tok === 'Prova') && prova.voci.some(v => v[0] === 'Prova')) { prova = { titolo: prova.prossimo || '', voci: [] }; out.prove.push(prova); }
+        // "2 - NOME DELLA TAPPA" della prova successiva resta in coda al valore precedente
+        let v = valore; const segue = pezzi[k + 1], dopo = v.match(/\s*\b\d+\s*-\s*([^\n:]+)$/);
+        if (dopo && segue && /^(Tipo|Prova)$/.test(segue.tok) && prova.voci.some(x => x[0] === 'Prova') || (dopo && segue && segue.tok === 'Prova' && p.tok !== 'Tipo')) { v = pulito(v.slice(0, dopo.index)); prova.prossimo = dopo[1].trim(); }
+        prova.voci.push([p.tok, v]);
+        return;
+      }
+      (out[sez] || out.gara).push([p.tok, valore]);
+    });
+    // nomi delle prove: il "1 - NOME" sta prima delle voci
+    out.prove = out.prove.filter(p => p.voci.length).map(({ titolo, voci }) => ({ titolo, voci }));
+    if (!out.gara.length && !out.prove.length) return null;
+    return out;
+  }
+
+  // schede del ciclocross: data/ciclocross/<stagione>/dettagli.json (fci_id -> testo della scheda), lette solo quando servono
+  const schedeCx = {};
+  let conFci = false;   // l'ultima Info Gara disegnata ha la scheda della Federazione (il vecchio riquadro Informazioni la ripeterebbe)
+  function schedaCx(cal) {
+    if (!cal || !cal.fci_id || !/^\d{4}-\d\d/.test(cal.data || '')) return null;
+    const y = +cal.data.slice(0, 4), inizio = +cal.data.slice(5, 7) >= 7 ? y : y - 1, k = `${inizio}-${String(inizio + 1).slice(2)}`;
+    if (!(k in schedeCx)) {
+      schedeCx[k] = null;
+      fetch(`/data/ciclocross/${k}/dettagli.json`).then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(x => { schedeCx[k] = x || {}; if (ospite) aggiorna(true); });
+    }
+    return schedeCx[k] ? schedeCx[k][cal.fci_id] || null : null;
+  }
+
+  // ---------- Info Gara: tutto quello che c'e' nella scheda della Federazione ----------
+  const NOMI = { Localita: 'Località', Citta: 'Città', 'Categorie Ammesse': 'Categorie ammesse', 'Categoria Geografica': 'Ambito', 'Specifica Gara': 'Specifica',
+    'Tipo di Accesso': 'Accesso', 'Tipo di Gara': 'Tipo di gara', 'Tipo di Percorso': 'Tipo di percorso', 'Tipo di Programma': 'Programma', 'Direttore di Corsa': 'Direttore di corsa',
+    'Vice Direttore di Corsa': 'Vice direttore di corsa', 'Iscrizioni Dal - Al': 'Periodo', Luogo: 'Dove', 'Luogo Ritrovo': 'Ritrovo', 'Indirizzo Ritrovo': 'Indirizzo del ritrovo',
+    'Orario Ritrovo': 'Ora del ritrovo', 'Luogo Partenza': 'Partenza', 'Orario Partenza': 'Ora di partenza', 'Luogo Arrivo': 'Arrivo', 'Orario Arrivo': 'Ora di arrivo',
+    'Luogo Verifica': 'Verifica tessere', 'Punto Incontro DS': 'Riunione direttori sportivi', 'Lunghezza KM': 'Lunghezza (km)', 'Numero di tappe': 'Tappe', 'Copre le tappe dal': 'Dalla tappa', al: 'Alla tappa' };
+  const LUNGHI = new Set(['Descrizione', 'Note', 'Servizi', 'Categorie Ammesse', 'Luogo Verifica', 'Punto Incontro DS']);
+  function valoreFci(k, v) {
+    v = String(v || '').replace(/^[\s,|-]+$/, '').replace(/(,\s*)+$/, '').trim();
+    if (!v) return '';
+    if (k === 'Email' && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)) return `<a href="mailto:${e_(v.toLowerCase())}">${e_(v.toLowerCase())}</a>`;
+    if (k === 'Sito' && /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v)) { const u = /^https?:/i.test(v) ? v : 'https://' + v; return `<a href="${e_(u)}" target="_blank" rel="noopener nofollow">${e_(v.replace(/^https?:\/\//i, ''))}</a>`; }
+    if (k === 'Telefono') return v.split(/\s+-\s+|\s*\/\s*/).map(n => { const cifre = n.replace(/[^\d+]/g, ''); return cifre.length >= 6 && cifre.length <= 15 ? `<a href="tel:${e_(cifre)}">${e_(n.trim())}</a>` : e_(n.trim()); }).join(' · ');
+    return e_(v);
+  }
+  const vociFci = (lista, salta = []) => lista.filter(([k, v]) => !salta.includes(k) && valoreFci(k, v))
+    .map(([k, v]) => `<dt>${e_(NOMI[k] || k)}</dt><dd${LUNGHI.has(k) ? ' class="testo"' : ''}>${valoreFci(k, v)}</dd>`).join('');
+
+  // la gara come sta nel calendario, con la scheda della Federazione: informazioni, programma e orari, organizzatore, iscrizioni, giuria
   function dalCalendario(D) {
-    const id = aperta(), cal = (globalData.calendar || []).find(c => c.id === ((globalData.garaToCalId || {})[id] || id));
+    const id = aperta(), cid = (globalData.garaToCalId || {})[id] || id, base = typeof toCalId === 'function' ? toCalId(id) : id;
+    const cal = (globalData.calendar || []).find(c => c.id === cid) || (globalData.calendar || []).find(c => c.id === base);
     const righe = [], voce = (k, v) => { if (v) righe.push(`<dt>${e_(k)}</dt><dd>${e_(v)}</dd>`); };
-    let indicazioni = '';
+    let indicazioni = '', sf = null, fciUrl = '';
+    conFci = false;
     if (cal) {
-      const dettagli = (globalData.raceDetails || {})[cal.id] || (globalData.raceDetails || {})[id];
+      const rd = globalData.raceDetails || {}, dettagli = rd[cal.id] || rd[id] || rd[base];
+      const cx = !dettagli && schedaCx(cal);
+      sf = schedaFci(dettagli ? dettagli.info : cx);
+      fciUrl = dettagli && dettagli.fci_url || (cal.fci_id ? `https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=${encodeURIComponent(cal.fci_id)}&site=${cx ? 'ciclocross_it' : 'strada_it'}` : '');
       const r = typeof _parseRitrovo === 'function' ? _parseRitrovo(dettagli) : {};
       const giorno = cal.data ? new Date(cal.data + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       const mult = cal.moltiplicatore || (typeof multFromType === 'function' ? multFromType(cal.tipo, cal.campionato_regionale, cal.campionato_italiano) : '');
+      const fci = k => ((sf && sf.gara.find(x => x[0] === k)) || [])[1] || '';
       voce('Data', /-12-31$/.test(cal.data || '') ? 'Da confermare' : giorno.charAt(0).toUpperCase() + giorno.slice(1));
-      voce('Categoria', cal.categoria ? (catLabel(cal.categoria) || cal.categoria) : '');
-      voce('Località', cal.luogo ? bello(cal.luogo) : '');
+      if (!sf) voce('Categoria', cal.categoria ? (catLabel(cal.categoria) || cal.categoria) : '');
+      const prov = fci('Provincia');
+      voce('Località', [cal.luogo ? bello(cal.luogo) : bello(fci('Località') || fci('Localita')), prov ? `(${prov})` : ''].filter(Boolean).join(' '));
       voce('Regione', cal.regione ? bello(cal.regione) : '');
-      voce('Tipo', cal.campionato_italiano ? 'Campionato italiano' : cal.campionato_regionale ? 'Campionato regionale' : cal.tipo ? bello(cal.tipo) : '');
-      voce('Moltiplicatore', mult ? '×' + mult : '');
-      voce('Ritrovo', r.luogo_ritrovo ? bello(r.luogo_ritrovo) : '');
-      voce('Indirizzo del ritrovo', r.indirizzo_ritrovo ? bello(r.indirizzo_ritrovo) : '');
-      if (r.indirizzo_ritrovo || r.luogo_ritrovo || cal.luogo) indicazioni = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([r.indirizzo_ritrovo, r.luogo_ritrovo || cal.luogo, cal.regione, 'Italia'].filter(Boolean).join(', '));
+      voce('Valore per la classifica', [cal.campionato_italiano ? 'Campionato italiano' : cal.campionato_regionale ? 'Campionato regionale' : cal.tipo ? bello(cal.tipo) : '', mult ? '×' + mult : ''].filter(Boolean).join(' · '));
+      if (!sf) { voce('Ritrovo', r.luogo_ritrovo ? bello(r.luogo_ritrovo) : ''); voce('Indirizzo del ritrovo', r.indirizzo_ritrovo ? bello(r.indirizzo_ritrovo) : ''); }
+      const prova = sf && sf.prove[0] ? Object.fromEntries(sf.prove[0].voci) : {};
+      const dove = [prova['Indirizzo Ritrovo'] || r.indirizzo_ritrovo, prova['Luogo Ritrovo'] || r.luogo_ritrovo || cal.luogo].filter(Boolean);
+      if (dove.length) indicazioni = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([...dove, cal.regione, 'Italia'].filter(Boolean).join(', '));
     } else D.meta.forEach((x, i) => voce(['Data', 'Categoria', 'Regione', 'Luogo'][i] || 'Dato', x.replace(/^📍\s*/, '')));
-    return `<section class="card tutta informazioni"><div class="testa"><h2>Dal calendario</h2></div>${righe.length ? `<dl class="voci">${righe.join('')}</dl>` : '<p class="vuoto">Questa gara non è nel calendario.</p>'}${cal ? `<div class="comandi-gara calendario-azioni">${indicazioni ? `<a href="${e_(indicazioni)}" target="_blank" rel="noopener">Indicazioni</a>` : ''}<a href="/calendario/${e_(encodeURIComponent(cal.id))}">Vedi nel calendario</a></div>` : ''}</section>`;
+    const comandi = cal ? `<div class="comandi-gara calendario-azioni">${indicazioni ? `<a href="${e_(indicazioni)}" target="_blank" rel="noopener">Indicazioni</a>` : ''}<a href="/calendario/${e_(encodeURIComponent(cal.id))}">Vedi nel calendario</a>${fciUrl ? `<a href="${e_(fciUrl)}" target="_blank" rel="noopener">Scheda della Federazione</a>` : ''}</div>` : '';
+    const card = (titolo, html, classe = '') => html ? `<section class="card tutta informazioni ${classe}"><div class="testa"><h2>${e_(titolo)}</h2></div>${html}</section>` : '';
+    let html = card('La gara', (righe.length || sf ? `<dl class="voci">${righe.join('')}${sf ? vociFci(sf.gara, ['Località', 'Localita', 'Provincia']) : ''}</dl>` : '<p class="vuoto">Questa gara non è nel calendario.</p>') + comandi);
+    if (!sf) return html;
+    conFci = true;
+    const prove = sf.prove.filter(p => p.voci.length);
+    prove.forEach((p, i) => {
+      const titolo = prove.length > 1 ? (p.titolo ? bello(p.titolo) : `Prova ${i + 1}`) : 'Programma e orari';
+      html += card(titolo, `<dl class="voci">${vociFci(p.voci, ['Prova', ...(prove.length > 1 ? [] : ['Tipo'])])}</dl>`);
+    });
+    const org = Object.fromEntries(sf.organizzatore);
+    const indirizzo = [org.Indirizzo, [org.CAP, org['Città'] || org.Citta].filter(Boolean).join(' '), org.Provincia ? `(${org.Provincia})` : ''].filter(Boolean).join(', ').replace(/, \(/, ' (');
+    const orgVoci = [['Nome', org.Nome], ['Indirizzo', indirizzo], ['Telefono', org.Telefono], ['Email', org.Email], ['Sito', org.Sito]];
+    html += card('Organizzatore', vociFci(orgVoci) ? `<dl class="voci">${vociFci(orgVoci)}</dl>` : '');
+    html += card('Iscrizioni', vociFci(sf.iscrizioni) ? `<dl class="voci">${vociFci(sf.iscrizioni)}</dl>` : '');
+    if (sf.giuria.length) html += card('Giuria', `<p class="testo">${e_(sf.giuria.join('\n').replace(/\s+(?=(PRESIDENTE DI GIURIA|COMPONENTE|GIUDICE DI ARRIVO|GIUDICE ALL'ARRIVO|SEGRETARIO|CRONOMETRISTA|MEDICO)\b)/g, '\n'))}</p>`);
+    return html;
   }
 
   // informazioni tecniche: le righe "Voce: valore" della scheda federale, senza il testo grezzo iniziale
@@ -242,10 +344,10 @@
   const comandiGestione = D => D.gestione.length ? `<section class="card gestione-alta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
   function corpo(D) {
     const filtrate = D.righe.map((r, i) => ({ r, i })).filter(x => !cerca || (x.r.nome + ' ' + x.r.squadra).toLowerCase().includes(cerca.toLowerCase()));
-    if (D.programma) return dalCalendario(D) + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
+    if (D.programma) return dalCalendario(D) + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${conFci ? '' : informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
     const campioni = [...ospite.children].filter(n => /^campione/.test(n.getAttribute('slot') || '')).map(n => riquadro(n.getAttribute('slot'), '', 'tutta')).join('');
     if (scheda === 'Risultati') return campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria) : tabella(filtrate, true)}</div></section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}`;
-    if (scheda === 'Info Gara') return dalCalendario(D) + informazioni(D.schedaInfo) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
+    if (scheda === 'Info Gara') return dalCalendario(D) + (conFci ? '' : informazioni(D.schedaInfo)) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
     if (scheda === 'Albo d’oro') return riquadro('albo', '', 'tutta');
     if (scheda === 'Iscritti' || scheda === 'Partenti') return riquadro(scheda.toLowerCase(), scheda, 'tutta');
     // panoramica: foto e video a sinistra, lo scritto a destra (i primi tre stanno gia sotto la testata)
