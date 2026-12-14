@@ -241,7 +241,7 @@
     const y = +cal.data.slice(0, 4), inizio = +cal.data.slice(5, 7) >= 7 ? y : y - 1, k = `${inizio}-${String(inizio + 1).slice(2)}`;
     if (!(k in schedeCx)) {
       schedeCx[k] = null;
-      fetch(`/data/ciclocross/${k}/dettagli.json`).then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(x => { schedeCx[k] = x || {}; if (ospite) aggiorna(true); });
+      (typeof _dataFetch === 'function' ? _dataFetch(`data/ciclocross/${k}/dettagli.json`) : fetch(`/data/ciclocross/${k}/dettagli.json`)).then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(x => { schedeCx[k] = x || {}; if (ospite) aggiorna(true); });
     }
     return schedeCx[k] ? schedeCx[k][cal.fci_id] || null : null;
   }

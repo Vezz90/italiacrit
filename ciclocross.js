@@ -38,7 +38,8 @@
   let cxEver = null;            // atleta_id con risultati ciclocross in una stagione qualunque
   let cxRank = { ath: {}, team: {} };   // classifiche ciclocross per categoria           // team_id con risultati ciclocross
 
-  async function getJson(url) { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
+  // i file /data/ passano da _dataFetch (app.js): da Render quando il dominio e lento, come gli altri dati (14/12/2026)
+  async function getJson(url) { const r = await (/^\/data\//.test(url) && typeof _dataFetch === 'function' ? _dataFetch(url.slice(1), { cache: 'no-cache' }) : fetch(url, { cache: 'no-cache' })); if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); }
   // dal server, una volta sola per tutte le stagioni e in parallelo ai file: nomi alternativi delle squadre (decisi dall'admin)
   // e ordini d'arrivo inseriti a mano. Se il server tarda (Render appena ripartito) si prosegue senza, al massimo dopo 2,5 s
   let _extra = null;
