@@ -1425,6 +1425,7 @@ function _dataBase() {
 // lo si chiede anche a Render, se i suoi dati sono aggiornati, e vale la prima copia completa (l'altra si interrompe).
 async function _dataFetch(path, init) {
   if (!/(^|\.)italiacyclingstats\.com$/.test(location.hostname)) return fetch(path, init);
+  if (window.__icsDominioLento) return _dataFetchRender(path, init);
   const intero = (url, ctrl) => fetch(url, { ...(init || {}), signal: ctrl.signal }).then(async r => {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const b = await r.blob();
@@ -1445,6 +1446,26 @@ async function _dataFetch(path, init) {
     // dominio gia misurato lento dal caricatore degli script (index.html): Render subito, senza aspettare 3 s
     const attesa = setTimeout(chiediRender, window.__icsDominioLento ? 0 : 3000);
     intero(path, cDominio).then(r => vinci(r, cRender), e => { chiediRender(); sbaglia(e); });
+  });
+}
+
+// dominio lento (vedi il caricatore in index.html): prima Render, il dominio solo se Render da errore o non consegna entro 4 s
+async function _dataFetchRender(path, init) {
+  const base = await _dataBase();
+  if (!base) return fetch(path, init);
+  const intero = (url, ctrl) => fetch(url, { ...(init || {}), signal: ctrl.signal }).then(async r => {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const b = await r.blob();
+    return new Response(b, { status: r.status, statusText: r.statusText, headers: r.headers });
+  });
+  const cRender = new AbortController(), cDominio = new AbortController();
+  return new Promise((ok, ko) => {
+    let fatto = false, dominio = false, errori = 0;
+    const vinci = (r, perdente) => { if (fatto) return; fatto = true; clearTimeout(attesa); perdente.abort(); ok(r); };
+    const sbaglia = e => { if (++errori === 2 && !fatto) { fatto = true; ko(e); } };
+    const chiediDominio = () => { if (dominio || fatto) return; dominio = true; intero(path, cDominio).then(r => vinci(r, cRender), sbaglia); };
+    const attesa = setTimeout(chiediDominio, 4000);
+    intero(base + path, cRender).then(r => vinci(r, cDominio), e => { chiediDominio(); sbaglia(e); });
   });
 }
 

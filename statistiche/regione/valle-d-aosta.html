@@ -319,7 +319,7 @@
 <script>
 /* Gli script della pagina provengono dallo stesso dominio dell’HTML. */
 (function () {
-  var L = ['app.js?v=1188', 'roadtopro.js?v=6', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=21', 'elenchi.js?v=5', 'almanacco.js?v=16', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=43', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1189', 'roadtopro.js?v=6', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=21', 'elenchi.js?v=5', 'almanacco.js?v=16', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=43', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (nel pannello /admin solo la testata). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
   var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=14', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=13', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=11', 'nuovo/risultati-pagina.js?v=11', 'nuovo/classifica-vista.js?v=10', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=9', 'nuovo/atleta-dati.js?v=17', 'nuovo/atleta-vista.js?v=13', 'nuovo/atleta-pagina.js?v=13', 'nuovo/home-dati.js?v=10', 'nuovo/home-pagina.js?v=11'];
   var vecchia = false;
@@ -374,8 +374,11 @@
   if (!prod || !window.fetch || !window.AbortController) return load('/', 0);
   // Si misura la velocita, non solo la risposta (14/12/2026: il dominio rispondeva in 1 s ma scaricava a 30-70 KB/s):
   // uno script di circa 36 KB (compresso) deve arrivare intero entro 2 s, altrimenti script e dati si prendono da Render
+  // RENDER_PRIMA (14/12/2026): sempre Render per script e dati (il dominio scarica da settimane a 30-200 KB/s, Render a 600 KB/s;
+  // costa traffico su Render, circa come a novembre). Con false torna la misura del dominio.
+  var RENDER_PRIMA = true;
   var campione = L.filter(function (f) { return /^redazione\.js/.test(f); })[0] || L[0];
-  prova('/' + campione, 2000).then(function () { load('/', 0); }, function () {
+  (RENDER_PRIMA ? Promise.reject() : prova('/' + campione, 2000)).then(function () { load('/', 0); }, function () {
     window.__icsDominioLento = true;
     prova(R + 'index.html', 3000).then(function (h) {
       load(L.every(function (f) { return h.indexOf(f) > -1; }) ? R : '/', 0);
