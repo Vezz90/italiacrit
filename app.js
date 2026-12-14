@@ -1442,7 +1442,8 @@ async function _dataFetch(path, init) {
         return intero(base + path, cRender);
       }).then(r => vinci(r, cDominio), sbaglia);
     };
-    const attesa = setTimeout(chiediRender, 3000);
+    // dominio gia misurato lento dal caricatore degli script (index.html): Render subito, senza aspettare 3 s
+    const attesa = setTimeout(chiediRender, window.__icsDominioLento ? 0 : 3000);
     intero(path, cDominio).then(r => vinci(r, cRender), e => { chiediRender(); sbaglia(e); });
   });
 }
