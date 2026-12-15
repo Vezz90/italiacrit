@@ -4601,6 +4601,7 @@ app.get('/api/admin/override/entity/:type/:id', async (req, res) => {
     res.json({ overrides: map });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
+
 // ── Schede di altri siti incollate dall'admin (archivio dell'atleta) ──
 // L'amministratore apre la scheda del corridore su un sito che sappiamo leggere, ne copia il sorgente e lo incolla nella
 // pagina atleta: il sito si riconosce dall'indirizzo della pagina e si salvano solo i fatti (risultati di tutte le
@@ -10317,10 +10318,13 @@ Link: ${link}`
 // Pubblica il post come LINK alla pagina della gara: Facebook ne ricava da solo la card
 // (foto/podio) e chi clicca arriva sul sito. Il link nudo al sito nel testo viene tolto.
 async function postGaraLinkToFacebook(post, caption) {
+  if (!await _warmGaraFacebookPreview(post.gara_id)) {
+    throw new Error('Anteprima gara non pronta per Facebook. Il post resta in coda.');
+  }
   const link = `${SITE_URL}/gara/${encodeURIComponent(post.gara_id)}`;
-  // 05/12/2026: deve rispondere la pagina che Facebook legge (stesso indirizzo e stesso user agent): con il database
-  // bloccato dava 502 e il post usciva con l'anteprima "italiacyclingstats.com 502" e senza immagine, che Facebook
-  // poi non aggiorna piu sui post gia pubblicati
+  // 05/12/2026: oltre alla grafica deve rispondere anche la pagina che Facebook legge (stesso indirizzo e stesso
+  // user agent): con il database bloccato dava 502 e il post usciva con l'anteprima "italiacyclingstats.com 502"
+  // e senza immagine, che Facebook poi non aggiorna piu sui post gia pubblicati
   if (!await _paginaGaraPronta(link)) {
     throw new Error('La pagina della gara non risponde: il post resta in coda.');
   }
@@ -10721,9 +10725,10 @@ async function rescrapeRecentFbPosts() {
     const recent = queue.filter(p => p.status === 'posted' && !p.fb_existing && Date.parse(p.posted_at || '') >= since).slice(-40);
     for (const p of recent) {
       if ((_fbRescrapeAt[p.gara_id] || 0) > Date.now() - 3 * 3600000) continue;
-      _fbRescrapeAt[p.gara_id] = Date.now();
       const url = `${SITE_URL}/gara/${encodeURIComponent(p.gara_id)}`;
       try {
+        if (!await _warmGaraFacebookPreview(p.gara_id)) continue;
+        _fbRescrapeAt[p.gara_id] = Date.now();
         await fetch(`https://graph.facebook.com/v19.0/?id=${encodeURIComponent(url)}&scrape=true&access_token=${encodeURIComponent(process.env.FB_PAGE_TOKEN)}`, { method: 'POST', signal: AbortSignal.timeout(20000) });
       } catch (e) { console.warn('[social] rescrape fallito:', p.gara_id, e.message); }
       await new Promise(r => setTimeout(r, 1500));
@@ -14738,12 +14743,42 @@ async function _generateGaraPhotoBuffer(garaId, card, adjust, cal) {
   return null;
 }
 
+function _officialCxPreviewRows(garaId) {
+  const race = _localCxRace(garaId);
+  if (!race) return null;
+  const file = `ciclocross/${cxLib.seasonOfRace(garaId)}/results.json`;
+  const all = _ghCache[file]?.data || readDataJson(file) || [];
+  const official = all.filter(row => String(row.gara) === String(race.fci_id));
+  const rows = cxLib.buildCx([race], official)
+    .rows.filter(row => row.gara_id === garaId).sort((a, b) => a.posizione - b.posizione);
+  // senza il vincitore (es. uno straniero, che la FCI non pubblica) l'ordine e' incompleto: meglio non mostrarlo
+  if (rows[0]?.posizione !== 1) return null;
+  return { cal: { ...race, id: cxLib.calendarId(race) }, resultsRaw: rows, calendar: [] };
+}
+
 async function _generateGaraOgBuffer(garaId, adjust) {
   // Nome gara: dal calendario (GitHub, affidabile su Render) o dall'id.
   // Il calendario usa l'id senza suffisso categoria/genere: stesso fallback
   // di /og/gara/:id, altrimenti titolo/data/luogo restano vuoti quando si
   // condivide dalla pagina di una gara già scrapata (id suffissato).
-  const _dati = await _datiGara(garaId, (await readDataJsonFromGH('calendar.json')) || [], (await readDataJsonFromGH('results_raw.json')) || []);
+  // Prima i dati completi (con gli arrivi inseriti a mano e le correzioni). Se il database e' lento, una categoria di
+  // ciclocross con ordine d'arrivo ufficiale resta condivisibile, ma la grafica si rifa dopo poco.
+  const completi = (async () => {
+    const [calendar, results] = await Promise.all([readDataJsonFromGH('calendar.json'), readDataJsonFromGH('results_raw.json')]);
+    return _datiGara(garaId, calendar || [], results || []);
+  })();
+  completi.catch(() => {});
+  let _dati = null;
+  if (_localCxRace(garaId)) {
+    let timer;
+    _dati = await Promise.race([completi.catch(() => null), new Promise(resolve => { timer = setTimeout(() => resolve(null), 6000); })]);
+    clearTimeout(timer);
+    if (!_dati?.resultsRaw?.some(r => r.gara_id === garaId)) {
+      const ufficiali = _officialCxPreviewRows(garaId);
+      if (ufficiali) { _dati = ufficiali; _ogShortLived.add(`gara_${garaId}`); }
+    }
+  }
+  if (!_dati) _dati = await completi;
   const calendar = _dati.calendar || [];
   const cal = _dati.cal;
   const title = cal?.nome || garaId.replace(/_\d{4}-\d{2}-\d{2}.*$/, '').replace(/_/g, ' ');
@@ -15251,15 +15286,29 @@ app.get('/api/admin/social/instagram/preview', requireAdmin, async (req, res) =>
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.get('/api/og-image/gara/:id', async (req, res) => {
-  const garaId = decodeURIComponent(req.params.id);
-  const adjust = _parseImgAdjust(req.query);
+function _cachedGaraOgImage(garaId, adjust = null) {
   // Una regolazione manuale rende la cache condivisa "gara_<id>" inadatta
   // (sovrascriverebbe/servirebbe l'inquadratura di un altro utente) — la
   // chiave include quindi i parametri quando presenti.
   const cacheKey = `gara_${garaId}` + (adjust ? `_${adjust.scale.toFixed(2)}_${Math.round(adjust.offsetX)}_${Math.round(adjust.offsetY)}` : '');
+  return _ogGenerateDeduped(cacheKey, () => _generateGaraOgBuffer(garaId, adjust));
+}
+
+async function _warmGaraFacebookPreview(garaId) {
+  let timer;
   try {
-    const buf = await _ogGenerateDeduped(cacheKey, () => _generateGaraOgBuffer(garaId, adjust));
+    return await Promise.race([
+      _cachedGaraOgImage(garaId),
+      new Promise(resolve => { timer = setTimeout(() => resolve(null), 20000); }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+app.get('/api/og-image/gara/:id', async (req, res) => {
+  const garaId = decodeURIComponent(req.params.id);
+  const adjust = _parseImgAdjust(req.query);
+  try {
+    const buf = await _cachedGaraOgImage(garaId, adjust);
     if (!buf) return res.redirect('/assets/og-default.png');
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=1800');

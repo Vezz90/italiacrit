@@ -34642,17 +34642,21 @@ function _focusFotoGara(race) {
   if (_garaFocusRequest?.key === key) return _garaFocusRequest.promise;
   const promise = (async () => {
     try {
-      const response = await _fetchTimeout(`${API_BASE}/gara-photo-focus/${encodeURIComponent(race._id)}`, {}, 2600);
+      const response = await _fetchTimeout(`${API_BASE}/gara-photo-focus/${encodeURIComponent(race._id)}`, {}, 6500);
       if (response.status !== 200) return null;
       const { source, focus } = await response.json();
       if (!source || !focus) return null;
       const url = new URL(race.photo_url, location.origin);
+      const sourcePath = source.replace(/^\/+/, '').replace(/^photos\//, '');
       const sameSource = /^https?:\/\//i.test(source)
         ? source === (url.searchParams.get('url') || url.href)
-        : url.pathname.endsWith('/photos/' + source.replace(/^\/+/, ''));
+        : url.pathname.endsWith('/photos/' + sourcePath);
       if (!sameSource) return null;
       if (!window.ICSFotoInquadratura) {
-        _garaCropScript ||= _loadScript('/foto-inquadratura.js?v=1');
+        _garaCropScript ||= _loadScript('/foto-inquadratura.js?v=1').catch(error => {
+          _garaCropScript = null;
+          throw error;
+        });
         await _garaCropScript;
       }
       return focus;
@@ -34663,7 +34667,7 @@ function _focusFotoGara(race) {
 }
 
 // ── Generatore canvas ──────────────────────────────────────
-async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGaraStyle) {
+async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGaraStyle, onFocusReady) {
   const p=SHARE_PLATFORMS[platKey]||SHARE_PLATFORMS.instagram;
   const canvas=document.createElement('canvas'); canvas.width=p.w; canvas.height=p.h;
   const ctx=canvas.getContext('2d');
@@ -34683,10 +34687,8 @@ async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGar
   if(type==='gara') {
     const isWinner = garaStyle === 'winner';
     const race = payload.lookupRacePhoto && !payload.photo_url ? await _garaQuickSharePhoto(payload) : payload;
-    const [photoImg, focus] = await Promise.all([
-      race.photo_url ? _fetchImgBlob(race.photo_url) : null,
-      race.photo_url && race._id ? _focusFotoGara(race) : null,
-    ]);
+    const focusPending = race.photo_url && race._id ? _focusFotoGara(race) : null;
+    const photoImg = race.photo_url ? await _fetchImgBlob(race.photo_url) : null;
     const winner = race.results?.[0];
     const [portrait, xpixLogo] = await Promise.all([
       !isWinner && !photoImg && winner?.atleta_id
@@ -34697,12 +34699,27 @@ async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGar
     if (photoImg) canvas.dataset.garaPhoto = 'loaded';
     else if (race.photo_url) canvas.dataset.garaPhoto = 'failed';
     const adjust = _adjustFor(platKey);
-    if (isWinner) {
-      if (photoImg) _bgPhotoBottom(ctx,p.w,p.h,photoImg,adjust,focus);
-      else _bg(ctx,p.w,p.h);
-      _drawGaraWinner(ctx,p.w,p.h,photoImg ? race : { ...race, photo_credit: '' },logo,xpixLogo);
+    const draw = focus => {
+      if (isWinner) {
+        if (photoImg) _bgPhotoBottom(ctx,p.w,p.h,photoImg,adjust,focus);
+        else _bg(ctx,p.w,p.h);
+        _drawGaraWinner(ctx,p.w,p.h,photoImg ? race : { ...race, photo_credit: '' },logo,xpixLogo);
+      } else {
+        _drawGara(ctx,p.w,p.h,race,logo,photoImg,portrait,xpixLogo,adjust,focus);
+      }
+    };
+    if (photoImg && focusPending && onFocusReady) {
+      // L'anteprima è subito utilizzabile. Quando l'analisi arriva, riusa la
+      // foto già scaricata. I file scaricati aspettano il ritaglio definitivo.
+      draw(null);
+      focusPending.then(focus => {
+        if (focus) {
+          draw(focus);
+          onFocusReady(canvas);
+        }
+      }).catch(() => {});
     } else {
-      _drawGara(ctx,p.w,p.h,race,logo,photoImg,portrait,xpixLogo,adjust,focus);
+      draw(photoImg ? await focusPending : null);
     }
   } else {
     _bg(ctx,p.w,p.h);
@@ -35301,7 +35318,9 @@ async function _refreshPreview(){
       if (adjustBox) adjustBox.style.display = (_shareType === 'gara') ? 'block' : 'none';
       return;
     }
-    const canvas=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey);
+    const canvas=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey,_shareGaraStyle, updated => {
+      if (current()) preview.src=updated.toDataURL('image/png');
+    });
     if (!current()) return;
     preview.src=canvas.toDataURL('image/png');
     loading.style.display='none'; preview.style.display='block';
