@@ -13,14 +13,20 @@
   "FASCIA 4": 11,
   "F2": 11,
   "F1": 9,
+  "FASCIA 2M": 9,
+  "FASCIA 1M": 7,
   "WOMAN": 6,
   "F4": 5,
   "MASTER F1": 5,
   "MASTER F4": 5,
   "Fascia 4": 3,
-  "FASCIA 2F": 2,
+  "FASCIA 2F": 3,
+  "FASCIA 3M": 3,
+  "FASCIA 4M": 3,
   "JMT": 1,
-  "JWS": 1
+  "JWS": 1,
+  "FASCIA 1F": 1,
+  "FASCIA 3F": 1
  },
  "gruppi_non_riconosciuti": {
   "55-59 M": 11,
