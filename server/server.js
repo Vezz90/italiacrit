@@ -7099,7 +7099,9 @@ app.post('/api/gara/:garaId/manual-result-notify', requireAuth, async (req, res)
 // del sito (Esordienti, Allievi, Juniores, Elite/Under 23, uomini e donne), ciascuna con la sua classifica; le altre si elencano come scartate.
 const _OCR_CAT_OK = /^(ELI|JUN|AL|ES1|ES2|ES)_[MF]$/;
 const _ocrPdfUsi = new Map();   // utente|giorno -> PDF letti
-async function _ocrArrivoPdf(ai, pdfBase64) {
+async function _ocrArrivoPdf(ai, pdfBase64, pagina = '') {
+  const NOMI = { ELI: 'Elite/Under 23', JUN: 'Juniores', AL: 'Allievi', ES1: 'Esordienti 1° anno', ES2: 'Esordienti 2° anno' };
+  const suggerimento = pagina ? `\n\nIl PDF e stato caricato dalla pagina della categoria ${NOMI[pagina.slice(0, -2)]} ${pagina.endsWith('_F') ? 'donne' : 'uomini'} (codice "${pagina}"). Se il PDF NON scrive il sesso o la categoria della classifica (per esempio c'e solo "AL1"/"AL2" su ogni riga, senza titolo), usa il codice "${pagina}". Se invece il PDF li scrive, valgono quelli del PDF.` : '';
   const msg = await ai.messages.create({
     model: 'claude-sonnet-5',
     thinking: { type: 'disabled' },   // vedi la rotta qui sotto: l'SDK installato non legge i blocchi "thinking"
@@ -7118,12 +7120,13 @@ Tieni SOLO le categorie agonistiche giovanili ed elite, con questo codice:
 Aggiungi "_M" per uomini e "_F" per donne (es. "AL_F" = Donne Allieve, "ES2_M" = Esordienti 2° anno uomini).
 
 SCARTA SEMPRE (non trascriverle) tutte le categorie amatoriali o non agonistiche: Master (M1, M2 ... M8, MW, W1, W2...), Amatori, Cicloamatori, Elite Sport, Debuttanti, Veterani, Gentlemen, Supergentlemen, Junior Sport, Primavera, Giovanissimi (G1 ... G6), Promozionali, Cicloturisti, e-bike. Se non sei sicuro che una categoria sia agonistica giovanile/elite, SCARTALA.
+"AL1"/"AL2" (Allievi 1° e 2° anno) e "JU1"/"JU2" sono la STESSA categoria (AL o JUN): una sola classifica, con "pos" dalla colonna della posizione di categoria (POS_CAT o simile).
 Se una classifica mescola categorie diverse (es. "Allievi + Juniores" in un'unica tabella con la categoria scritta su ogni riga), dividila per categoria usando la colonna categoria di ogni riga, e scarta le righe di categorie amatoriali. In questo caso "pos" e la posizione dentro la propria categoria (1, 2, 3... in ordine di arrivo).
 
 Rispondi SOLO con un oggetto JSON, niente altro testo e niente markdown:
 {"categorie":[{"codice":"ES1_M","nome":"come scritto nel PDF","righe":[{"pos":1,"cognome":"ROSSI","nome":"MARIO","team":"NOME SOCIETA","tempo":"00:35:12"}]}],"scartate":["nomi delle categorie scartate, come scritti nel PDF"]}
 
-Regole per le righe: trascrivi esattamente cognome, nome e societa come sono scritti (cognome e nome tutto maiuscolo; se c'e un solo campo "Cognome e Nome" il cognome e di solito la prima parola o le prime parole); "tempo" e il tempo o il distacco se c'e, altrimenti stringa vuota; ignora ritirati, non partiti, squalificati e righe senza posizione. Se il PDF non e un ordine d'arrivo di ciclismo rispondi {"categorie":[],"scartate":[]}.` },
+Regole per le righe: trascrivi esattamente cognome, nome e societa come sono scritti (cognome e nome tutto maiuscolo; se c'e un solo campo "Cognome e Nome" il cognome e di solito la prima parola o le prime parole); "tempo" e il tempo o il distacco se c'e, altrimenti stringa vuota; ignora ritirati, non partiti, squalificati e righe senza posizione. Se il PDF non e un ordine d'arrivo di ciclismo rispondi {"categorie":[],"scartate":[]}.${suggerimento}` },
       ],
     }],
   });
@@ -7134,7 +7137,9 @@ Regole per le righe: trascrivi esattamente cognome, nome e societa come sono scr
   const scartate = Array.isArray(out?.scartate) ? out.scartate.map(x => String(x).trim()).filter(Boolean) : [];
   const categorie = [];
   for (const c of (Array.isArray(out?.categorie) ? out.categorie : [])) {
-    const codice = String(c?.codice || '').trim().toUpperCase();
+    let codice = String(c?.codice || '').trim().toUpperCase().replace(/^(AL|JU)[12](?=_|$)/, (m, b) => (b === 'JU' ? 'JUN' : 'AL')).replace(/^JU(?=_|$)/, 'JUN');
+    // senza il sesso (es. "AL"): vale quello della pagina da cui si e caricato il PDF, se e la stessa categoria
+    if (/^(ELI|JUN|AL|ES1|ES2)$/.test(codice) && pagina.startsWith(codice + '_')) codice = pagina;
     if (!_OCR_CAT_OK.test(codice)) { if (c?.nome || codice) scartate.push(String(c.nome || codice)); continue; }   // doppio controllo: solo le categorie del sito
     const righe = (Array.isArray(c.righe) ? c.righe : []).map(r => ({
       pos: parseInt(r.pos, 10) || 0,
@@ -7163,7 +7168,8 @@ app.post('/api/gara/:garaId/ocr-arrivo', requireAuth, async (req, res) => {
       if (usati >= 30) return res.status(429).json({ error: 'Hai già letto 30 PDF oggi: riprova domani' });
       _ocrPdfUsi.set(chi, usati + 1);
       if (_ocrPdfUsi.size > 5000) for (const k of _ocrPdfUsi.keys()) if (!k.endsWith(oggi)) _ocrPdfUsi.delete(k);
-      return res.json(await _ocrArrivoPdf(ai, image));
+      const pagina = /^(ELI|JUN|AL|ES1|ES2)_[MF]$/.test(String(req.body.categoria || '')) ? req.body.categoria : '';
+      return res.json(await _ocrArrivoPdf(ai, image, pagina));
     }
     const mediaType = ['image/jpeg', 'image/png', 'image/webp'].includes(media_type) ? media_type : 'image/jpeg';
 

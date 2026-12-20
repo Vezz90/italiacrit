@@ -25459,7 +25459,7 @@ window.openPdfArrivoUpload = (garaId, catHint = '') => {
     showToast('📄 Leggo il PDF… può volerci fino a un minuto', 'info');
     try {
       const base64 = await new Promise((ok, ko) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = () => ko(new Error('PDF non leggibile')); fr.readAsDataURL(file); });
-      const r = await apiCall(`/gara/${encodeURIComponent(garaId)}/ocr-arrivo`, { method: 'POST', body: { image: base64, media_type: 'application/pdf' } });
+      const r = await apiCall(`/gara/${encodeURIComponent(garaId)}/ocr-arrivo`, { method: 'POST', body: { image: base64, media_type: 'application/pdf', categoria: catHint } });
       const categorie = r?.categorie || [], scartate = r?.scartate || [];
       if (!categorie.length) { showToast('Nel PDF non ho trovato classifiche di categorie agonistiche' + (scartate.length ? ` (scartate: ${scartate.join(', ')})` : ''), 'error'); return; }
       const P = { garaId: base, categorie, scartate, fatte: new Set(), corrente: -1 };
@@ -26795,7 +26795,8 @@ async function renderGara(gara_id) {
   const _mappedCalForPage = (globalData.garaToCalId || {})[gara_id];
   const _pageCatHint = (_mappedCalForPage && _mappedCalForPage !== _calBareId)
     ? ((gara_id.match(/_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/) || [])[1] || '') : '';
-  const _pdfCatHint = _pageCatHint || (gara_id.match(/_(ES[12]_[MF])$/) || [])[1] || '';
+  // categoria della pagina: serve quando il PDF non scrive il sesso o la categoria (es. solo "AL1/AL2" per riga)
+  const _pdfCatHint = _pageCatHint || (gara_id.match(/_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/) || [])[1] || '';
   let results = resultsRaw.filter(r => r.gara_id === gara_id);
   // Fallback quando gara_id è l'id "nudo" di calendario (senza suffisso
   // categoria, es. "..._TERZA_TAPPA_2026-09-11") invece del gara_id nativo
