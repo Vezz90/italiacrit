@@ -669,12 +669,13 @@ app.get('/api/atleta/:id/forma', async (req, res) => {
     if (!supabase) return res.json({ rows: [] });
     const [ic, pcs, th] = await Promise.all([
       supabase.from('ciclismo_results').select('data,posizione,categoria,nome_gara').eq('atleta_id', id).order('data').limit(3000),
-      supabase.from('pcs_results').select('data,posizione,gara_name,country').eq('atleta_id', id).not('data', 'is', null).not('posizione', 'is', null).order('data').limit(3000),
+      supabase.from('pcs_results').select('data,posizione,gara_name,country,pcs_race_slug').eq('atleta_id', id).not('data', 'is', null).not('posizione', 'is', null).order('data').limit(3000),
       supabase.from('pcs_team_history').select('season,tier').eq('atleta_id', id).limit(100),
     ]);
     const pro = {};   // anni in cui corre in una squadra professionistica (WorldTour / ProTeam): le righe solo-PCS di quegli anni sono 'Professionisti'
     for (const t of (th.data || [])) if (t.tier === 'WT' || t.tier === 'PRT') pro[t.season] = 1;
     // senza storico squadre: un anno con gare di classe UWT / WWT / Pro / HC e' un anno da professionista
+    pcs.data = _pcsSoloStrada(pcs.data);
     for (const p of (pcs.data || [])) if (/\((?:[12]\.)?(?:UWT|WWT|Pro|HC)\)/.test(String(p.gara_name || ''))) pro[String(p.data).slice(0, 4)] = 1;
     const items = (ic.data || []).map(r => ({ r: [r.data, r.posizione, r.categoria || '', String(r.nome_gara || '').slice(0, 48), 'I', ''] }));
     const lastIc = items.length ? items[items.length - 1].r[0] : '2000-01-01';
@@ -1202,9 +1203,9 @@ async function _ogSeasonTally(resultsRaw, atleta_id, genere, uptoDate) {
     const season = _isCx(resultsRaw) ? 0 : Number(String(uptoDate || '').slice(0, 4));
     if (season) {
       const { data: pcsRows } = await supabase.from('pcs_results')
-        .select('data, posizione, gara_name')
+        .select('data, posizione, gara_name, country, pcs_race_slug')
         .eq('atleta_id', atleta_id).eq('season', season).lte('data', uptoDate);
-      for (const r of (pcsRows || [])) {
+      for (const r of _pcsSoloStrada(pcsRows)) {
         if ((r.gara_name || '').includes('(NAT)')) continue; // già contata sopra
         const pos = Number(r.posizione);
         if (pos === 1) wins++;
@@ -1363,6 +1364,7 @@ async function _resolveGaraResults(id, cal, resultsRaw, calendar) {
 
 // ── Ciclocross e disciplina parallela (articoli di gara) ─────────
 const cxLib = require('./cx');
+const { soloStrada: _pcsSoloStrada } = require('./pcs-disciplina');   // nei risultati PCS anche ciclocross e mountain bike
 const stradaLib = require('./strada');
 let _cxBuilt = null, _cxSrc = null, _cxNum = '', _cxCorrections = null;
 // ordini d'arrivo di ciclocross inseriti a mano (manual_results con disciplina 'ciclocross'), nel formato di data/ciclocross:
@@ -1548,8 +1550,8 @@ async function _disciplinaParallela(atletaId, genere, data, garaCx) {
     const corr = await _getResultCorrections().catch(() => ({ garaCorrections: {}, risultatoCorrections: {}, excludedIds: new Set() }));
     const raw = await _mergeManualResultsIntoRaw(_applyResultCorrections(await readDataJsonFromGH('results_raw.json'), corr));
     const righe = raw.filter(r => suo(r) && String(r.data).startsWith(String(anno))).map(riga);
-    const { data: pcs } = await supabase.from('pcs_results').select('data, posizione, gara_name').eq('atleta_id', atletaId).eq('season', anno).lte('data', data);
-    for (const r of (pcs || [])) if (!(r.gara_name || '').includes('(NAT)')) righe.push({ data: r.data, posizione: Number(r.posizione) || 0, gara: r.gara_name, campionato: null });
+    const { data: pcs } = await supabase.from('pcs_results').select('data, posizione, gara_name, country, pcs_race_slug').eq('atleta_id', atletaId).eq('season', anno).lte('data', data);
+    for (const r of _pcsSoloStrada(pcs)) if (!(r.gara_name || '').includes('(NAT)')) righe.push({ data: r.data, posizione: Number(r.posizione) || 0, gara: r.gara_name, campionato: null });
     return cxLib.riassunto('strada', String(anno), righe);
   } catch (e) { console.warn('[disciplina parallela]', e.message); return null; }
 }
@@ -2002,9 +2004,9 @@ async function _buildGaraAiCaption(id, cal, resultsRawIn, calendar) {
       const season = _isCx(resultsRaw) ? 0 : Number(String(raceDate || '').slice(0, 4));
       if (season) {
         const { data: pcsRows } = await supabase.from('pcs_results')
-          .select('data, posizione, gara_name')
+          .select('data, posizione, gara_name, country, pcs_race_slug')
           .eq('atleta_id', winner.atleta_id).eq('season', season).lte('data', raceDate);
-        extraRows = (pcsRows || [])
+        extraRows = _pcsSoloStrada(pcsRows)
           .filter(r => !(r.gara_name || '').includes('(NAT)'))
           .map(r => ({ data: r.data || '', posizione: Number(r.posizione) || null, gara: r.gara_name || '', questa_gara: false }));
       }
@@ -7370,7 +7372,7 @@ app.get('/api/pcs-results/atleta/:atletaId', async (req, res) => {
         .eq('atleta_id', req.params.atletaId).eq('season', parseInt(req.query.season))
         .order('data', { ascending: false });
       if (error) throw error;
-      return res.json(data || []);
+      return res.json(_pcsSoloStrada(data));
     }
     const rows = [];
     const PAGE = 1000;
@@ -7380,7 +7382,7 @@ app.get('/api/pcs-results/atleta/:atletaId', async (req, res) => {
         .range(from, from + PAGE - 1);
       if (error) throw error;
       if (!data || !data.length) break;
-      rows.push(...data);
+      rows.push(..._pcsSoloStrada(data));
       if (data.length < PAGE) break;
     }
     // Piazzamenti nelle gare del sito oltre quelli ufficiali (pcs_gara_results): contano nelle gare della stagione e della carriera.

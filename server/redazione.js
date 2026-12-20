@@ -224,8 +224,8 @@ module.exports = function registerRedazione(app, deps) {
     } catch (_) { /* senza titoli assegnati */ }
     let pcs = [];
     try {
-      const { data } = await sb().from('pcs_results').select('season,posizione').eq('atleta_id', id);
-      const m = {}; (data || []).forEach(r => { const s = m[r.season] || (m[r.season] = { stagione: r.season, gare: 0, vittorie: 0, podi: 0 }); s.gare++; if (r.posizione === 1) s.vittorie++; if (r.posizione >= 1 && r.posizione <= 3) s.podi++; });
+      const { data } = await sb().from('pcs_results').select('season,posizione,gara_name,data,country,pcs_race_slug').eq('atleta_id', id);
+      const m = {}; require('./pcs-disciplina').soloStrada(data).forEach(r => { const s = m[r.season] || (m[r.season] = { stagione: r.season, gare: 0, vittorie: 0, podi: 0 }); s.gare++; if (r.posizione === 1) s.vittorie++; if (r.posizione >= 1 && r.posizione <= 3) s.podi++; });
       pcs = Object.values(m).sort((a, b) => b.stagione - a.stagione);
     } catch (_) { /* nessuno */ }
     let extra = {};

@@ -265,8 +265,9 @@ function creaArchivio({ getData, sb, rawQuery, today }) {
       if (data && data.length) extra.squadre_per_stagione_pcs = data.map(x => ({ anno: x.season, squadra: x.team, livello: x.tier || null }));
     } catch (_) { /* nessuna */ }
     try {
-      const { data } = await sb().from('pcs_results').select('season,gara_name,data,posizione').eq('atleta_id', id).lte('posizione', 10).order('posizione').limit(15);
-      if (data && data.length) extra.migliori_risultati_pcs = data.map(x => ({ anno: x.season, gara: x.gara_name, data: x.data, posizione: x.posizione }));
+      const { data } = await sb().from('pcs_results').select('season,gara_name,data,posizione,country,pcs_race_slug').eq('atleta_id', id).lte('posizione', 10).order('posizione').limit(60);
+      const strada = require('./pcs-disciplina').soloStrada(data).slice(0, 15);
+      if (strada.length) extra.migliori_risultati_pcs = strada.map(x => ({ anno: x.season, gara: x.gara_name, data: x.data, posizione: x.posizione }));
     } catch (_) { /* nessuno */ }
     return extra;
   }
