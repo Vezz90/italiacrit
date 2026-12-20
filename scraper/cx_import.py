@@ -120,7 +120,7 @@ def mappa_categoria(gruppo, cat):
     s = genere(g, cat)
     if re.search(r'ESORDIENT|\bESO\b|\bED ?\d|\bES ?\d|^E[SD]D?$|CLASSIFICA E[SD]$', g):
         y = None
-        if re.search(r'\b1\s*E\s*2\b|\bI\s*E\s*II\b', g):
+        if re.search(r'\b1\s*(?:E|\+|/|-|,)?\s*2\b|\bI\s*E\s*II\b', g):   # anche "1° + 2°" (Valsacross 1/11/2026)
             return f'ES1_{s}', 'anno_incerto'  # un solo gruppo per entrambi gli anni: non separabile
         m = (re.search(r'(?:ES|ED|ESO|ESORDIENT[IE]?)\s*[MF]?\s*([12])\b', g) or re.search(r'\b([12])\s*ANNO', g)
              or re.search(r'\b[MF]([12])\b', g) or re.search(r'\b(?:DONNA|DONNE|FEMMINILE|MASCHILE)\s*([12])\b', g))
@@ -140,6 +140,85 @@ def mappa_categoria(gruppo, cat):
     if re.search(r'OPEN|\bOPM\b|\bOPF\b|\bOM\b|\bOF\b|ELITE|UNDER|\bDU\b|\bDE\b|\bDONNE\b|\bEL\b|\bUN\b|\bOP [MF]\b|\bD?UN ?23\b|\bU23\b|\bDUN\b|\bOPEM\b|\bOPW\b', g):
         return f'ELI_{s}', None
     return None, 'non_riconosciuto'
+
+
+def dividi_esordienti_insieme(results):
+    """Alcune gare hanno un solo gruppo per Esordienti 1° e 2° anno ("Esordienti 1 e 2 anno", "Esordienti"...): finora andavano
+    tutti nel 1° anno, anche i ragazzi del 2° (punti e piazzamenti tra i 1° anno). Ognuno va nel suo anno: quello delle altre gare
+    della stagione; se non ne ha, dalla tessera quando la colonna Cat. e' la categoria dell'anno prima (G6 = 1° anno, ES/ED = 2°),
+    altrimenti l'anno di almeno l'80% del gruppo (molte gare hanno solo il 2° anno), altrimenti il 1°. La posizione diventa l'ordine d'arrivo dentro il proprio anno; quella del gruppo resta in pos_gruppo."""
+    chi = lambda r: r.get('cod_fci') or r['atleta_id']
+    incerta = lambda r: (r['cat'][:3] in ('ES1', 'ES2') and not r.get('staffetta')
+                         and mappa_categoria(r['gruppo'], r.get('cat_fci'))[1] == 'anno_incerto')
+    g6 = lambda r: str(r.get('cat_fci') or '').upper().startswith('G6')
+    storia, tessere = collections.defaultdict(collections.Counter), collections.Counter()
+    for r in results:
+        if r['cat'][:3] in ('ES1', 'ES2') and not r.get('staffetta') and not incerta(r):
+            storia[chi(r)][r['cat'][:3]] += 1
+            tessere[(r['cat'][:3], g6(r))] += 1
+    tessera_anno_prima = tessere[('ES1', True)] > tessere[('ES1', False)] and tessere[('ES2', False)] > 10 * tessere[('ES2', True)]
+    gruppi = collections.defaultdict(list)
+    for r in results:
+        if incerta(r):
+            gruppi[(r['gara'], r['gruppo'], r['cat'][-1])].append(r)
+    spostati = 0
+    for (gara, gruppo, sesso), righe in gruppi.items():
+        noti = {id(r): storia[chi(r)].most_common(1)[0][0] for r in righe if storia.get(chi(r))}
+        quanti = collections.Counter(noti.values())
+        # chi non ha altre gare: la tessera se dice l'anno, altrimenti l'anno di quasi tutto il gruppo (gare di soli 2° anno), altrimenti il 1°
+        prevalente = next((a for a, n in quanti.items() if n >= 0.8 * len(noti)), 'ES1') if noti else 'ES1'
+        for r in righe:
+            anno = noti.get(id(r)) or (('ES1' if g6(r) else 'ES2') if tessera_anno_prima and r.get('cat_fci') else prevalente)
+            spostati += anno == 'ES2'
+            r['cat'] = f'{anno}_{sesso}'
+        for anno in ('ES1', 'ES2'):
+            numeriche = [r for r in righe if r['cat'][:3] == anno and str(r.get('pos_gruppo', r['pos'])).isdigit()]
+            numeriche.sort(key=lambda r: int(r.get('pos_gruppo', r['pos'])))
+            for i, r in enumerate(numeriche, 1):
+                r['pos_gruppo'] = r.get('pos_gruppo', r['pos'])
+                r['pos'] = str(i)
+    if spostati:
+        print(f'  Esordienti con 1° e 2° anno insieme: {spostati} corridori messi nel 2° anno, in {len(gruppi)} classifiche', flush=True)
+    return spostati
+
+
+def correggi_anni_esordienti(results):
+    """La FCI a volte pubblica gli Esordienti con le classifiche del 1° e del 2° anno scambiate (Legnaro 13/12/2026: i 41 del
+    gruppo "1° anno" avevano corso tutta la stagione nel 2°, i 30 del "2° anno" nel 1°). Se in una gara, per lo stesso sesso, quasi
+    tutti i corridori di ciascuno dei due gruppi nelle altre gare della stagione stanno nell'altro anno, le due classifiche si
+    scambiano. Servono almeno 5 corridori gia' visti per gruppo: a inizio stagione o con pochi dati non si tocca niente."""
+    chi = lambda r: r.get('cod_fci') or r['atleta_id']
+    esord = [r for r in results if r['cat'][:3] in ('ES1', 'ES2') and not r.get('staffetta')]
+    storia = collections.defaultdict(collections.Counter)   # corridore -> {(gara, anno): righe}
+    for r in esord:
+        storia[chi(r)][(r['gara'], r['cat'][:3])] += 1
+    gare = collections.defaultdict(list)
+    for r in esord:
+        gare[(r['gara'], r['cat'][-1])].append(r)
+    scambiate = []
+    for (gara, sesso), righe in gare.items():
+        def altro_anno(anno):
+            visti = altri = 0
+            for r in righe:
+                if r['cat'][:3] != anno:
+                    continue
+                c = collections.Counter()
+                for (g, a), n in storia[chi(r)].items():
+                    if g != gara:
+                        c[a] += n
+                if c:
+                    visti += 1
+                    altri += c.most_common(1)[0][0] != anno
+            return visti, altri
+        v1, a1 = altro_anno('ES1')
+        v2, a2 = altro_anno('ES2')
+        if v1 >= 5 and v2 >= 5 and a1 >= 0.8 * v1 and a2 >= 0.8 * v2:
+            for r in righe:
+                r['cat'] = ('ES2_' if r['cat'][:3] == 'ES1' else 'ES1_') + sesso
+            scambiate.append((gara, righe[0]['data'], sesso, v1, a1, v2, a2))
+    for x in scambiate:
+        print('  Esordienti 1° e 2° anno scambiati dalla FCI, corretti: gara %s del %s (%s) %d/%d e %d/%d' % x, flush=True)
+    return scambiate
 
 
 # ── Staffette ───
@@ -491,6 +570,8 @@ def main():
 
     aggiungi_segreteriagare(results, calendario, prev_results, limite, oggi)
     aggiungi_integrazioni(results, json.load(open(Path(__file__).with_name('cx_integrazioni.json'), encoding='utf-8')))
+    dividi_esordienti_insieme(results)
+    correggi_anni_esordienti(results)
     results.extend(categorie_staffetta(staffette, results))
 
     # schede doppie gia' unite (data/atleti_alias.json: vecchio id -> id vero)
