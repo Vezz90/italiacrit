@@ -3137,6 +3137,72 @@ app.delete('/api/participations/:gara_id', requireAuth, async (req, res) => {
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+// ── ICS Virtual Cycling: giri dai rulli ──
+// L'app (sul PC dell'utente) entra con email e password del sito (/api/auth/login) e invia qui i giri fatti:
+// riepilogo, planimetria (punti x/y in metri), altimetria e serie di watt/battiti. Ogni utente vede solo i suoi.
+const VC_MAX = { pianta: 4000, profilo: 1500, serie: 8000 };
+function _vcGiroValido(b) {
+  if (!b || typeof b !== 'object') return { errore: 'Dati del giro mancanti' };
+  const num = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+  const testo = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const km = num(b.km, 0, 1000), secondi = num(b.secondi, 1, 86400);
+  if (km === null || secondi === null) return { errore: 'Km o durata non validi' };
+  const lista = (v, max, larg) => {
+    if (v == null) return [];
+    if (!Array.isArray(v) || v.length > max) return null;
+    const out = [];
+    for (const p of v) {
+      if (!Array.isArray(p) || p.length < 2 || p.length > larg) return null;
+      const r = p.map(Number);
+      if (!r.every(Number.isFinite)) return null;
+      out.push(r.map(x => Math.round(x * 10) / 10));
+    }
+    return out;
+  };
+  const pianta = lista(b.pianta, VC_MAX.pianta, 3), profilo = lista(b.profilo, VC_MAX.profilo, 2), serie = lista(b.serie, VC_MAX.serie, 5);
+  if (!pianta || !profilo || !serie) return { errore: 'Planimetria, altimetria o serie non valide (troppi punti o valori strani)' };
+  const intero = (v, max) => { const n = num(v, 0, max); return n === null ? null : Math.round(n); };
+  let fatto = b.fatto_il ? new Date(b.fatto_il) : new Date();
+  if (isNaN(fatto) || fatto > new Date(Date.now() + 86400000) || fatto < new Date('2020-01-01')) fatto = new Date();
+  return { giro: {
+    titolo: testo(b.titolo, 160) || 'Giro sui rulli', percorso: testo(b.percorso, 200) || null, allenamento: testo(b.allenamento, 120) || null,
+    km: Math.round(km * 100) / 100, secondi: Math.round(secondi), disl: intero(b.disl, 20000), watt_medi: intero(b.watt_medi, 3000),
+    watt_max: intero(b.watt_max, 4000), fc_media: intero(b.fc_media, 250), fc_max: intero(b.fc_max, 250), kj: intero(b.kj, 50000),
+    pianta, profilo, serie, app_ver: testo(b.app_ver, 40) || null, fatto_il: fatto.toISOString(),
+  } };
+}
+
+app.post('/api/vc/giri', requireAuth, async (req, res) => {
+  try {
+    const v = _vcGiroValido(req.body);
+    if (v.errore) return res.status(400).json({ error: v.errore });
+    const r = await queries.vcInserisciGiro(req.user.id, v.giro);
+    res.status(201).json({ ok: true, id: r.id, url: `${SITE_URL}/miei-giri/${r.id}` });
+  } catch (e) { res.status(500).json({ error: 'Giro non salvato' }); }
+});
+
+app.get('/api/vc/giri', requireAuth, async (req, res) => {
+  try { res.json({ giri: await queries.vcGiri(req.user.id) }); }
+  catch (e) { res.status(500).json({ error: 'Giri non leggibili' }); }
+});
+
+app.get('/api/vc/giri/:id', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Giro non valido' });
+  try {
+    const g = await queries.vcGiro(req.user.id, id);
+    if (!g) return res.status(404).json({ error: 'Giro non trovato' });
+    res.json({ giro: g });
+  } catch (e) { res.status(500).json({ error: 'Giro non leggibile' }); }
+});
+
+app.delete('/api/vc/giri/:id', requireAuth, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Giro non valido' });
+  try { await queries.vcCancellaGiro(req.user.id, id); res.json({ ok: true }); }
+  catch (e) { res.status(500).json({ error: 'Giro non cancellato' }); }
+});
+
 // ID atleta generato a mano: stessa convenzione COGNOME_NOME già usata dal
 // merge extra_roster lato frontend (app.js, slug(cognome+'_'+nome)) — così
 // un atleta creato qui e uno creato manualmente nel vecchio file statico

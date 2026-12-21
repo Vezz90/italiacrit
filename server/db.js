@@ -590,6 +590,32 @@ async function migrate() {
     `CREATE INDEX IF NOT EXISTS idx_push_subscription_users_user ON push_subscription_users(user_id)`,
     `ALTER TABLE push_subscription_users ENABLE ROW LEVEL SECURITY`,
     `REVOKE ALL ON TABLE push_subscription_users FROM anon, authenticated`,
+    // ── ICS Virtual Cycling (21/12/2026): i giri fatti sui rulli con l'app, inviati dall'utente collegato ──
+    `CREATE TABLE IF NOT EXISTS vc_giri (
+      id          SERIAL PRIMARY KEY,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      titolo      TEXT NOT NULL,
+      percorso    TEXT,
+      allenamento TEXT,
+      km          REAL NOT NULL,
+      secondi     INTEGER NOT NULL,
+      disl        INTEGER,
+      watt_medi   INTEGER,
+      watt_max    INTEGER,
+      fc_media    INTEGER,
+      fc_max      INTEGER,
+      kj          INTEGER,
+      pianta      JSONB,
+      profilo     JSONB,
+      serie       JSONB,
+      app_ver     TEXT,
+      fatto_il    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS vc_giri_user_idx ON vc_giri (user_id, fatto_il DESC)`,
+    `ALTER TABLE vc_giri ENABLE ROW LEVEL SECURITY`,
+    `REVOKE ALL ON TABLE vc_giri FROM anon, authenticated`,
+    `REVOKE ALL ON SEQUENCE vc_giri_id_seq FROM anon, authenticated`,
   ];
   for (const sql of migrations) {
     try { await run(sql); } catch (e) { console.warn('[migrate]', e.message); }
@@ -646,6 +672,17 @@ async function _uniqueSlug(displayName, excludeId) {
 }
 
 const queries = {
+  // ICS Virtual Cycling: giri inviati dall'app (sempre filtrati per utente)
+  vcInserisciGiro: (u, g) =>
+    one(`INSERT INTO vc_giri (user_id, titolo, percorso, allenamento, km, secondi, disl, watt_medi, watt_max, fc_media, fc_max, kj, pianta, profilo, serie, app_ver, fatto_il)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14::jsonb,$15::jsonb,$16,$17) RETURNING id, fatto_il`,
+      [u, g.titolo, g.percorso, g.allenamento, g.km, g.secondi, g.disl, g.watt_medi, g.watt_max, g.fc_media, g.fc_max, g.kj,
+       JSON.stringify(g.pianta), JSON.stringify(g.profilo), JSON.stringify(g.serie), g.app_ver, g.fatto_il]),
+  vcGiri: (u) =>
+    all(`SELECT id, titolo, percorso, allenamento, km, secondi, disl, watt_medi, watt_max, fc_media, kj, fatto_il
+           FROM vc_giri WHERE user_id = $1 ORDER BY fatto_il DESC LIMIT 500`, [u]),
+  vcGiro: (u, id) => one(`SELECT * FROM vc_giri WHERE user_id = $1 AND id = $2`, [u, id]),
+  vcCancellaGiro: (u, id) => run(`DELETE FROM vc_giri WHERE user_id = $1 AND id = $2`, [u, id]),
   // Auth
   getUserByEmail:  (email) =>
     one(`SELECT * FROM users WHERE LOWER(email) = LOWER($1)`, [email]),

@@ -5505,6 +5505,9 @@ function route() {
   if (match('/verifica-email')) return renderVerificaEmail();
   if (match('/register')) return renderRegister();
   if (match('/completa-profilo')) return renderCompletaProfilo();
+  const m_giro = match('/miei-giri/:id');
+  if (m_giro) return renderMieiGiri(m_giro[1]);
+  if (match('/miei-giri')) return renderMieiGiri();
   if (match('/profilo')) return renderMyProfile();
   if (match('/admin')) return renderAdmin();
   if (match('/redazione')) return (typeof window.renderRedazione === 'function' ? window.renderRedazione() : renderHomeDashboard());
@@ -37494,6 +37497,7 @@ async function renderMyProfile() {
         </div>
         <div class="dash-hero-actions">
           ${user.role === 'admin' ? `<a href="#/admin" class="dash-btn dash-btn--primary">⚙️ Admin</a>` : ''}
+          <a href="#/miei-giri" class="dash-btn dash-btn--outline">🚴 I miei giri sui rulli</a>
           <button class="dash-btn dash-btn--outline" onclick="doLogout()">Esci</button>
         </div>
       </div>
@@ -39307,4 +39311,86 @@ window.submitAdminAddAthlete = async function(teamId, teamName) {
     btn.disabled = false; btn.textContent = 'Aggiungi';
   }
 };
+
+// ── ICS Virtual Cycling: i miei giri sui rulli ──
+// I giri li invia l'app ICS Virtual Cycling (sul PC) con l'account del sito. Solo il proprietario li vede.
+function _vcDurata(s) { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60; return h ? `${h}h ${String(m).padStart(2, '0')}'` : `${m}' ${String(ss).padStart(2, '0')}"`; }
+function _vcData(d) { try { return new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; } }
+// planimetria: la forma della strada (punti in metri), adattata al riquadro; partenza verde, arrivo rosso
+function _vcPianta(punti, w = 640, h = 380) {
+  if (!Array.isArray(punti) || punti.length < 2) return '<div style="padding:30px;color:var(--text-muted);text-align:center">Planimetria non disponibile per questo percorso.</div>';
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const [x, y] of punti) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const k = Math.min((w - 40) / Math.max(1, x1 - x0), (h - 40) / Math.max(1, y1 - y0));
+  const ox = (w - (x1 - x0) * k) / 2, oy = (h - (y1 - y0) * k) / 2;
+  const P = punti.map(([x, y]) => [ox + (x - x0) * k, h - oy - (y - y0) * k]);
+  const d = P.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+  const [a, b] = [P[0], P[P.length - 1]];
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block" role="img" aria-label="Planimetria del giro">
+    <path d="${d}" fill="none" stroke="var(--bg-elevated)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#2f8fd8" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${a[0]}" cy="${a[1]}" r="7" fill="#22a35a" stroke="#fff" stroke-width="2"><title>Partenza</title></circle>
+    <circle cx="${b[0]}" cy="${b[1]}" r="7" fill="#d23b3b" stroke="#fff" stroke-width="2"><title>Arrivo</title></circle></svg>`;
+}
+// altimetria: quota (m) sui km, con le quote minima e massima
+function _vcAltimetria(prof, w = 640, h = 200) {
+  if (!Array.isArray(prof) || prof.length < 2) return '';
+  const km1 = prof[prof.length - 1][0] || 1; let q0 = Infinity, q1 = -Infinity;
+  for (const [, q] of prof) { q0 = Math.min(q0, q); q1 = Math.max(q1, q); }
+  const lo = q0 - 20, hi = q1 + 20, sx = (km) => 40 + km / km1 * (w - 50), sy = (q) => h - 24 - (q - lo) / Math.max(1, hi - lo) * (h - 40);
+  const linea = prof.map(([km, q], i) => (i ? 'L' : 'M') + sx(km).toFixed(1) + ' ' + sy(q).toFixed(1)).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block" role="img" aria-label="Altimetria del giro">
+    <path d="${linea}L${sx(km1)} ${h - 24}L40 ${h - 24}Z" fill="#2f8fd8" fill-opacity=".18"/>
+    <path d="${linea}" fill="none" stroke="#2f8fd8" stroke-width="2.5"/>
+    <line x1="40" y1="${h - 24}" x2="${w - 10}" y2="${h - 24}" stroke="var(--border-subtle)"/>
+    <text x="36" y="${sy(q1) + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${Math.round(q1)} m</text>
+    <text x="36" y="${sy(q0) + 4}" text-anchor="end" font-size="11" fill="var(--text-muted)">${Math.round(q0)} m</text>
+    <text x="40" y="${h - 6}" font-size="11" fill="var(--text-muted)">0</text>
+    <text x="${w - 10}" y="${h - 6}" text-anchor="end" font-size="11" fill="var(--text-muted)">${(+km1).toFixed(1)} km</text></svg>`;
+}
+async function renderMieiGiri(id) {
+  if (!authUser()) { window.location.hash = '/login'; return; }
+  setPageMeta('I miei giri sui rulli', 'I giri fatti con ICS Virtual Cycling');
+  setPage(`<div class="dash-wrap"><div class="admin-loading">Caricamento…</div></div>`);
+  const box = (t, v) => `<div style="background:var(--bg-elevated);border-radius:10px;padding:10px 14px;min-width:110px"><div style="font-size:1.35rem;font-weight:700">${v}</div><div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase">${t}</div></div>`;
+  try {
+    if (id) {
+      const g = (await apiCall('/vc/giri/' + encodeURIComponent(id))).giro;
+      setPage(`<div class="dash-wrap">
+        <a href="#/miei-giri" style="color:var(--text-muted);font-size:.9rem">← I miei giri</a>
+        <h1 style="margin:8px 0 2px">${esc(g.titolo)}</h1>
+        <div style="color:var(--text-muted);margin-bottom:14px">${esc(_vcData(g.fatto_il))}${g.percorso ? ' · ' + esc(g.percorso) : ''}${g.allenamento ? ' · allenamento: ' + esc(g.allenamento) : ''}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px">
+          ${box('km', (+g.km).toFixed(1))}${box('tempo', _vcDurata(g.secondi))}${g.disl != null ? box('dislivello', '+' + g.disl + ' m') : ''}
+          ${g.watt_medi != null ? box('watt medi', g.watt_medi) : ''}${g.watt_max != null ? box('watt max', g.watt_max) : ''}
+          ${g.fc_media ? box('battiti medi', g.fc_media) : ''}${g.kj ? box('kJ', g.kj) : ''}
+        </div>
+        <h3 style="margin:0 0 8px">Planimetria</h3>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;padding:8px;margin-bottom:18px;max-width:720px">${_vcPianta(g.pianta)}</div>
+        <h3 style="margin:0 0 8px">Altimetria</h3>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;padding:8px;margin-bottom:18px;max-width:720px">${_vcAltimetria(g.profilo) || '<div style="padding:20px;color:var(--text-muted)">Altimetria non disponibile.</div>'}</div>
+        <button class="dash-btn dash-btn--outline" id="vc-canc">Cancella questo giro</button>
+      </div>`);
+      document.getElementById('vc-canc').onclick = async () => {
+        if (!confirm('Cancellare questo giro? Non si può annullare.')) return;
+        try { await apiCall('/vc/giri/' + encodeURIComponent(id), { method: 'DELETE' }); window.location.hash = '/miei-giri'; } catch (e) { alert(e.message); }
+      };
+      return;
+    }
+    const giri = (await apiCall('/vc/giri')).giri || [];
+    const km = giri.reduce((a, g) => a + (+g.km || 0), 0), sec = giri.reduce((a, g) => a + (g.secondi || 0), 0);
+    setPage(`<div class="dash-wrap">
+      <a href="#/profilo" style="color:var(--text-muted);font-size:.9rem">← Il mio profilo</a>
+      <h1 style="margin:8px 0 4px">I miei giri sui rulli</h1>
+      <p style="color:var(--text-muted);margin:0 0 14px">I giri fatti con <b>ICS Virtual Cycling</b>: nell'app entra con la stessa email e password del sito e, alla fine del giro, premi «Invia al sito».</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px">${box('giri', giri.length)}${box('km', km.toFixed(0))}${box('tempo', _vcDurata(sec))}</div>
+      ${giri.length ? giri.map(g => `<a href="#/miei-giri/${g.id}" style="display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--border-subtle);border-radius:12px;margin-bottom:8px;background:var(--bg-card);color:inherit;text-decoration:none">
+          <div style="flex:1;min-width:0"><div style="font-weight:700">${esc(g.titolo)}</div><div style="color:var(--text-muted);font-size:.85rem">${esc(_vcData(g.fatto_il))}${g.allenamento ? ' · ' + esc(g.allenamento) : ''}</div></div>
+          <div style="text-align:right;white-space:nowrap"><b>${(+g.km).toFixed(1)} km</b><div style="color:var(--text-muted);font-size:.85rem">${_vcDurata(g.secondi)}${g.watt_medi != null ? ' · ' + g.watt_medi + ' W' : ''}</div></div></a>`).join('')
+        : '<div style="padding:30px;text-align:center;color:var(--text-muted);border:1px dashed var(--border-subtle);border-radius:12px">Ancora nessun giro.</div>'}
+    </div>`);
+  } catch (e) {
+    setPage(`<div class="dash-wrap"><p style="color:var(--text-muted)">${esc(e.message)}</p><a href="#/profilo">← Il mio profilo</a></div>`);
+  }
+}
 
