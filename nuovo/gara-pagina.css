@@ -9,7 +9,7 @@
 .tondino img{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .solo-stretto{display:none}
 .arrivo td a:hover{color:var(--acc)}
-.ritocchi{display:flex;gap:4px;justify-content:flex-end}
+.ritocchi{display:flex;gap:4px;justify-content:flex-end}.ritocchi.sotto-nome{display:none}
 .ritocchi button,.comandi-gara button{border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-weight:600;font-size:14px;cursor:pointer}
 .comandi-gara{display:flex;gap:8px;flex-wrap:wrap}
 #cerca-risultati{font:400 15px 'Source Sans 3',sans-serif;padding:6px 12px;border:1px solid var(--line);border-radius:7px;min-width:0;width:260px}
@@ -30,6 +30,9 @@
   table.tutti.arrivo .sq{display:block;white-space:normal;overflow:visible;text-overflow:clip;max-width:none}
   table.tutti.arrivo td.dx{text-align:right}
   table.tutti.arrivo .corridore{min-width:0}
+  table.tutti.arrivo .ritocchi.nei-punti{display:none}
+  table.tutti.arrivo .ritocchi.sotto-nome{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px;margin-top:6px}
+  table.tutti.arrivo .ritocchi.sotto-nome button{padding:3px 8px;font-size:12px;white-space:nowrap}
 }
 .gara-testa .chi{max-width:640px}
 /* telefono: tutto su una colonna (la gara non ha il ritratto accanto al nome) */
