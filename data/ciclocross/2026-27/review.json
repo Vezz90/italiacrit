@@ -1,7 +1,9 @@
 {
  "gruppi_fuori_classifica": {
+  "Fascia 2": 14,
   "FASCIA 2 M": 14,
   "Master F1": 13,
+  "MF1": 12,
   "Master F3": 11,
   "FASCIA 1 M": 11,
   "Master F1 (ELMT-M1-M2-M3)": 10,
@@ -9,11 +11,14 @@
   "Master F3 (M6-M7)": 9,
   "MW": 9,
   "Master F2": 8,
+  "Fascia 1": 8,
+  "Fascia 3": 6,
   "FASCIA 4 M": 5,
   "Master F4": 4,
   "Master F4 (M8-M9-M10)": 3,
   "FASCIA 3 M": 3,
   "Master Donne": 2,
+  "Fascia 4": 2,
   "FASCIA 2 W": 2,
   "FASCIA 1 W": 1,
   "FASCIA 3": 1
@@ -45,5 +50,5 @@
    "A273171"
   ]
  },
- "righe_doppie_nella_stessa_gara": 6
+ "righe_doppie_nella_stessa_gara": 7
 }
