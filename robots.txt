@@ -1,4 +1,28 @@
+# Italia Cycling Stats - condizioni d'uso: https://italiacyclingstats.com/condizioni
+# La raccolta automatica dei dati richiede un accordo scritto: info@italiacyclingstats.com
+# I motori di ricerca e le anteprime dei social possono leggere le pagine.
+# Diritti riservati per l'estrazione di testo e dati e per l'addestramento di sistemi AI (art. 4.3 direttiva UE 2019/790).
+
 User-agent: *
 Allow: /
+
+User-agent: GPTBot
+User-agent: CCBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: Diffbot
+User-agent: omgili
+User-agent: cohere-ai
+User-agent: Timpibot
+User-agent: ImagesiftBot
+User-agent: AI2Bot
+User-agent: Scrapy
+User-agent: HTTrack
+Disallow: /
 
 Sitemap: https://italiacyclingstats.com/sitemap.xml

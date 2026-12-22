@@ -67,6 +67,8 @@
   <script src="/header-v2.js?v=11" defer></script>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#e8001d" />
+  <meta name="tdm-reservation" content="1" />
+  <meta name="tdm-policy" content="https://italiacyclingstats.com/condizioni" />
   <!-- Il sito ha il suo tema chiaro/scuro: dichiararlo impedisce a Chrome/Samsung/Xiaomi di "scurire" la pagina da soli invertendo i colori (titoli gialli su nero). Lo aggiorna lo script del tema. -->
   <meta name="color-scheme" content="only light" id="meta-color-scheme" />
   <script type="application/ld+json">
@@ -348,6 +350,7 @@
   <a href="#/regolamento" class="footer-link">Regolamento</a>
   <span class="footer-sep">•</span>
   <a href="/privacy" class="footer-link">Privacy e cookie</a>
+  <a href="/condizioni" class="footer-link">Condizioni d'uso</a>
   <span class="footer-sep">•</span>
   <button class="footer-link" style="background:none;border:none;cursor:pointer;font:inherit" onclick="window.icsCookiePrefs && window.icsCookiePrefs()">Preferenze cookie</button>
   <span class="footer-sep">•</span>
@@ -364,9 +367,9 @@
 <script>
 /* Gli script della pagina provengono dallo stesso dominio dell’HTML. */
 (function () {
-  var L = ['app.js?v=1192', 'roadtopro.js?v=6', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=21', 'elenchi.js?v=5', 'almanacco.js?v=16', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=44', 'articoli.js?v=1', 'startlists.js?v=12'];
+  var L = ['app.js?v=1193', 'roadtopro.js?v=6', 'home.js?v=32', 'procorse.js?v=4', 'forma.js?v=11', 'risultati.js?v=21', 'elenchi.js?v=5', 'almanacco.js?v=16', 'carriere.js?v=1', 'titoli.js?v=13', 'redazione.js?v=45', 'ciclocross.js?v=44', 'articoli.js?v=1', 'startlists.js?v=12'];
   // Nuova grafica, accesa per tutti (nel pannello /admin solo la testata). ?nuovo=0 torna a quella di sempre solo in questo browser, ?nuovo=1 la riaccende.
-  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=14', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=13', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=13', 'nuovo/risultati-pagina.js?v=11', 'nuovo/classifica-vista.js?v=10', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=9', 'nuovo/atleta-dati.js?v=17', 'nuovo/atleta-vista.js?v=13', 'nuovo/atleta-pagina.js?v=13', 'nuovo/home-dati.js?v=10', 'nuovo/home-pagina.js?v=11'];
+  var N = ['nuovo/traduci.js?v=8', 'nuovo/cornice.js?v=14', 'nuovo/finestre.js?v=8', 'nuovo/squadra-pagina.js?v=13', 'nuovo/calendario-pagina.js?v=8', 'nuovo/gara-pagina.js?v=13', 'nuovo/risultati-pagina.js?v=11', 'nuovo/classifica-vista.js?v=10', 'nuovo/pagine.js?v=8', 'nuovo/altre.js?v=10', 'nuovo/atleta-dati.js?v=17', 'nuovo/atleta-vista.js?v=13', 'nuovo/atleta-pagina.js?v=13', 'nuovo/home-dati.js?v=10', 'nuovo/home-pagina.js?v=11'];
   var vecchia = false;
   try {
     var q = /[?&]nuovo=([01])(&|$)/.exec(location.search);

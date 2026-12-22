@@ -448,8 +448,14 @@ async function deletePhoto(filename) {
 }
 
 app.use(compression());
-app.use(cors({ origin: '*' }));
-app.options('*', cors());
+// Copia automatica dei dati: chi legge /api/ e /data/ e quanto (vedi anti-copia.js e la pagina /condizioni)
+const { antiCopia, opzioniCors } = require('./anti-copia');
+app.use(cors(opzioniCors));
+app.options('*', cors(opzioniCors));
+app.use(antiCopia({ utente: req => {   // account non leggibile (database fermo): il codice di accesso era gia' valido, decide la rotta
+  const a = req.headers.authorization || '';
+  return a.startsWith('Bearer ') ? _utenteDaToken(a.slice(7)).catch(() => true) : false;
+} }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 // ── Dati pubblici in memoria ──
@@ -819,6 +825,7 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
       { loc: `${CANONICAL}/road-to-pro`,   priority: '0.5', changefreq: 'weekly' },
       { loc: `${CANONICAL}/regolamento`,   priority: '0.3', changefreq: 'monthly' },
       { loc: `${CANONICAL}/privacy`,        priority: '0.2', changefreq: 'yearly' },
+      { loc: `${CANONICAL}/condizioni`,     priority: '0.2', changefreq: 'yearly' },
       { loc: `${CANONICAL}/record`,        priority: '0.4', changefreq: 'weekly' },
     ];
     const aliases = readDataJson('atleti_alias.json') || {};

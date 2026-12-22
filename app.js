@@ -5500,6 +5500,7 @@ function route() {
   if (match('/road-to-pro')) return (typeof window.renderRoadToPro === 'function' ? window.renderRoadToPro() : renderHomeDashboard());
   if (match('/regolamento')) return renderRegolamento();
   if (match('/privacy')) return renderPrivacy();
+  if (match('/condizioni')) return renderCondizioni();
   if (match('/login')) return renderLogin();
   if (match('/reset-password')) return renderResetPassword();
   if (match('/verifica-email')) return renderVerificaEmail();
@@ -30602,6 +30603,81 @@ window.shareBattle = (url, title) => {
   }
 };
 
+function renderCondizioni() {
+  const H = (t) => `<h2 style="font-size:1.05rem;margin:26px 0 8px;color:var(--text-primary)">${t}</h2>`;
+  const P = (t) => `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:.92rem;line-height:1.7">${t}</p>`;
+  const L = (items) => `<ul style="margin:0 0 10px;padding-left:20px;color:var(--text-secondary);font-size:.92rem;line-height:1.7">${items.map(i => `<li style="margin-bottom:4px">${i}</li>`).join('')}</ul>`;
+  const MAIL = '<a href="mailto:info@italiacyclingstats.com" style="color:var(--accent)">info@italiacyclingstats.com</a>';
+  setPage(`
+    <div class="pg-header">
+      <div class="pg-eyebrow">ICS · Informazioni</div>
+      <h1 class="pg-title">Condizioni d'uso</h1>
+    </div>
+    <div style="max-width:760px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:var(--r-lg);padding:8px 28px 26px">
+      ${P('<span style="color:var(--text-muted)">Ultimo aggiornamento: 22 dicembre 2026</span>')}
+
+      ${H('In breve')}
+      ${L([
+        'Puoi consultare il sito liberamente e condividerne le pagine.',
+        'Puoi citare qualche risultato indicando la fonte e il collegamento.',
+        'Non puoi copiare i dati in blocco, con programmi o a mano, né ripubblicarli in un altro archivio, senza un nostro accordo scritto.',
+        'Se ti serve un uso più ampio, scrivici: ne parliamo.'
+      ])}
+
+      ${H('A cosa si applicano')}
+      ${P('Queste condizioni riguardano l\'uso di italiacyclingstats.com, delle sue pagine, dei suoi servizi e degli indirizzi da cui il sito legge i dati. Il sito è gestito da <b>Italia Cycling Stats</b>, progetto indipendente non affiliato alla Federazione Ciclistica Italiana. Valgono per chi visita il sito e per chi si iscrive, nei limiti della legge. Se con te abbiamo un accordo scritto, per ciò che regola vale quello.')}
+
+      ${H('Cosa puoi fare')}
+      ${L([
+        'leggere le pagine per informazione personale, sportiva o di studio;',
+        'condividere collegamenti, schede e grafiche create con i pulsanti «Condividi»;',
+        'citare singoli risultati o classifiche in un articolo, un comunicato o un post, scrivendo «Fonte: Italia Cycling Stats» con il collegamento alla pagina;',
+        'se sei un atleta, un genitore o una squadra, usare i tuoi risultati come preferisci.'
+      ])}
+
+      ${H('Cosa non puoi fare senza un accordo scritto')}
+      ${L([
+        'raccogliere dati dal sito con programmi, script, robot, estensioni o browser automatici, anche lentamente o in piccole quantità ripetute;',
+        'copiare a mano, in modo sistematico, parti dell\'archivio per creare o aggiornare un\'altra raccolta di dati;',
+        'ripubblicare, vendere o distribuire il nostro archivio o sue parti consistenti su siti, applicazioni, fogli di calcolo o altre raccolte;',
+        'leggere direttamente gli indirizzi tecnici da cui il sito prende i dati, o usarli in altri servizi;',
+        'aggirare limiti di richieste, blocchi, accessi riservati o altre protezioni, anche fingendosi un\'altra persona o un altro programma;',
+        'usare i contenuti per addestrare o alimentare sistemi di intelligenza artificiale, o per l\'estrazione automatica di testo e dati;',
+        'togliere o coprire marchi, firme delle foto e indicazioni della fonte.'
+      ])}
+      ${P('Il fatto che una pagina sia pubblica, o che una richiesta tecnicamente riesca, non equivale a un permesso. I motori di ricerca e le anteprime dei social possono leggere le pagine secondo le indicazioni del file robots.txt.')}
+
+      ${H('Di chi sono i contenuti')}
+      ${P('Il nome e il logo ICS, la grafica, i testi, i programmi, i nostri punteggi e le classifiche che calcoliamo, e il lavoro di raccolta, verifica e organizzazione dell\'archivio sono di Italia Cycling Stats, nei limiti riconosciuti dalla legge sul diritto d\'autore e sulle banche dati.')}
+      ${P('<b>Non rivendichiamo ciò che non è nostro.</b> Un risultato sportivo, preso da solo, è un fatto e non appartiene a noi. Il sito contiene anche informazioni che provengono da altri: risultati ufficiali delle gare, Federazione Ciclistica Italiana, organizzatori, squadre e altri siti di statistica. Foto, video, marchi e loghi restano dei rispettivi autori e titolari. Su questi contenuti valgono i diritti di chi li possiede e non possiamo darti noi il permesso di usarli.')}
+      ${P('Per i contenuti su cui abbiamo diritti ci riserviamo espressamente l\'estrazione di testo e di dati, anche ai sensi dell\'articolo 4, paragrafo 3, della direttiva (UE) 2019/790 e dell\'articolo 70-quater della legge 633/1941. Restano ferme le eccezioni che la legge non permette di escludere, come quelle per la ricerca scientifica.')}
+
+      ${H('Usare i nostri dati con un accordo')}
+      ${P(`Testate, squadre, organizzatori, ricercatori e sviluppatori possono chiederci un accesso ai dati scrivendo a ${MAIL}. Indica chi sei, quali dati ti servono, per cosa e con quale frequenza. Un accordo può riguardare solo i contenuti di cui possiamo disporre. Non siamo obbligati ad accettare ogni richiesta.`)}
+
+      ${H('Protezioni del sito')}
+      ${P('Per tenere il sito veloce e proteggere l\'archivio limitiamo il numero di richieste e fermiamo i programmi non autorizzati. In caso di uso scorretto possiamo sospendere l\'accesso o l\'account, in modo proporzionato, e chiedere che le copie fatte senza permesso siano cancellate. Se sei stato bloccato per errore, scrivici.')}
+
+      ${H('Account e contenuti che invii')}
+      ${L([
+        'Fornisci dati veri, custodisci la tua password e non chiedere di essere collegato al profilo di un\'altra persona senza averne titolo.',
+        'Invia solo foto, video, testi e correzioni che hai il diritto di condividere. Se ritraggono un minore serve il consenso di un genitore o tutore.',
+        'Ciò che invii resta tuo. Ci permetti, gratuitamente, di mostrarlo sul sito e nei nostri canali collegati alla gara, all\'atleta o alla squadra, e di adattarne il formato. Puoi chiederci di toglierlo.',
+        'Possiamo controllare, correggere o non pubblicare ciò che riceviamo, e togliere contenuti offensivi, falsi o illeciti.'
+      ])}
+      ${P('I dati personali sono trattati come descritto nella pagina <a href="/privacy" style="color:var(--accent)">Privacy e cookie</a>.')}
+
+      ${H('Errori, correzioni e richieste di rimozione')}
+      ${P(`Controlliamo i dati, ma possono contenere errori, ritardi o mancanze: per gli usi ufficiali fanno fede i comunicati di gara e della Federazione. Se trovi un errore, o se ritieni che un contenuto violi un tuo diritto, scrivi a ${MAIL} indicando la pagina e il motivo: verifichiamo e, quando serve, correggiamo o togliamo.`)}
+
+      ${H('Responsabilità')}
+      ${P('Il sito è offerto gratuitamente, così com\'è, e può essere sospeso o cambiare. Non rispondiamo dei siti esterni a cui rimandiamo. Nulla di quanto scritto qui esclude responsabilità o diritti che la legge non permette di escludere, compresi quelli dei consumatori.')}
+
+      ${H('Modifiche e legge applicabile')}
+      ${P('Se cambiamo queste condizioni aggiorniamo questa pagina e la data in alto; le modifiche valgono per il futuro. Si applica la legge italiana. Se sei un consumatore, resta competente il giudice del luogo in cui abiti. Prima di tutto, però, scrivici: quasi sempre si risolve così.')}
+    </div>`);
+}
+
 function renderPrivacy() {
   const H = (t) => `<h2 style="font-size:1.05rem;margin:26px 0 8px;color:var(--text-primary)">${t}</h2>`;
   const P = (t) => `<p style="margin:0 0 10px;color:var(--text-secondary);font-size:.92rem;line-height:1.7">${t}</p>`;
@@ -36285,7 +36361,7 @@ function _regPasso3() {
          <button type="submit" class="auth-btn" id="reg-fine">Crea il mio account</button>
        </form>`;
   const consenso = `<label style="display:flex;gap:9px;align-items:flex-start;margin:0 0 14px;font-size:.86rem;line-height:1.5;color:var(--text-secondary);cursor:pointer">
-      <input type="checkbox" id="reg-privacy" style="margin-top:3px;flex:none"> <span>Ho letto l'<a href="/privacy" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">informativa privacy</a>. Ho almeno 14 anni, oppure un mio genitore è d'accordo con questa iscrizione.</span></label>`;
+      <input type="checkbox" id="reg-privacy" style="margin-top:3px;flex:none"> <span>Ho letto l'<a href="/privacy" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">informativa privacy</a> e accetto le <a href="/condizioni" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">condizioni d'uso</a>. Ho almeno 14 anni, oppure un mio genitore è d'accordo con questa iscrizione.</span></label>`;
   _regCornice(3, 'Come vuoi entrare?', 'Ultimo passo: crea il tuo accesso. I dati che hai inserito sono già pronti.', `
     ${consenso}
     ${corpo}
@@ -36319,7 +36395,7 @@ window._regCompleta = async function() {
     if (!/^\S+@\S+\.\S+$/.test(email)) return window._regErrore('Scrivi un indirizzo email valido.');
     if (pwd.length < 6) return window._regErrore('La password deve avere almeno 6 caratteri.');
   }
-  if (!document.getElementById('reg-privacy')?.checked) return window._regErrore("Per creare l'account spunta la casella dell'informativa privacy.");
+  if (!document.getElementById('reg-privacy')?.checked) return window._regErrore("Per creare l'account spunta la casella dell'informativa privacy e delle condizioni d'uso.");
   const prefisso = (gp ? gp.email : email).split('@')[0];
   const nomeFinale = role === 'atleta'
     ? (b.atleta_label || `${b.lname || ''} ${b.fname || ''}`.trim() || (gp && gp.name) || prefisso)

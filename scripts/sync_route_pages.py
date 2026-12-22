@@ -26,6 +26,7 @@ PAGES = {
     'comparatore': ("Comparatore atleti e team | ICS", "Confronta due atleti o due team del ciclismo agonistico italiano: punti, vittorie, podi e risultati."),
     'regolamento': ("Regolamento punteggi e classifiche | ICS", "Come vengono calcolati i punti e le classifiche di Italia Cycling Stats."),
     'privacy':     ("Privacy e cookie | Italia Cycling Stats", "Come Italia Cycling Stats tratta i dati di visitatori e iscritti, quali cookie usa e come esercitare i tuoi diritti."),
+    'condizioni':  ("Condizioni d'uso | Italia Cycling Stats", "Cosa si può fare con le pagine e i dati di Italia Cycling Stats, cosa richiede un accordo e come chiederlo."),
     'record':      ("Record e primati del ciclismo agonistico italiano | ICS", "I record e i primati di atleti e team del ciclismo agonistico italiano."),
     'road-to-pro': ("Road to Pro: gli italiani che passano professionisti | ICS", "Anno per anno, i corridori italiani che a fine stagione passano in una squadra UCI (Continental, ProTeam, WorldTeam): da quale squadra partono e dove arrivano."),
 }
