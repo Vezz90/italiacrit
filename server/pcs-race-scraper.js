@@ -195,7 +195,7 @@ async function scrapeRaceResults(page, pcsSlug, gotoPcsPage) {
     const nav = await gotoPcsPage(page, url, { readySelector: 'table', onLog: console.log });
     if (!nav.ok) {
       if (nav.notFound) { console.log('  → 404/non trovato'); continue; }
-      if (nav.timedOut) { console.log('  → sfida anti-bot non superata, salto per ora'); continue; }
+      if (nav.timedOut) { console.log('  → sfida non superata, salto per ora'); continue; }
       console.log(`    (navigazione: ${(nav.error || '').split('\n')[0]})`);
       continue;
     }
@@ -479,7 +479,7 @@ function makeTeamId(teamName) {
   if (SINGLE_ID) garaIds = garaIds.filter(id => id === SINGLE_ID);
   console.log(`${garaIds.length} gare con slug PCS — ${calMap.size} date in calendario\n`);
 
-  // Browser + rilevamento sfida anti-bot (vedi pcs-browser.js) — stesso
+  // Browser + rilevamento della pagina di verifica (vedi pcs-browser.js) — stesso
   // modulo già usato e verificato da pcs-athlete-import.js.
   const { launchPcsBrowser, gotoPcsPage, humanDelay } = require('./pcs-browser');
   const { browser, page } = await launchPcsBrowser();

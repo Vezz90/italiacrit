@@ -278,7 +278,7 @@ async function warmupBrowser(page) {
  * Visita la pagina dell'atleta UNA SOLA VOLTA, verifica che sia valida
  * (DD.MM date + race links) ed estrae le gare — tutto in un singolo goto.
  * La doppia navigazione causava 0 gare perché PCS serviva una pagina
- * diversa (anti-bot) sulla seconda richiesta consecutiva alla stessa URL.
+ * diversa sulla seconda richiesta consecutiva alla stessa URL.
  * Ritorna { found: false } oppure { found: true, slug, races: [...] }.
  */
 async function findAthleteAndScrapeRaces(page, cognome, nome) {

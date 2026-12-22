@@ -1,7 +1,7 @@
 'use strict';
 /**
  * Proxy locale per import foto PCS.
- * Il browser scarica le immagini da PCS (bypassa Cloudflare),
+ * Il browser scarica le immagini da PCS,
  * le invia qui, e questo server le carica su Supabase con la service key.
  *
  * Uso:

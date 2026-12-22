@@ -4277,7 +4277,7 @@ window.adminPcsImport = async function(garaId) {
     const nuovi = result.newAtleti ? ` — ${result.newAtleti} profili nuovi creati` : '';
     showToast(`Importati ${result.riders} corridori da PCS${nuovi}`);
   } catch (_) {
-    // Import automatico bloccato da anti-bot → mostra modal incolla-HTML
+    // Import automatico non riuscito → mostra modal incolla-HTML
     if (btn) { btn.disabled = false; btn.textContent = '⬇ Importa PCS'; }
     window._openPcsHtmlPasteModal(garaId);
   }
@@ -15237,7 +15237,7 @@ window.adminNav = async function(section) {
           out.innerHTML = html + `</div><p class="ig-note"><b>${totIt}</b> risultati italiani ${dry ? 'da importare' : 'trovati'}${dry ? '' : `, <b>${totSalvati}</b> salvati`}.${dry ? ' Se è tutto giusto premi «Importa tutto».' : ' Controlla le pagine gara e le classifiche.'}</p>`;
           if (!dry) { globalData = await loadAll(); }
         } catch (e) {
-          const blocked = /anti-bot|raggiungibile/i.test(e.message || '');
+          const blocked = /raggiungibile/i.test(e.message || '');
           out.innerHTML = `<p class="ig-warn">${esc(e.message || 'Errore')}</p>` + (blocked ? `<p class="ig-note"><b>ProCyclingStats blocca il server del sito</b> (non è un guasto): da qui la lettura non può funzionare. I campionati 2026 (Mondiali ed Europei) sono già stati importati. Per i prossimi campionati chiedi a Claude di lanciare l'importazione dal suo computer, oppure usa «Nuova gara manuale» incollando il sorgente della pagina PCS.</p>` : '');
         }
       };
@@ -15264,7 +15264,7 @@ window.adminNav = async function(section) {
           window.openManualResultBulkForm(gid, rows.map(x => ({ pos: x.pos, cognome: x.cognome, nome: x.nome, team: x.team, tempo: x.tempo, atletaId: x.atletaId })), window._mgCatHint);
         } catch (e) {
           err.textContent = e.message || 'Errore'; err.style.display = 'block';
-          if (/anti-bot|bloccat|incolla/i.test(e.message || '')) document.getElementById('mg-html-box').style.display = 'flex';
+          if (/bloccat|incolla/i.test(e.message || '')) document.getElementById('mg-html-box').style.display = 'flex';
         } finally { btn.disabled = false; btn.textContent = '⬇ Importa da PCS'; }
       };
       window._mgBuild = () => {

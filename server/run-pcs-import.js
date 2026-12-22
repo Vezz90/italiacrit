@@ -176,7 +176,7 @@ async function findPcsSlugViaSearch(page, ath) {
   const toProcess = athletes.filter(a => !withPhoto.has(a.atleta_id));
   console.log(`${withPhoto.size} già con foto — ${toProcess.length} da processare\n`);
 
-  // 3. Avvia Chrome visibile (bypassa Cloudflare)
+  // 3. Avvia Chrome visibile
   let browser;
   try {
     browser = await chromium.launch({ channel: 'chrome', headless: false });
@@ -188,7 +188,6 @@ async function findPcsSlugViaSearch(page, ath) {
     locale: 'it-IT',
     viewport: { width: 1280, height: 800 },
   });
-  // Rimuove navigator.webdriver per evitare il rilevamento bot
   await context.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
   });

@@ -46,7 +46,7 @@ async function withTimeout(promise, ms, label) {
   finally { clearTimeout(timer); }
 }
 
-// Indicatori che la pagina sta mostrando una sfida anti-bot invece del
+// Indicatori che la pagina sta mostrando una verifica invece del
 // contenuto reale.
 async function isChallengePage(page) {
   if (page.isClosed()) return false;
@@ -67,8 +67,7 @@ async function isChallengePage(page) {
 
 /**
  * Naviga a `url` e attende che il contenuto reale sia visibile, gestendo
- * l'eventuale sfida anti-bot con un polling paziente invece di procedere
- * subito.
+ * l'eventuale pagina di verifica.
  *
  * @param {import('playwright').Page} page
  * @param {string} url
@@ -159,7 +158,7 @@ async function gotoPcsPage(page, url, opts = {}) {
   }
 
   if (await isChallengePage(page)) {
-    // Non tentiamo di risolverla in automatico (è una verifica anti-bot,
+    // Non tentiamo di risolverla in automatico (è una verifica,
     // va completata da una persona): ci fermiamo ad aspettare che l'utente
     // clicchi la checkbox, poi la sessione riparte da sola.
     onLog(`  ⏳ verifica "non sono un robot" — clicca la checkbox nel browser (attendo fino a ${Math.round(challengeTimeoutMs / 60000)} min)…`);
@@ -212,7 +211,7 @@ async function humanDelay(index = 0) {
   // ("lo scraper va lento, 1.6/min, possiamo accelerarlo essendo l'unico
   // attivo?"), giustificato dallo storico di 0 sfide e dal fatto che è
   // l'unico scraper in corsa (fingerprint complessivo più basso di quando
-  // ne giravano 3 insieme). Le sfide anti-bot non bloccano lo script
+  // ne giravano 3 insieme). Le verifiche non bloccano lo script
   // (vengono rilevate e ritentate — vedi isChallengePage/gotoPcsPage),
   // quindi il rischio reale non è un crash ma un tasso di sfide più alto
   // che vanificherebbe il guadagno: da monitorare via "sfida non superata"
@@ -241,9 +240,7 @@ function findBravePath() {
 }
 
 /**
- * Avvia un browser Playwright visibile, con le stesse contromisure
- * anti-rilevamento già usate negli script esistenti (rimozione
- * navigator.webdriver, user-agent realistico).
+ * Avvia un browser Playwright visibile.
  */
 async function launchPcsBrowser() {
   stopIfRecentBlock();
@@ -285,12 +282,9 @@ async function launchPcsBrowser() {
 }
 
 /**
- * Stessa identica configurazione browser di launchPcsBrowser() (Brave se
- * disponibile, user-agent realistico, navigator.webdriver nascosto), ma
- * generica: visita `warmupUrl` per i cookie di sessione invece di essere
+ * Stessa identica configurazione browser di launchPcsBrowser(), ma generica: visita `warmupUrl` per i cookie di sessione invece di essere
  * fissa su PCS — usata da script per altri siti (es.
- * firstcycling-photo-import.js) che hanno la stessa identica protezione
- * anti-bot Cloudflare Turnstile ma un dominio diverso.
+ * firstcycling-photo-import.js).
  */
 async function launchBrowser(warmupUrl) {
   const { chromium } = require('playwright');

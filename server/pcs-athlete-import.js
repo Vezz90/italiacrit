@@ -5,8 +5,7 @@
  *
  * Sostituisce pcs-scraper.js, run-pcs-import.js e la logica atleti di
  * run-import.js / pcs-results.js, che duplicavano la stessa richiesta su
- * più script diversi senza mai gestire la sfida anti-bot di PCS (vedi
- * pcs-browser.js per il dettaglio del fix).
+ * più script diversi (vedi pcs-browser.js).
  *
  * I risultati fuori dal calendario ICS (gara_id = null) sono il "palmares
  * estero": vengono salvati con il codice paese della gara (letto dalla
@@ -1250,7 +1249,7 @@ async function upsertTeamHistory(sb, atletaId, teamHistory) {
   const currentCategoriaMap = loadCurrentCategoriaMap();
   let disambiguated = 0;
 
-  // 4. Browser (visibile — necessario per superare eventuali sfide anti-bot)
+  // 4. Browser (visibile)
   let { browser, page } = await launchPcsBrowser();
   console.log('Pronto.\n');
 

@@ -265,7 +265,7 @@ let gotoPcsPage, humanDelay, launchBrowser, dismissCookieBanner;
 
   console.log(`${athletes.length} atleti Juniores unici, ${teams.length} team Juniores unici\n`);
 
-  // 2. Riusa il browser/anti-bot già collaudato per PCS (stessa sfida
+  // 2. Riusa il browser già collaudato per PCS (stessa verifica
   //    Cloudflare Turnstile, stessa attesa paziente di un click umano nella
   //    finestra visibile — vedi commento in cima al file), ma puntato su
   //    FirstCycling fin dall'inizio per i cookie di sessione.

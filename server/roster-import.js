@@ -371,7 +371,7 @@ async function getExistingPhotoIds(sb) {
 
   console.log(`${teams.length} team da processare\n`);
 
-  // Browser (modulo condiviso: gestisce sfide anti-bot e pacing prudente)
+  // Browser (modulo condiviso: gestisce verifiche e pause)
   const { browser, page } = await launchPcsBrowser();
   console.log('Pronto.\n');
 

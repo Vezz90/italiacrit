@@ -9063,7 +9063,7 @@ app.post('/api/admin/gara/:garaId/pcs-import', requireAdmin, async (req, res) =>
       } catch (e) { console.log(`[pcs-import] fetch error: ${e.message}`); }
     }
 
-    // Tentativo 2: Playwright headless (bypassa anti-bot Cloudflare)
+    // Tentativo 2: Playwright headless
     if (!html) {
       console.log('[pcs-import] fetch bloccato, provo Playwright headless…');
       let browser;
@@ -9150,7 +9150,7 @@ app.post('/api/admin/pcs-fetch-results', requireAdmin, async (req, res) => {
         } catch (_) {}
         finally { if (browser) await browser.close().catch(() => {}); }
       }
-      if (!html) return res.status(502).json({ error: `PCS non ha restituito risultati per "${slug}" (anti-bot o slug errato). Apri la pagina risultati su PCS, copia il sorgente (tasto destro > Visualizza sorgente) e incollalo nel campo apposito.`, blocked: true });
+      if (!html) return res.status(502).json({ error: `PCS non ha restituito risultati per "${slug}" (sito non raggiungibile o slug errato). Apri la pagina risultati su PCS, copia il sorgente (tasto destro > Visualizza sorgente) e incollalo nel campo apposito.`, blocked: true });
     }
     const rows = _parsePcsResultsHtml(html, 'tmp', new Date().getFullYear(), slug || 'html');
     if (!rows.length) return res.status(422).json({ error: 'Nessun corridore trovato nella pagina PCS (struttura non riconosciuta).' });
@@ -9199,7 +9199,7 @@ async function _pcsGetHtml(slugOrUrl) {
     if (tx.includes('<select')) return tx;
   } catch (_) {}
   finally { if (browser) await browser.close().catch(() => {}); }
-  throw new Error('PCS non raggiungibile (anti-bot) per ' + slug);
+  throw new Error('PCS non raggiungibile per ' + slug);
 }
 app.post('/api/admin/championships/classes', requireAdmin, async (req, res) => {
   try {
@@ -9272,7 +9272,7 @@ app.post('/api/admin/championships/class', requireAdmin, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Import risultati PCS da HTML incollato manualmente (bypassa anti-bot)
+// Import risultati PCS da HTML incollato manualmente
 app.post('/api/admin/gara/:garaId/pcs-import-html', requireAdmin, async (req, res) => {
   try {
     if (!supabase) return res.status(503).json({ error: 'Supabase non disponibile' });
