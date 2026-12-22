@@ -4648,7 +4648,7 @@ app.post('/api/admin/override/entity', requireAdmin, async (req, res) => {
       console.warn('[admin] sync extra_roster.json fallito:', fsErr.message);
     }
 
-    // Sincronizza pcs_race_slug su Supabase (letto da pcs-race-scraper.js)
+    // Sincronizza pcs_race_slug su Supabase 
     if (entity_type === 'gara' && field === 'pcs_race_slug' && supabase) {
       try {
         const { error: sbErr } = await supabase
@@ -5781,7 +5781,7 @@ app.get('/api/race-route/:calId', async (req, res) => {
   res.json(r);
 });
 
-// Job in background (come pcs-import/xpix): geocodifica + instradamento
+// Job in background (come xpix): geocodifica + instradamento
 // hanno un ritmo imposto dalle policy dei servizi gratuiti usati (Nominatim
 // max ~1 richiesta/sec), quindi un giro completo su tutto il calendario
 // richiede diversi minuti — non può essere sincrono su una singola richiesta HTTP.
@@ -6436,151 +6436,6 @@ app.patch('/api/admin/videos/:calId/:idx', requireAdmin, async (req, res) => {
     await writeVideos(videos);
     res.json({ ok: true });
   } catch(e) { res.status(500).json({ error: e.message }); }
-});
-
-// ══════════════════════════════════════════════════════════════════════════════
-// PCS Photo Import (admin)
-// ══════════════════════════════════════════════════════════════════════════════
-
-const { importPcsPhotos } = require('./pcs-scraper');
-
-// Stato import in memoria — un solo job alla volta
-let _pcsImportJob = null; // { running, log[], stats }
-
-app.post('/api/admin/pcs-import', requireAdmin, async (req, res) => {
-  if (_pcsImportJob?.running) return res.status(409).json({ error: 'Import già in corso' });
-
-  const cats = req.body.cats || ['ELI_M', 'ELI_F', 'JUN_M', 'JUN_F'];
-  const skipExisting = req.body.skipExisting !== false;
-
-  _pcsImportJob = { running: true, log: [], stats: null, startedAt: new Date().toISOString() };
-  res.json({ ok: true, message: 'Import avviato in background' });
-
-  importPcsPhotos(supabase, queries, {
-    cats,
-    skipExisting,
-    onProgress: msg => {
-      console.log(msg);
-      if (_pcsImportJob) _pcsImportJob.log.push(msg);
-    },
-  })
-    .then(stats => { if (_pcsImportJob) { _pcsImportJob.running = false; _pcsImportJob.stats = stats; } })
-    .catch(e  => { if (_pcsImportJob) { _pcsImportJob.running = false; _pcsImportJob.log.push('ERRORE: ' + e.message); } });
-});
-
-app.get('/api/admin/pcs-import/status', requireAdmin, (req, res) => {
-  if (!_pcsImportJob) return res.json({ running: false, log: [], stats: null });
-  res.json(_pcsImportJob);
-});
-
-// ══════════════════════════════════════════════════════════════════════════════
-// Import completo (Playwright) — foto + social per atleti e team
-// ══════════════════════════════════════════════════════════════════════════════
-
-let _fullImportJob = null; // { running, log[], startedAt, exitCode }
-
-app.post('/api/admin/full-import', requireAdminOrLocal, (req, res) => {
-  // Questo script apre un browser sul PC locale — non può girare su Render
-  if (process.env.RENDER) return res.status(400).json({ error: 'Import disponibile solo in locale (non su Render). Usa Avvia.bat e accedi a localhost:8002.' });
-  if (_fullImportJob?.running) return res.status(409).json({ error: 'Import già in corso' });
-
-  const { spawn } = require('child_process');
-  const mode = req.body.mode || 'all'; // 'all' | 'athletes' | 'teams'
-  const force = !!req.body.force;
-
-  // mode: 'all' | 'athletes' | 'teams' | 'fc' | 'fc-athletes' | 'fc-teams'
-  const scriptArgs = [];
-  if (mode === 'athletes' || mode === 'fc-athletes') scriptArgs.push('--athletes');
-  if (mode === 'teams'    || mode === 'fc-teams')    scriptArgs.push('--teams');
-  if (mode.startsWith('fc'))                         scriptArgs.push('--fc');
-  if (force)                                         scriptArgs.push('--force');
-
-  const scriptPath = path.join(__dirname, 'run-import.js');
-  const secret = process.env.SUPABASE_SECRET;
-  if (!secret) return res.status(500).json({ error: 'SUPABASE_SECRET non impostato sul server' });
-
-  _fullImportJob = { running: true, log: [], startedAt: new Date().toISOString(), exitCode: null };
-  res.json({ ok: true, message: 'Import avviato — apri Chrome e attendi' });
-
-  const proc = spawn(process.execPath, [scriptPath, ...scriptArgs], {
-    env: { ...process.env, SUPABASE_SECRET: secret },
-    cwd: __dirname,
-  });
-
-  const onLine = line => {
-    if (!_fullImportJob) return;
-    console.log('[import]', line);
-    _fullImportJob.log.push(line);
-    if (_fullImportJob.log.length > 2000) _fullImportJob.log.shift();
-  };
-
-  let buf = '';
-  proc.stdout.on('data', d => {
-    buf += d.toString();
-    const lines = buf.split('\n');
-    buf = lines.pop();
-    lines.forEach(onLine);
-  });
-  proc.stderr.on('data', d => {
-    d.toString().split('\n').filter(Boolean).forEach(l => onLine('[ERR] ' + l));
-  });
-  proc.on('close', code => {
-    if (buf) onLine(buf);
-    if (_fullImportJob) { _fullImportJob.running = false; _fullImportJob.exitCode = code; }
-    console.log('[import] terminato con codice', code);
-  });
-});
-
-app.get('/api/admin/full-import/status', requireAdminOrLocal, (req, res) => {
-  if (!_fullImportJob) return res.json({ running: false, log: [], startedAt: null });
-  res.json(_fullImportJob);
-});
-
-app.delete('/api/admin/full-import', requireAdminOrLocal, (req, res) => {
-  if (_fullImportJob) _fullImportJob = { ..._fullImportJob, running: false, log: [...(_fullImportJob.log||[]), '--- Reset manuale ---'] };
-  res.json({ ok: true });
-});
-
-// Import media per un singolo atleta (usato dopo cambio team)
-app.post('/api/admin/import-atleta', requireAdminOrLocal, (req, res) => {
-  if (process.env.RENDER) return res.status(400).json({ error: 'Import disponibile solo in locale' });
-  if (_fullImportJob?.running) return res.status(409).json({ error: 'Import già in corso' });
-
-  const { atleta_id, nome, cognome } = req.body || {};
-  if (!atleta_id || !nome || !cognome) return res.status(400).json({ error: 'atleta_id, nome, cognome obbligatori' });
-
-  const { spawn } = require('child_process');
-  const scriptPath = path.join(__dirname, 'run-import.js');
-  const secret = process.env.SUPABASE_SECRET;
-  if (!secret) return res.status(500).json({ error: 'SUPABASE_SECRET non impostato' });
-
-  _fullImportJob = { running: true, log: [], startedAt: new Date().toISOString(), exitCode: null };
-  res.json({ ok: true, message: `Import avviato per ${cognome} ${nome}` });
-
-  const proc = spawn(process.execPath, [
-    scriptPath,
-    '--athletes', '--force',
-    `--atleta-id=${atleta_id}`,
-    `--nome=${nome}`,
-    `--cognome=${cognome}`,
-  ], { env: { ...process.env, SUPABASE_SECRET: secret }, cwd: __dirname });
-
-  const onLine = line => {
-    if (!_fullImportJob) return;
-    console.log('[import-atleta]', line);
-    _fullImportJob.log.push(line);
-  };
-  let buf = '';
-  proc.stdout.on('data', d => {
-    buf += d.toString();
-    const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(onLine);
-  });
-  proc.stderr.on('data', d => d.toString().split('\n').filter(Boolean).forEach(l => onLine('[ERR] ' + l)));
-  proc.on('close', code => {
-    if (buf) onLine(buf);
-    if (_fullImportJob) { _fullImportJob.running = false; _fullImportJob.exitCode = code; }
-    console.log('[import-atleta] terminato con codice', code);
-  });
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -7363,7 +7218,7 @@ app.get('/api/pcs-athlete/:id', async (req, res) => {
       // gara pcs_gara_results né roster italiano: senza questo controllo la
       // scheda dava 404 anche per i più grandi nomi del ciclismo mondiale.
       supabase.from('pcs_results').select('season').eq('atleta_id', aid).order('season', { ascending: false }).limit(1).maybeSingle(),
-      // Squadra più recente nota da PCS (pcs-athlete-import.js) — sostituisce
+      // Squadra più recente nota da PCS — sostituisce
       // il generico "PROFESSIONISTA" quando disponibile. Limitata all'anno
       // corrente: PCS pubblica anche i contratti futuri già firmati, che
       // qui sembrerebbero solo un errore di battitura sulla data.
@@ -7410,7 +7265,7 @@ app.get('/api/pcs-athlete/:id', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Storia squadra-per-anno da PCS (vedi pcs-athlete-import.js) — un
+// Storia squadra-per-anno da PCS — un
 // professionista puro (mai in un roster italiano) non ha altra fonte per
 // sapere con chi corresse in una stagione passata.
 app.get('/api/pcs-team-history/:atletaId', async (req, res) => {
@@ -8246,75 +8101,19 @@ app.get('/api/pcs-results/gare-team/:teamId', async (req, res) => {
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
-// Avvia lo scraper pcs-results.js in background
-app.post('/api/admin/pcs-import', requireAdminOrLocal, (req, res) => {
-  if (process.env.RENDER) return res.status(400).json({ error: 'Disponibile solo in locale' });
-  if (_fullImportJob?.running) return res.status(409).json({ error: 'Import già in corso' });
-
-  const { spawn } = require('child_process');
-  const scriptPath = path.join(__dirname, 'pcs-results.js');
-  const secret = process.env.SUPABASE_SECRET;
-  if (!secret) return res.status(500).json({ error: 'SUPABASE_SECRET non impostato' });
-
-  const extraArgs = [];
-  if (req.body.force)      extraArgs.push('--force');
-  if (req.body.atleta_id)  extraArgs.push(`--atleta-id=${req.body.atleta_id}`);
-  if (req.body.season)     extraArgs.push(`--season=${req.body.season}`);
-
-  _fullImportJob = { running: true, log: [], startedAt: new Date().toISOString(), exitCode: null };
-  res.json({ ok: true, message: 'Scraping PCS risultati avviato' });
-
-  const proc = spawn(process.execPath, [scriptPath, ...extraArgs], {
-    env: { ...process.env, SUPABASE_SECRET: secret }, cwd: __dirname,
-  });
-  const onLine = line => { if (_fullImportJob) { console.log('[pcs-results]', line); _fullImportJob.log.push(line); } };
-  let buf = '';
-  proc.stdout.on('data', d => { buf += d; const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(onLine); });
-  proc.stderr.on('data', d => d.toString().split('\n').filter(Boolean).forEach(l => onLine('[ERR] ' + l)));
-  proc.on('close', code => { if (buf) onLine(buf); if (_fullImportJob) { _fullImportJob.running = false; _fullImportJob.exitCode = code; } });
-});
-
-// Avvia pcs-race-scraper.js in background (risultati completi pagina gara)
-app.post('/api/admin/pcs-race-import', requireAdminOrLocal, (req, res) => {
-  if (process.env.RENDER) return res.status(400).json({ error: 'Disponibile solo in locale' });
-  if (_fullImportJob?.running) return res.status(409).json({ error: 'Import già in corso' });
-
-  const { spawn } = require('child_process');
-  const scriptPath = path.join(__dirname, 'pcs-race-scraper.js');
-  const secret = process.env.SUPABASE_SECRET;
-  if (!secret) return res.status(500).json({ error: 'SUPABASE_SECRET non impostato' });
-
-  const extraArgs = [];
-  if (req.body.force)    extraArgs.push('--force');
-  if (req.body.gara_id)  extraArgs.push(`--gara-id=${req.body.gara_id}`);
-  if (req.body.season)   extraArgs.push(`--season=${req.body.season}`);
-
-  _fullImportJob = { running: true, log: [], startedAt: new Date().toISOString(), exitCode: null };
-  res.json({ ok: true, message: 'Scraping PCS gare avviato' });
-
-  const proc = spawn(process.execPath, [scriptPath, ...extraArgs], {
-    env: { ...process.env, SUPABASE_SECRET: secret }, cwd: __dirname,
-  });
-  const onLine = line => { if (_fullImportJob) { console.log('[pcs-race]', line); _fullImportJob.log.push(line); } };
-  let buf = '';
-  proc.stdout.on('data', d => { buf += d; const lines = buf.split('\n'); buf = lines.pop(); lines.forEach(onLine); });
-  proc.stderr.on('data', d => d.toString().split('\n').filter(Boolean).forEach(l => onLine('[ERR] ' + l)));
-  proc.on('close', code => { if (buf) onLine(buf); if (_fullImportJob) { _fullImportJob.running = false; _fullImportJob.exitCode = code; } });
-});
-
 // Normalizza nome per confronto (rimuove accenti, lowercase, solo alfanumerici)
 function _normName(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-// Normalizza per ID (come roster-import.js: trattino, poi uppercase, poi _ al posto di -)
+// Normalizza per ID (trattino, poi uppercase, poi _ al posto di -)
 function _normForId(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').toUpperCase();
 }
 
-// Genera atleta_id da cognome + nome (stesso algoritmo di roster-import.js)
+// Genera atleta_id da cognome + nome
 function _makeAtletaId(cognome, nome) {
   return _normForId(cognome) + '_' + _normForId(nome);
 }
@@ -8644,130 +8443,6 @@ async function _buildAthleteMapAsync() {
   return map;
 }
 
-// Estrae il primo orario valido (M:SS o H:MM:SS) dalla cella tempo di PCS.
-// PCS mette due span (visibile + nascosto) con lo stesso valore → cheerio.text()
-// li concatena ("1:501:50", "3:54:043:54:04", ",,1:50"). Prendiamo solo il primo
-// token orario così il distacco è pulito.
-function _extractPcsTime(raw) {
-  if (!raw) return null;
-  const s = String(raw);
-  // Cronometro PCS: il tempo è "M.SS,hh" (punto = minuti.secondi, virgola = centesimi),
-  // es. "0.15,65" = +0:15, "29.03,54" = 29:03. Lo normalizziamo in "M:SS".
-  // La virgola distingue questo formato dalla colonna media (es. "45.838", senza virgola).
-  const tt = s.match(/(\d{1,3})\.(\d{2}),\d+/);
-  if (tt && parseInt(tt[2], 10) < 60) return `${tt[1]}:${tt[2]}`;
-  const m = s.match(/\d{1,2}:\d{2}(?::\d{2})?/);
-  return m ? m[0] : null;
-}
-
-// Converte un orario PCS ("M:SS" o "H:MM:SS") in secondi.
-function _pcsTimeToSec(raw) {
-  const t = _extractPcsTime(raw);
-  if (!t) return null;
-  const p = t.split(':').map(Number);
-  if (p.some(isNaN)) return null;
-  if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
-  if (p.length === 2) return p[0] * 60 + p[1];
-  return p[0];
-}
-
-// Sceglie la colonna del DISTACCO in modo robusto: in ogni classifica il distacco
-// cresce con la posizione, quindi tra le colonne con valori orari scegliamo quella
-// i cui secondi sono monotòni crescenti (ignorando il vincitore). Questo evita di
-// leggere colonne sbagliate (es. "Today"/UCI) nelle pagine GC e cronometro PCS.
-// `iTimeHeader` (colonna dedotta dall'header) è usata solo come tiebreak.
-function _pickGapColumn(rawRows, nCols, skip, iTimeHeader) {
-  const ordered = rawRows.filter(r => r.pos >= 2).sort((a, b) => a.pos - b.pos);
-  let best = -1, bestScore = -1;
-  for (let c = 0; c < nCols; c++) {
-    if (skip.has(c)) continue;
-    const seq = ordered.map(r => r.colSec[c]);
-    const present = seq.filter(v => v != null);
-    if (present.length < Math.max(3, Math.floor(seq.length * 0.6))) continue;
-    let ok = 0, tot = 0, prev = null;
-    for (const v of seq) {
-      if (v == null) continue;
-      if (prev != null) { tot++; if (v >= prev) ok++; }
-      prev = v;
-    }
-    if (tot === 0) continue;
-    const monoFrac = ok / tot;
-    if (monoFrac < 0.85) continue;
-    // punteggio: monotonìa + copertura + bonus se è la colonna tempo da header
-    const score = monoFrac + (present.length / seq.length) * 0.05 + (c === iTimeHeader ? 0.1 : 0);
-    if (score > bestScore) { bestScore = score; best = c; }
-  }
-  return best >= 0 ? best : iTimeHeader;
-}
-
-// Estrae tabella risultati dall'HTML con cheerio
-// PCS mette il link del team DENTRO la cella del rider → usa solo il primo <a> per il nome
-function _parsePcsResultsHtml(html, garaId, season, pcsSlug) {
-  const cheerio = require('cheerio');
-  const $ = cheerio.load(html);
-  const athleteMap = _buildAthleteMap();
-  const rows = [];
-  $('table').each((_, table) => {
-    if (rows.length) return false;
-    // Salta le tabelle dentro i tab NASCOSTI di PCS (.hide): nelle pagine a tappe
-    // la pagina contiene sia la tappa sia il GC sia le altre classifiche, ma solo
-    // il tab attivo è visibile. Parsare la prima tabella prenderebbe quella sbagliata.
-    if ($(table).parents('.hide').length) return;
-    const headers = $(table).find('th').map((_, el) => $(el).text().trim().toLowerCase()).get();
-    const hasRnk   = headers.some(h => /rnk|pos|#/.test(h));
-    const hasRider = headers.some(h => /rider|name|cyclist/.test(h));
-    if (!hasRnk || !hasRider) return;
-    let iPos = -1, iRider = -1, iTeam = -1, iTime = -1;
-    headers.forEach((h, i) => {
-      if (iPos   < 0 && /rnk|pos|#/.test(h))           iPos   = i;
-      if (iRider < 0 && /rider|name|cyclist/.test(h))  iRider = i;
-      if (iTeam  < 0 && /team/.test(h))                 iTeam  = i;
-      if (iTime  < 0 && /time|gap|\//.test(h))         iTime  = i;
-    });
-
-    const linkFirst = cell => {
-      const c = $(cell);
-      const a = c.find('a').first();
-      return (a.length ? a.text() : c.text()).replace(/\s+/g, ' ').trim();
-    };
-    const fullText = cell => $(cell).text().replace(/\s+/g, ' ').trim();
-
-    // Primo passaggio: raccogli tutte le righe con i secondi di OGNI colonna
-    const raw = [];
-    let nCols = 0;
-    $(table).find('tbody tr').each((_, tr) => {
-      const cells = $(tr).find('td').toArray();
-      if (cells.length < 2) return;
-      nCols = Math.max(nCols, cells.length);
-      const pos = parseInt(fullText(cells[iPos]));
-      const rider = iRider >= 0 ? linkFirst(cells[iRider]) : '';
-      if (!pos || !rider) return;
-      raw.push({
-        pos, rider,
-        team: iTeam >= 0 ? linkFirst(cells[iTeam]) : '',
-        colSec:  cells.map(c => _pcsTimeToSec(fullText(c))),
-        colText: cells.map(c => fullText(c)),
-      });
-    });
-    if (!raw.length) return;
-
-    // Scegli la colonna distacco per monotonìa
-    const skip = new Set([iPos, iRider, iTeam].filter(i => i >= 0));
-    const gapCol = _pickGapColumn(raw, nCols, skip, iTime);
-
-    for (const r of raw) {
-      const distacco = r.pos === 1 ? null
-        : (gapCol >= 0 ? _extractPcsTime(r.colText[gapCol]) : null);
-      rows.push({
-        gara_id: garaId, season, posizione: r.pos, rider_name: r.rider,
-        team_name: r.team || null, distacco,
-        pcs_race_slug: pcsSlug, atleta_id: athleteMap.get(_normName(r.rider)) || null,
-      });
-    }
-  });
-  return rows;
-}
-
 // Ripassa i risultati inseriti a mano (manual_results): riempie i km mancanti
 // (ereditandoli da un'altra riga della stessa gara), crea il profilo atleta se
 // manca e ri-fa il fuzzy match del team — utile per le righe inserite prima di
@@ -9019,291 +8694,9 @@ app.post('/api/admin/pcs-set-athlete-team', requireAdmin, async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Import risultati PCS — prima prova HTTP fetch, poi Playwright headless come fallback
-app.post('/api/admin/gara/:garaId/pcs-import', requireAdmin, async (req, res) => {
-  try {
-    if (!supabase) return res.status(503).json({ error: 'Supabase non disponibile' });
-    const garaId = req.params.garaId;
-
-    // Leggi slug configurato su Supabase
-    const { data: ovRow } = await supabase
-      .from('entity_overrides')
-      .select('new_value')
-      .eq('entity_type', 'gara').eq('entity_id', garaId).eq('field', 'pcs_race_slug')
-      .single();
-    if (!ovRow?.new_value) return res.status(404).json({ error: 'Slug PCS non configurato per questa gara' });
-    const pcsSlug = ovRow.new_value.replace(/\/result$/, '').replace(/\/$/, '');
-    const season = parseInt(pcsSlug.match(/\/(\d{4})/)?.[1]) || new Date().getFullYear();
-
-    const PCS = 'https://www.procyclingstats.com';
-    const hasPfx = /^(race|national-race|stage-race|one-day-race)\//.test(pcsSlug);
-    const urls = hasPfx
-      ? [`${PCS}/${pcsSlug}/result`, `${PCS}/${pcsSlug}`]
-      : [`${PCS}/race/${pcsSlug}/result`, `${PCS}/race/${pcsSlug}`,
-         `${PCS}/national-race/${pcsSlug}/result`, `${PCS}/national-race/${pcsSlug}`];
-
-    const reqHeaders = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-      'Accept-Language': 'it-IT,it;q=0.9,en;q=0.8',
-      'Cache-Control': 'no-cache',
-    };
-
-    const hasResults = t => t.includes('<table') && (t.toLowerCase().includes('rider') || t.toLowerCase().includes('cyclist'));
-
-    // Tentativo 1: HTTP fetch semplice
-    let html = null, usedUrl = null;
-    for (const url of urls) {
-      try {
-        const resp = await fetch(url, { headers: reqHeaders, redirect: 'follow' });
-        console.log(`[pcs-import] fetch ${url} → ${resp.status}`);
-        if (!resp.ok) continue;
-        const text = await resp.text();
-        if (hasResults(text)) { html = text; usedUrl = url; break; }
-      } catch (e) { console.log(`[pcs-import] fetch error: ${e.message}`); }
-    }
-
-    // Tentativo 2: Playwright headless
-    if (!html) {
-      console.log('[pcs-import] fetch bloccato, provo Playwright headless…');
-      let browser;
-      try {
-        const { chromium } = require('playwright');
-        browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] });
-        const ctx = await browser.newContext({
-          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-          locale: 'it-IT', viewport: { width: 1280, height: 800 },
-        });
-        await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => undefined }); });
-        const page = await ctx.newPage();
-        for (const url of urls) {
-          try {
-            await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
-            const finalUrl = page.url();
-            console.log(`[pcs-import] playwright → ${finalUrl}`);
-            if (finalUrl === 'https://www.procyclingstats.com/' || finalUrl.includes('pagenotfound')) continue;
-            await page.waitForTimeout(1500);
-            const text = await page.content();
-            if (hasResults(text)) { html = text; usedUrl = url; break; }
-          } catch (e) { console.log(`[pcs-import] playwright nav error: ${e.message}`); }
-        }
-      } catch (e) { console.log('[pcs-import] Playwright non disponibile:', e.message); }
-      finally { if (browser) await browser.close().catch(() => {}); }
-    }
-
-    if (!html) return res.status(502).json({
-      error: `PCS non ha restituito risultati. Verifica che lo slug "${pcsSlug}" esista su procyclingstats.com`
-    });
-    console.log(`[pcs-import] pagina trovata: ${usedUrl}`);
-
-    const parsedRows = _parsePcsResultsHtml(html, garaId, season, pcsSlug);
-    if (!parsedRows.length) return res.status(422).json({ error: 'Nessun corridore trovato nella pagina PCS. Struttura tabella non riconosciuta.' });
-
-    const newAtleti = await _createMissingPcsAthletes(parsedRows, garaId);
-    await supabase.from('pcs_gara_results').delete().eq('gara_id', garaId);
-    const { error: insErr } = await supabase.from('pcs_gara_results').insert(parsedRows);
-    if (insErr) throw insErr;
-
-    console.log(`[pcs-import] ${garaId}: ${parsedRows.length} corridori salvati, ${newAtleti} nuovi profili creati`);
-    _invalidatePcsRosterCache();
-    res.json({ ok: true, riders: parsedRows.length, newAtleti, slug: pcsSlug, url: usedUrl });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Legge i risultati di una pagina PCS SENZA scrivere nulla nel database: restituisce le righe con l'atleta ICS
-// collegato (atleta_id) cosi' l'admin sceglie cosa inserire come risultato vero (con punti e moltiplicatore).
-// Accetta uno slug ("race/world-championship-me-u23/2026"), un link PCS completo oppure l'HTML incollato.
-app.post('/api/admin/pcs-fetch-results', requireAdmin, async (req, res) => {
-  try {
-    const b = req.body || {};
-    let html = b.html && String(b.html).length > 100 ? String(b.html) : null;
-    let slug = String(b.slug || '').trim().replace(/^https?:\/\/(www\.)?procyclingstats\.com\//i, '').replace(/[?#].*$/, '').replace(/\/result\/?$/, '').replace(/\/$/, '');
-    let usedUrl = null;
-    if (!html) {
-      if (!slug) return res.status(400).json({ error: 'Indica lo slug o il link della gara su ProCyclingStats' });
-      const PCS = 'https://www.procyclingstats.com';
-      const hasPfx = /^(race|national-race|stage-race|one-day-race)\//.test(slug);
-      const urls = hasPfx ? [`${PCS}/${slug}/result`, `${PCS}/${slug}`] : [`${PCS}/race/${slug}/result`, `${PCS}/race/${slug}`];
-      const hdr = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'it-IT,it;q=0.9,en;q=0.8' };
-      const hasResults = x => x.includes('<table') && (x.toLowerCase().includes('rider') || x.toLowerCase().includes('cyclist'));
-      for (const url of urls) {
-        try { const r = await fetch(url, { headers: hdr, redirect: 'follow', signal: AbortSignal.timeout(20000) }); if (!r.ok) continue; const tx = await r.text(); if (hasResults(tx)) { html = tx; usedUrl = url; break; } } catch (_) {}
-      }
-      if (!html) {
-        let browser;
-        try {
-          const { chromium } = require('playwright');
-          browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] });
-          const ctx = await browser.newContext({ userAgent: hdr['User-Agent'], locale: 'it-IT', viewport: { width: 1280, height: 800 } });
-          await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => undefined }); });
-          const page = await ctx.newPage();
-          for (const url of urls) {
-            try {
-              await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
-              const fu = page.url();
-              if (fu === 'https://www.procyclingstats.com/' || fu.includes('pagenotfound')) continue;
-              await page.waitForTimeout(1500);
-              const tx = await page.content();
-              if (hasResults(tx)) { html = tx; usedUrl = url; break; }
-            } catch (_) {}
-          }
-        } catch (_) {}
-        finally { if (browser) await browser.close().catch(() => {}); }
-      }
-      if (!html) return res.status(502).json({ error: `PCS non ha restituito risultati per "${slug}" (sito non raggiungibile o slug errato). Apri la pagina risultati su PCS, copia il sorgente (tasto destro > Visualizza sorgente) e incollalo nel campo apposito.`, blocked: true });
-    }
-    const rows = _parsePcsResultsHtml(html, 'tmp', new Date().getFullYear(), slug || 'html');
-    if (!rows.length) return res.status(422).json({ error: 'Nessun corridore trovato nella pagina PCS (struttura non riconosciuta).' });
-    // nazionalita' dalla bandierina PCS accanto al nome (es. class "flag it")
-    const nat = {};
-    try {
-      const $ = require('cheerio').load(html);
-      $('table tbody tr').each((_, tr) => {
-        const a = $(tr).find('a[href^="rider/"]').first(), fl = $(tr).find('.flag').first();
-        if (!a.length || !fl.length) return;
-        const cls = (fl.attr('class') || '').split(/\s+/).find(c => c !== 'flag' && /^[a-z]{2}$/.test(c));
-        if (cls) nat[a.text().replace(/\s+/g, ' ').trim()] = cls.toUpperCase();
-      });
-    } catch (_) {}
-    res.json({ ok: true, url: usedUrl, total: rows.length, rows: rows.map(r => ({ posizione: r.posizione, rider_name: r.rider_name, team_name: r.team_name, distacco: r.distacco, atleta_id: r.atleta_id, nation: nat[r.rider_name] || null })) });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// ── Import completo Campionati Mondiali / Europei da PCS ──────────────────────────────────────────────
-// Una pagina PCS di campionato ha un menu con tutte le categorie dell'anno (MU, MJ, WE, WJ, WU, anche a
-// cronometro). Si importano gli ITALIANI gia' presenti in ICS come risultati veri (punti = tabella x moltiplicatore).
-// Escluse: ME (uomini elite), ME (TT) e le staffette miste (nome con "+").
-const _CH_EXCLUDE = new Set(['ME', 'ME (TT)']);
-const _CH_CLASS = {
-  MU: { cat: 'ELI', gen: 'M', nome: 'Under 23' }, MJ: { cat: 'JUN', gen: 'M', nome: 'Juniores' },
-  WE: { cat: 'ELI', gen: 'F', nome: 'Donne Elite' }, WU: { cat: 'ELI', gen: 'F', nome: 'Donne Under 23' }, WJ: { cat: 'JUN', gen: 'F', nome: 'Donne Juniores' },
-};
-async function _pcsGetHtml(slugOrUrl) {
-  const PCS = 'https://www.procyclingstats.com';
-  const slug = String(slugOrUrl || '').trim().replace(/^https?:\/\/(www\.)?procyclingstats\.com\//i, '').replace(/[?#].*$/, '').replace(/\/$/, '');
-  if (!slug) throw new Error('slug PCS mancante');
-  const url = `${PCS}/${slug}`;
-  const hdr = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36', 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'it-IT,it;q=0.9,en;q=0.8' };
-  const ok = x => x.includes('<table') && x.toLowerCase().includes('rider');
-  try { const r = await fetch(url, { headers: hdr, redirect: 'follow', signal: AbortSignal.timeout(25000) }); if (r.ok) { const tx = await r.text(); if (ok(tx) || tx.includes('<select')) return tx; } } catch (_) {}
-  let browser;
-  try {
-    const { chromium } = require('playwright');
-    browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] });
-    const ctx = await browser.newContext({ userAgent: hdr['User-Agent'], locale: 'it-IT', viewport: { width: 1280, height: 800 } });
-    await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => undefined }); });
-    const page = await ctx.newPage();
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await page.waitForTimeout(1500);
-    const tx = await page.content();
-    if (tx.includes('<select')) return tx;
-  } catch (_) {}
-  finally { if (browser) await browser.close().catch(() => {}); }
-  throw new Error('PCS non raggiungibile per ' + slug);
-}
-app.post('/api/admin/championships/classes', requireAdmin, async (req, res) => {
-  try {
-    const html = await _pcsGetHtml(req.body && req.body.url);
-    const cheerio = require('cheerio');
-    const $ = cheerio.load(html);
-    const slugStart = String((req.body && req.body.url) || '');
-    const year = (slugStart.match(/(20\d\d)/) || [])[1] || String(new Date().getFullYear());
-    const found = new Map();
-    $('option').each((_, o) => {
-      const label = $(o).text().replace(/\s+/g, ' ').trim();
-      const val = ($(o).attr('value') || '').trim();
-      if (!/^race\//.test(val) || !/^(M|W)[EUJ]( \(TT\))?$/.test(label)) return;
-      const years = val.match(/20\d\d/g) || [];
-      if (years.length && years.some(y => y !== year)) return;          // anno diverso: scartata
-      if (!found.has(label) || (years.length && !found.get(label).years.length)) found.set(label, { label, slug: val, years });
-    });
-    const classes = [...found.values()].map(c => ({ label: c.label, slug: c.slug, tt: /\(TT\)/.test(c.label), base: c.label.replace(/ \(TT\)/, '') }))
-      .filter(c => !_CH_EXCLUDE.has(c.label) && _CH_CLASS[c.base]);
-    const skipped = [...new Set([...$('option').map((_, o) => $(o).text().replace(/\s+/g, ' ').trim()).get().filter(l => /^(M|W)[EUJ]( \(TT\))?$|\+/.test(l) && !classes.some(c => c.label === l))])];
-    res.json({ year, classes, skipped });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-app.post('/api/admin/championships/class', requireAdmin, async (req, res) => {
-  try {
-    const b = req.body || {};
-    const label = String(b.label || ''), base = label.replace(/ \(TT\)/, ''), tt = /\(TT\)/.test(label);
-    const cl = _CH_CLASS[base];
-    if (!cl || _CH_EXCLUDE.has(label)) return res.status(400).json({ error: 'Categoria non importabile: ' + label });
-    const mult = Math.max(1, Math.min(4, parseInt(b.mult, 10) || 3));
-    const event = b.event === 'wc' ? 'Campionato del Mondo' : 'Campionato Europeo';
-    const html = await _pcsGetHtml(b.slug);
-    const cheerio = require('cheerio');
-    const $ = cheerio.load(html);
-    const dm = html.match(/\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (20\d\d)\b/);
-    if (!dm) return res.status(422).json({ error: 'Data della gara non trovata su PCS' });
-    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    const data = `${dm[3]}-${String(MONTHS.indexOf(dm[2]) + 1).padStart(2, '0')}-${String(dm[1]).padStart(2, '0')}`;
-    const nomeGara = `${event} ${tt ? 'a cronometro' : 'su strada'} - ${cl.nome}`;
-    const slugName = nomeGara.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-    const garaId = `${slugName}_${data}_${cl.cat}_${cl.gen}`;
-    const rows = _parsePcsResultsHtml(html, 'tmp', parseInt(dm[3], 10), b.slug);
-    const nat = {};
-    $('table tbody tr').each((_, tr) => {
-      const a = $(tr).find('a[href^="rider/"]').first(), fl = $(tr).find('.flag').first();
-      if (!a.length || !fl.length) return;
-      const k = (fl.attr('class') || '').split(/\s+/).find(x => x !== 'flag' && /^[a-z]{2}$/.test(x));
-      if (k) nat[a.text().replace(/\s+/g, ' ').trim()] = k.toUpperCase();
-    });
-    let athletes = {};
-    try { athletes = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'athletes.json'), 'utf8')); } catch (_) {}
-    const plan = [], notFound = [];
-    for (const r of rows) {
-      if (nat[r.rider_name] !== 'IT') continue;
-      const a = r.atleta_id && athletes[r.atleta_id];
-      const pts = (_MANUAL_BASE_PTS[r.posizione] || 0) * mult;
-      if (!a) { notFound.push({ posizione: r.posizione, nome: r.rider_name }); continue; }
-      plan.push({ posizione: r.posizione, atleta_id: r.atleta_id, cognome: a.cognome, nome: a.nome, team: a.team_attuale || '', punti: pts });
-    }
-    const out = { garaId, nome_gara: nomeGara, data, categoria: `${cl.cat}_${cl.gen}`, mult, totale_pcs: rows.length, italiani: plan, non_trovati: notFound };
-    if (b.dry) return res.json({ ok: true, dry: true, ...out });
-    let saved = 0;
-    for (const p of plan) {
-      const fake = { params: { garaId }, user: req.user, body: { posizione: p.posizione, cognome: p.cognome, nome: p.nome, team: p.team, tempo: '', atleta_id: p.atleta_id, nome_gara: nomeGara, data, categoria: `${cl.cat}_${cl.gen}`, genere: cl.gen, tipo: 'internazionale', moltiplicatore: mult, regione: '' } };
-      const cap = { code: 200, body: null, status(c) { this.code = c; return this; }, json(o) { this.body = o; return this; } };
-      await _submitManualResult(fake, cap);
-      if (cap.code === 200 && cap.body && cap.body.ok) saved++;
-    }
-    res.json({ ok: true, ...out, salvati: saved });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Import risultati PCS da HTML incollato manualmente
-app.post('/api/admin/gara/:garaId/pcs-import-html', requireAdmin, async (req, res) => {
-  try {
-    if (!supabase) return res.status(503).json({ error: 'Supabase non disponibile' });
-    const garaId = req.params.garaId;
-    const html   = req.body?.html;
-    if (!html || html.length < 100) return res.status(400).json({ error: 'HTML mancante o troppo corto' });
-
-    // Leggi slug da Supabase per associare i risultati
-    const { data: ovRow } = await supabase
-      .from('entity_overrides').select('new_value')
-      .eq('entity_type', 'gara').eq('entity_id', garaId).eq('field', 'pcs_race_slug').single();
-    const pcsSlug = (ovRow?.new_value || '').replace(/\/result$/, '').replace(/\/$/, '') || garaId;
-    const season  = parseInt(pcsSlug.match(/\/(\d{4})/)?.[1]) || new Date().getFullYear();
-
-    const parsedRows = _parsePcsResultsHtml(html, garaId, season, pcsSlug);
-    if (!parsedRows.length) return res.status(422).json({ error: 'Nessun corridore trovato. Assicurati di aver incollato il sorgente della pagina risultati PCS.' });
-
-    const newAtleti = await _createMissingPcsAthletes(parsedRows, garaId);
-    await supabase.from('pcs_gara_results').delete().eq('gara_id', garaId);
-    const { error: insErr } = await supabase.from('pcs_gara_results').insert(parsedRows);
-    if (insErr) throw insErr;
-
-    console.log(`[pcs-import-html] ${garaId}: ${parsedRows.length} corridori salvati, ${newAtleti} nuovi profili creati`);
-    _invalidatePcsRosterCache();
-    res.json({ ok: true, riders: parsedRows.length, newAtleti, slug: pcsSlug });
-  } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// ══════════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════════
 // YouTube Auto-Scraper
-// ══════════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════════
 const { DEFAULT_CHANNELS, fetchAllChannels, fetchVideoDuration, fetchVideoLiveInfo, fetchVideosInfoBatch, fetchChannelAvatars, resolveHandle } = require('./youtube-scraper');
 // YouTube Data API v3 (opzionale): se impostata, usata al posto dello scraping
 // della pagina watch per durata/stato-diretta, perché lo scraping viene ormai
@@ -13454,8 +12847,7 @@ app.delete('/api/comments/:id', requireAuth, async (req, res) => {
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ── PCS PHOTO PROXY ───────────────────────────────────────────────────────────
-// Fetches rider profile photos from ProCyclingStats (hotlink-protected) and
-// caches them in Supabase Storage so subsequent requests are served from CDN.
+// Restituisce solo le foto profilo gia' salvate nel nostro archivio: nessuna lettura da siti esterni.
 // ══════════════════════════════════════════════════════════════════════════════
 
 function pcsSlug(name) {
@@ -13498,48 +12890,8 @@ app.get('/api/pcs-photo', async (req, res) => {
     } catch {}
   }
 
-  // Fetch from PCS
-  const pcsUrl = `https://www.procyclingstats.com/images/riders/lg/${slug}.jpeg`;
-  try {
-    const pcsRes = await fetch(pcsUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-        'Referer':    'https://www.procyclingstats.com/',
-        'Accept':     'image/jpeg,image/*,*/*',
-      },
-      signal: AbortSignal.timeout(10000),
-    });
-
-    if (!pcsRes.ok) {
-      _pcsCache.set(slug, { url: null, ts: Date.now() });
-      return res.json({ url: null });
-    }
-
-    const buffer = Buffer.from(await pcsRes.arrayBuffer());
-
-    // Save to Supabase for permanent caching
-    if (supabase) {
-      try {
-        const { error } = await supabase.storage.from('photos').upload(storagePath, buffer, {
-          contentType: 'image/jpeg',
-          upsert: true,
-        });
-        if (!error) {
-          _pcsCache.set(slug, { url: publicUrl, ts: Date.now() });
-          return res.json({ url: publicUrl });
-        }
-      } catch {}
-    }
-
-    // Supabase unavailable — proxy the image directly
-    _pcsCache.set(slug, { url: null, ts: Date.now() }); // don't cache proxied responses
-    res.setHeader('Content-Type', 'image/jpeg');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send(buffer);
-  } catch {
-    _pcsCache.set(slug, { url: null, ts: Date.now() });
-    res.json({ url: null });
-  }
+  _pcsCache.set(slug, { url: null, ts: Date.now() });
+  res.json({ url: null });
 });
 
 // ══════════════════════════════════════════════════════════════════════════════

@@ -6,8 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --check server.js && node --check ../app.js && node --test test-sicurezza.js test-fase0.js test-messaggi.js test-archivista-squadre.js test-redazione-archivio.js test-redazione-dati.js test-redazione-ricerca.js test-redazione-stati.js test-rete-sicura.js test-cx24.js test-classifica-condivisa.js test-classifica-strada.js test-pcs-carriera.js test-posizioni-mancanti.js test-pcs-disciplina.js test-vc-giri.js test-anti-copia.js",
-    "postinstall": "npx playwright install chromium --with-deps || npx playwright install chromium || true"
+    "test": "node --check server.js && node --check ../app.js && node --test test-sicurezza.js test-fase0.js test-messaggi.js test-archivista-squadre.js test-redazione-archivio.js test-redazione-dati.js test-redazione-ricerca.js test-redazione-stati.js test-rete-sicura.js test-cx24.js test-classifica-condivisa.js test-classifica-strada.js test-posizioni-mancanti.js test-pcs-disciplina.js test-vc-giri.js test-anti-copia.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.26.0",
@@ -22,7 +21,6 @@
     "multer": "^2.5.0",
     "nodemailer": "^6.9.14",
     "pg": "^8.12.0",
-    "playwright": "^1.61.0",
     "sharp": "^0.33.4",
     "web-push": "^3.6.7",
     "ws": "^8.21.0"

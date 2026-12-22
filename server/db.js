@@ -639,7 +639,7 @@ async function tx(fn) {
 
 async function init() {
   if (!DB_AVAILABLE) {
-    console.warn('[db] DATABASE_URL mancante — modalità locale senza DB (solo import Playwright disponibile)');
+    console.warn('[db] DATABASE_URL mancante — modalità locale senza DB');
     return;
   }
   await createSchema();

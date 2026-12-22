@@ -4133,7 +4133,6 @@ window.saveAdminEdit = async function(entityType, entityId) {
   try {
     const initial = window._adminEditCurrent || {};
     const saved = {};
-    let _importNeeded = null; // { atleta_id, nome, cognome } se team cambia
     for (const f of fields) {
       const el = document.getElementById('aedit-' + f.key);
       if (!el || el.disabled) continue;
@@ -4166,7 +4165,6 @@ window.saveAdminEdit = async function(entityType, entityId) {
         if (saved.categoria) ath.categoria = saved.categoria;
         // Cambio team: aggiorna atleta, roster e risultati dei team
         if (saved.team !== undefined || saved.team_id !== undefined) {
-          _importNeeded = { atleta_id: entityId, nome: ath.nome || '', cognome: ath.cognome || '' };
           const newTeamNome = saved.team    ?? ath.team_attuale ?? '';
           const newTeamId   = saved.team_id ?? ath.team_id ?? '';
           const oldTeamId   = ath.team_id ?? '';
@@ -4239,17 +4237,6 @@ window.saveAdminEdit = async function(entityType, entityId) {
     if (entityType === 'team' && _aeHash.includes(`/team/${entityId}`)) renderTeam(entityId);
     if (entityType === 'gara' && _aeHash.startsWith('#/risultati')) renderRisultati();
     if (entityType === 'gara' && _aeHash.includes(`/gara/${entityId}`)) renderGara(entityId);
-
-    if (_importNeeded) {
-      try {
-        await apiCall('/admin/import-atleta', { method: 'POST', body: _importNeeded });
-        const t2 = document.createElement('div');
-        t2.style.cssText = toast.style.cssText.replace('bottom:24px', 'bottom:70px');
-        t2.textContent = 'Importazione media avviata…';
-        document.body.appendChild(t2);
-        setTimeout(() => t2.remove(), 3500);
-      } catch (_) { /* import non disponibile in produzione — ignora */ }
-    }
   } catch (err) {
     errEl.textContent = 'Errore: ' + err.message; errEl.style.display = 'block';
     btn.disabled = false; btn.textContent = 'SALVA';
@@ -4264,24 +4251,6 @@ async function _reloadAfterPcs() {
   if (pcsKey) delete cache[pcsKey];
   globalData = await loadAll();
 }
-
-window.adminPcsImport = async function(garaId) {
-  const btn = document.getElementById('pcs-import-btn');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Importo…'; }
-  try {
-    const result = await apiCall(`/admin/gara/${encodeURIComponent(garaId)}/pcs-import`, { method: 'POST', body: {} });
-    if (btn) { btn.textContent = `✓ ${result.riders} corridori`; }
-    if (result.newAtleti > 0) await _reloadAfterPcs();
-    const circuitResults = (window._lastGaraResults || []);
-    await _loadGaraPcsExt(garaId, circuitResults);
-    const nuovi = result.newAtleti ? ` — ${result.newAtleti} profili nuovi creati` : '';
-    showToast(`Importati ${result.riders} corridori da PCS${nuovi}`);
-  } catch (_) {
-    // Import automatico non riuscito → mostra modal incolla-HTML
-    if (btn) { btn.disabled = false; btn.textContent = '⬇ Importa PCS'; }
-    window._openPcsHtmlPasteModal(garaId);
-  }
-};
 
 window.adminPcsRematch = async function(garaId) {
   const btn = document.getElementById('pcs-rematch-btn');
@@ -4434,62 +4403,6 @@ window._saveAllOrphanTeams = async function() {
     if (pcsKey) delete cache[pcsKey];
     globalData = await loadAll();
     await window._renderPcsFix();
-  }
-};
-
-window._openPcsHtmlPasteModal = function(garaId) {
-  document.getElementById('pcs-paste-overlay')?.remove();
-  const ov = document.createElement('div');
-  ov.id = 'pcs-paste-overlay';
-  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  ov.innerHTML = `
-    <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:12px;padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto">
-      <h2 style="font-family:var(--font-display);font-size:1.2rem;color:var(--red-hot);margin:0 0 12px">INCOLLA SORGENTE PCS</h2>
-      <p style="font-size:.82rem;color:var(--text-muted);margin:0 0 6px">PCS blocca le richieste automatiche. Segui questi passi:</p>
-      <ol style="font-size:.82rem;color:var(--text-secondary);margin:0 0 14px;padding-left:18px;line-height:1.7">
-        <li>Apri la pagina risultati su <b>procyclingstats.com</b></li>
-        <li>Premi <b>Ctrl+U</b> (o tasto destro → Visualizza sorgente pagina)</li>
-        <li>Seleziona tutto (<b>Ctrl+A</b>) e copia (<b>Ctrl+C</b>)</li>
-        <li>Incolla qui sotto e clicca <b>Importa</b></li>
-      </ol>
-      <div style="font-size:.78rem;color:var(--text-secondary);background:var(--bg-input,#1e293b);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 10px;margin:0 0 14px;line-height:1.6">
-        ⚠️ <b>Classifica generale / tappe:</b> il <b>Ctrl+U</b> mostra la pagina <i>caricata all'inizio</i>, non la scheda che hai cliccato dopo.
-        Per importare il GC apri l'<b>URL diretto del GC</b> (es. <code>.../race/.../2026/gc</code>) in una scheda nuova e <b>poi</b> fai Ctrl+U.
-        In alternativa: <b>F12 → Elements → tasto destro su &lt;html&gt; → Copy → Copy outerHTML</b> e incolla qui (copia sempre ciò che vedi a schermo).
-      </div>
-      <textarea id="pcs-html-input" placeholder="Incolla qui il sorgente HTML…"
-        style="width:100%;height:160px;box-sizing:border-box;background:var(--bg-input,#1e293b);color:var(--text-primary);border:1px solid var(--border-subtle);border-radius:6px;padding:10px;font-size:.78rem;font-family:var(--font-mono);resize:vertical"></textarea>
-      <div id="pcs-paste-err" style="display:none;color:var(--red-hot);font-size:.82rem;margin-top:8px"></div>
-      <div style="display:flex;gap:10px;margin-top:14px">
-        <button class="auth-btn" id="pcs-paste-save-btn" onclick="window._submitPcsHtml('${escJs(garaId)}')">Importa</button>
-        <button class="auth-btn auth-btn-outline" onclick="document.getElementById('pcs-paste-overlay').remove()">Annulla</button>
-      </div>
-    </div>`;
-  document.body.appendChild(ov);
-  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
-};
-
-window._submitPcsHtml = async function(garaId) {
-  const html = document.getElementById('pcs-html-input')?.value.trim();
-  const errEl = document.getElementById('pcs-paste-err');
-  const btn = document.getElementById('pcs-paste-save-btn');
-  if (!html) { errEl.textContent = 'Incolla prima il sorgente HTML'; errEl.style.display = 'block'; return; }
-  btn.disabled = true; btn.textContent = 'Importo…'; errEl.style.display = 'none';
-  try {
-    const result = await apiCall(`/admin/gara/${encodeURIComponent(garaId)}/pcs-import-html`, {
-      method: 'POST', body: { html }
-    });
-    document.getElementById('pcs-paste-overlay')?.remove();
-    if (result.newAtleti > 0) await _reloadAfterPcs();
-    const circuitResults = (window._lastGaraResults || []);
-    await _loadGaraPcsExt(garaId, circuitResults);
-    const nuovi = result.newAtleti ? ` — ${result.newAtleti} profili nuovi creati` : '';
-    showToast(`Importati ${result.riders} corridori da PCS${nuovi}`);
-    const b = document.getElementById('pcs-import-btn');
-    if (b) b.textContent = `✓ ${result.riders} corridori`;
-  } catch (e) {
-    errEl.textContent = 'Errore: ' + e.message; errEl.style.display = 'block';
-    btn.disabled = false; btn.textContent = 'Importa';
   }
 };
 
@@ -15191,82 +15104,11 @@ window.adminNav = async function(section) {
             <label class="ig-f"><span>Moltiplicatore</span><select id="mg-mult"><option value="4">×4 Mondiale</option><option value="3" selected>×3 Europeo / Campionato Italiano</option><option value="2">×2 Nazionale</option><option value="1">×1 Standard</option></select></label>
             <label class="ig-f"><span>Luogo / regione (facoltativo)</span><input id="mg-reg" type="text"></label>
           </div>
-          <div class="ig-adj" style="align-items:flex-end;border-top:1px solid var(--border-subtle);padding-top:12px">
-            <label class="ig-f" style="flex:1;min-width:260px"><span>Oppure importa da ProCyclingStats: slug o link della gara (es. race/world-championship-me-u23/2026)</span><input id="mg-pcs" type="text" placeholder="https://www.procyclingstats.com/race/…/2026"></label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--text-muted)"><input type="checkbox" id="mg-foreign"> includi anche gli stranieri già presenti in ICS</label>
-            <button class="admin-edit-btn" id="mg-pcs-btn" onclick="window._mgPcs()">⬇ Importa da PCS</button>
-          </div>
-          <label class="ig-f" id="mg-html-box" style="display:none"><span>PCS ha bloccato l'accesso automatico: apri la pagina risultati su PCS, copia il sorgente della pagina e incollalo qui, poi premi di nuovo «Importa da PCS»</span><textarea id="mg-html" rows="4"></textarea></label>
           <p class="ig-note">Inserisci solo gli <b>italiani</b> (gli stranieri non servono) con la <b>posizione vera</b> in classifica: i punti dipendono dalla posizione, quindi un italiano arrivato 2° dietro a uno straniero va inserito come 2°.</p>
           <div id="mg-err" class="ig-warn" style="display:none"></div>
           <div><button class="admin-edit-btn gr-fb" onclick="window._mgGo()">Crea e inserisci i risultati →</button></div>
-        </section>
-        <section class="ig-card ig-wide"><h3>Importa un campionato completo da PCS</h3>
-          <p class="ig-note">⚠️ PCS blocca il server del sito: questo pulsante può non funzionare. Mondiali ed Europei 2026 sono già importati; per i prossimi si lancia lo script dal computer.</p>
-          <p>Con un clic importa <b>tutte le categorie</b> del campionato (Under 23, Juniores, Donne Elite/Under 23/Juniores, anche a cronometro). Restano esclusi Uomini Elite, Uomini Elite a cronometro e le staffette miste. Vengono inseriti solo gli italiani già presenti in ICS, con la posizione vera e il moltiplicatore scelto.</p>
-          <div class="ig-adj" style="align-items:flex-end">
-            <label class="ig-f" style="flex:1;min-width:260px"><span>Pagina PCS del campionato</span><input id="ch-url" type="text" value="https://www.procyclingstats.com/race/world-championships-u23-2026-result"></label>
-            <label class="ig-f"><span>Evento / moltiplicatore</span><select id="ch-ev" onchange="document.getElementById('ch-url').value=this.value==='wc'?'https://www.procyclingstats.com/race/world-championships-u23-2026-result':'https://www.procyclingstats.com/race/uec-road-european-championships-me-2026-result';document.getElementById('ch-mult').value=this.value==='wc'?'4':'3'"><option value="wc">Mondiali</option><option value="eu">Europei</option></select></label>
-            <label class="ig-f"><span>Moltiplicatore</span><select id="ch-mult"><option value="4" selected>×4</option><option value="3">×3</option><option value="2">×2</option><option value="1">×1</option></select></label>
-            <button class="admin-edit-btn" onclick="window._chRun(true)">Anteprima</button>
-            <button class="admin-edit-btn gr-fb" onclick="window._chRun(false)">Importa tutto</button>
-          </div>
-          <div id="ch-out"></div>
         </section></div>`;
-      window._chRun = async (dry) => {
-        const out = document.getElementById('ch-out');
-        const url = document.getElementById('ch-url').value.trim();
-        const event = document.getElementById('ch-ev').value, mult = document.getElementById('ch-mult').value;
-        if (!dry && !confirm(`Importare TUTTE le categorie con moltiplicatore ×${mult}? I risultati diventano veri e assegnano punti.`)) return;
-        out.innerHTML = '<div class="admin-loading">Leggo le categorie da PCS…</div>';
-        try {
-          const { classes, skipped, year } = await apiCall('/admin/championships/classes', { method: 'POST', body: { url } });
-          if (!classes.length) { out.innerHTML = '<p class="ig-warn">Nessuna categoria trovata nella pagina.</p>'; return; }
-          let html = `<p class="ig-note">${classes.length} categorie ${year}${skipped.length ? ` · escluse: ${esc(skipped.join(', '))}` : ''}</p><div class="ig-races">`;
-          let totSalvati = 0, totIt = 0;
-          for (const c of classes) {
-            out.innerHTML = html + `</div><div class="admin-loading">${dry ? 'Controllo' : 'Importo'} ${esc(c.label)}…</div>`;
-            let r;
-            try { r = await apiCall('/admin/championships/class', { method: 'POST', body: { slug: c.slug, label: c.label, event, mult, dry } }); }
-            catch (e) { html += `<div class="ig-race"><span class="ig-race-d">${esc(c.label)}</span><span class="ig-race-n"><b>Errore</b><small>${esc(e.message || '')}</small></span><span></span></div>`; continue; }
-            totIt += r.italiani.length; totSalvati += r.salvati || 0;
-            const list = r.italiani.map(x => `${x.posizione}° ${esc(x.cognome)} ${esc(x.nome)} (${x.punti} pt)`).join(' · ') || 'nessun italiano';
-            const nf = r.non_trovati.length ? ` · <i>non in ICS:</i> ${r.non_trovati.map(x => `${x.posizione}° ${esc(x.nome)}`).join(', ')}` : '';
-            html += `<div class="ig-race" style="grid-template-columns:70px minmax(0,1fr) auto"><span class="ig-race-d">${esc(c.label)}</span><span class="ig-race-n"><b>${esc(r.nome_gara)} · ${esc(r.data)}</b><small style="white-space:normal">${list}${nf}</small></span><span class="ig-race-s"><i class="${dry ? '' : 'on'}">${dry ? 'anteprima' : (r.salvati || 0) + ' salvati'}</i></span></div>`;
-          }
-          out.innerHTML = html + `</div><p class="ig-note"><b>${totIt}</b> risultati italiani ${dry ? 'da importare' : 'trovati'}${dry ? '' : `, <b>${totSalvati}</b> salvati`}.${dry ? ' Se è tutto giusto premi «Importa tutto».' : ' Controlla le pagine gara e le classifiche.'}</p>`;
-          if (!dry) { globalData = await loadAll(); }
-        } catch (e) {
-          const blocked = /raggiungibile/i.test(e.message || '');
-          out.innerHTML = `<p class="ig-warn">${esc(e.message || 'Errore')}</p>` + (blocked ? `<p class="ig-note"><b>ProCyclingStats blocca il server del sito</b> (non è un guasto): da qui la lettura non può funzionare. I campionati 2026 (Mondiali ed Europei) sono già stati importati. Per i prossimi campionati chiedi a Claude di lanciare l'importazione dal suo computer, oppure usa «Nuova gara manuale» incollando il sorgente della pagina PCS.</p>` : '');
-        }
-      };
       window._mgPreset = (nome, mult) => { document.getElementById('mg-nome').value = nome; document.getElementById('mg-mult').value = String(mult); };
-      window._mgPcs = async () => {
-        const gid = window._mgBuild(); if (!gid) return;
-        const slug = document.getElementById('mg-pcs').value.trim();
-        const html = document.getElementById('mg-html').value.trim();
-        const err = document.getElementById('mg-err');
-        if (!slug && !html) { err.textContent = 'Incolla lo slug o il link della gara su PCS'; err.style.display = 'block'; return; }
-        const btn = document.getElementById('mg-pcs-btn'); btn.disabled = true; btn.textContent = '⏳ Leggo PCS…';
-        err.style.display = 'none';
-        try {
-          const r = await apiCall('/admin/pcs-fetch-results', { method: 'POST', body: { slug, html } });
-          // si tengono solo i corridori già presenti in ICS (italiani): la posizione resta quella vera della gara
-          const withForeign = !!document.getElementById('mg-foreign')?.checked;
-          const nIt = r.rows.filter(x => x.nation === 'IT').length;
-          const rows = r.rows.filter(x => x.atleta_id && globalData?.athletes?.[x.atleta_id] && (withForeign || !x.nation || x.nation === 'IT')).map(x => {
-            const a = globalData.athletes[x.atleta_id];
-            return { pos: x.posizione, cognome: a.cognome || '', nome: a.nome || '', team: a.team_attuale || x.team_name || '', tempo: x.distacco || '', atletaId: x.atleta_id, _autoMatched: true, _dbTeam: a.team_attuale || '' };
-          });
-          if (!rows.length) { err.textContent = `Letti ${r.total} corridori da PCS ma nessuno corrisponde a un atleta ICS. Controlla lo slug o la categoria.`; err.style.display = 'block'; return; }
-          showToast(`PCS: ${r.total} corridori letti, ${rows.length} ${withForeign ? 'trovati in ICS' : 'italiani trovati in ICS'}`);
-          window.openManualResultBulkForm(gid, rows.map(x => ({ pos: x.pos, cognome: x.cognome, nome: x.nome, team: x.team, tempo: x.tempo, atletaId: x.atletaId })), window._mgCatHint);
-        } catch (e) {
-          err.textContent = e.message || 'Errore'; err.style.display = 'block';
-          if (/bloccat|incolla/i.test(e.message || '')) document.getElementById('mg-html-box').style.display = 'flex';
-        } finally { btn.disabled = false; btn.textContent = '⬇ Importa da PCS'; }
-      };
       window._mgBuild = () => {
         const nome = document.getElementById('mg-nome').value.trim();
         const data = document.getElementById('mg-data').value;
@@ -22056,7 +21898,6 @@ async function renderGaraStorica(ciclismoGaraId) {
     </div>` : '';
   const adminBtnsHtml = (_isAdmin && isPro) ? adminEditBtn('gara', garaKey) : (_isAdmin && !isPro) ? `
       ${adminEditBtn('gara', garaKey)}
-      <button id="pcs-import-btn" class="admin-edit-btn" style="background:#7c3aed" onclick="window.adminPcsImport('${escJs(garaKey)}')">⬇ Importa PCS</button>
       <button id="pcs-rematch-btn" class="admin-edit-btn" style="background:#059669" onclick="window.adminPcsRematch('${escJs(garaKey)}')">↺ Rimatch Atleti PCS</button>
       <button class="admin-edit-btn" style="background:#0891b2" onclick="window.openCiclismoAddResult('${escJs(ciclismoGaraId)}')">➕ Aggiungi risultato mancante</button>
       <button class="admin-edit-btn" style="background:#ea580c" onclick="window.ciclismoRimatchGara('${escJs(ciclismoGaraId)}')">↺ Rimatch atleti mancanti</button>` : '';
@@ -26896,7 +26737,6 @@ async function renderGara(gara_id) {
         <div style="color:var(--text-muted);font-size:.88rem">I risultati saranno disponibili dopo lo svolgimento della gara.</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           ${adminEditBtn('gara', primaryGaraId)}
-          ${authUser()?.role === 'admin' ? `<button id="pcs-import-btn" class="admin-edit-btn" style="background:#7c3aed" onclick="window.adminPcsImport('${escJs(primaryGaraId)}')">⬇ Importa PCS</button>` : ''}
           ${authUser()?.role === 'admin' ? `<button id="pcs-rematch-btn" class="admin-edit-btn" style="background:#059669" onclick="window.adminPcsRematch('${escJs(primaryGaraId)}')">↺ Rimatch Atleti</button>` : ''}
           ${authUser() ? `<button class="admin-edit-btn" style="background:#0891b2" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">➕ Aggiungi risultati</button>` : ''}
           ${authUser() ? `<button class="admin-edit-btn" style="background:#ea580c" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">📷 Da foto ordine d'arrivo</button><button class="admin-edit-btn" style="background:#ea580c" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}','${escJs(_pdfCatHint)}')">📄 Da PDF ordine d'arrivo</button>` : ''}
@@ -27747,7 +27587,6 @@ async function renderGara(gara_id) {
         ${_isAdmin ? `<span class="gr-adm-lbl">Admin</span>` : ''}
         ${adminEditBtn('gara', primaryGaraId)}
         ${_isAdmin && results.length ? `<button class="admin-edit-btn gr-ab gr-fb" onclick="window.adminFbPublish('${escJs(primaryGaraId)}')">Pubblica su Facebook</button>` : ''}
-        ${_isAdmin ? `<button id="pcs-import-btn" class="admin-edit-btn gr-ab" onclick="window.adminPcsImport('${escJs(primaryGaraId)}')">Importa PCS</button>` : ''}
         ${_isAdmin ? `<button id="pcs-rematch-btn" class="admin-edit-btn gr-ab" onclick="window.adminPcsRematch('${escJs(primaryGaraId)}')">Rimatch atleti</button>` : ''}
         ${_isAdmin && results.length && !isSquadre ? `<button class="admin-edit-btn gr-ab" onclick="window.openRegionalChampionPicker()">Campione regionale…</button>` : ''}
       </div>
