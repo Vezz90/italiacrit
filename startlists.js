@@ -162,6 +162,21 @@
     var gr = document.createElement('div'); gr.className = 'tab-group'; gr.innerHTML = '<span id="sl-gruppo"></span>'; testa.parentNode.insertBefore(gr, testa.nextSibling);
     return gr.firstChild;
   }
+  // La stessa gara puo' avere un nome nel calendario e un altro nei risultati (TROFEO_ORO_IN_EURO_WOMEN_S_BIKE_RACE e ORO_IN_EURO):
+  // gli elenchi stanno sotto quello dei risultati. Qui, dalla pagina del calendario, si trovano i nomi nei risultati.
+  function gemelle(id) {
+    var m = id.match(/^(.+)_(\d{4}-\d{2}-\d{2})(?:_|$)/); if (!m || categoria({ gara_id: id })) return [];
+    var g2c = gd('garaToCalId'), cal = (gd('calendar').length ? gd('calendar') : []).filter(function (c) { return c.id === id; })[0];
+    var testo = cal ? String(cal.categoria || '') : '', donne = /donn|femm/i.test(testo);
+    var fascia = { ELI: /elite|under|open/i, JUN: /junior/i, AL: /alliev/i, ES1: /esord/i, ES2: /esord/i };
+    return Object.keys(g2c).filter(function (k) {
+      var n = k.match(/^(.+)_(\d{4}-\d{2}-\d{2})_(ELI|JUN|AL|ES1|ES2)_([MF])$/); if (!n || n[2] !== m[2]) return false;
+      if (g2c[k] === id || String(g2c[k]).indexOf(id + '_') === 0) return true;
+      return n[1].split('_').length >= 3 && m[1].indexOf(n[1] + '_') === 0 && fascia[n[3]].test(testo) && (n[4] === 'F') === donne;   // nome piu' corto, stessa categoria
+    }).slice(0, 10);
+  }
+  function leggi(id) { return fetch(apiBase() + '/startlists/' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : { iscritti: [], partenti: [] }; }); }
+  function vuoto(d) { return !(d.iscritti || []).length && !(d.partenti || []).length; }
   function decorate() {
     var id = garaId(), albo = id && ancora();
     if (!albo || !id || albo.getAttribute('data-sl') === id) return;
@@ -186,7 +201,12 @@
     }
     if (cache[id]) return build(cache[id]);
     if (busy[id]) return; busy[id] = 1;
-    fetch(apiBase() + '/startlists/' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : { iscritti: [], partenti: [] }; })
+    leggi(id).then(function (d) {
+      var altre = vuoto(d) ? gemelle(id) : []; if (!altre.length) return d;
+      return Promise.all(altre.map(leggi)).then(function (l) {
+        return { iscritti: [].concat.apply([], l.map(function (x) { return x.iscritti || []; })), partenti: [].concat.apply([], l.map(function (x) { return x.partenti || []; })) };
+      });
+    })
       .then(function (d) { cache[id] = d; busy[id] = 0; if (garaId() === id) build(d); }).catch(function () { busy[id] = 0; });
   }
   // Scheda atleta: tutte le gare in cui compare negli elenchi, anche senza piazzamento
