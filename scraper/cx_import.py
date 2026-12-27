@@ -430,6 +430,18 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
         print(f'piazzamenti da segreteriagare: {n}', flush=True)
 
 
+def applica_ordini(results, ordini):
+    """cx_ordini.json: ordine d'arrivo unico degli Allievi nelle gare gia' passate, ricavato e controllato dai PDF e dal Live timing
+    di SegreteriaGare: {gara: {categoria: [codici FCI in ordine d'arrivo]}}. -> righe cambiate"""
+    n = 0
+    for r in results:
+        l = ordini.get(r['gara'], {}).get(r['cat'], [])
+        if r['cod_fci'] in l and not r.get('arrivo'):
+            r['arrivo'] = l.index(r['cod_fci']) + 1
+            n += 1
+    return n
+
+
 def leggi_partenti(prev, calendario, results, dal, al):
     """Partenti dal Live timing di SegreteriaGare (partenti.json): il sito li mostra se il loro PDF dei partenti non c'e'.
     Si leggono per le gare di dal..al che non li hanno ancora; quelli gia' salvati restano."""
@@ -608,6 +620,14 @@ def main():
 
     aggiungi_segreteriagare(results, calendario, prev_results, limite, oggi)
     aggiungi_integrazioni(results, json.load(open(Path(__file__).with_name('cx_integrazioni.json'), encoding='utf-8')))
+    ordini = json.load(open(Path(__file__).with_name('cx_ordini.json'), encoding='utf-8'))
+    applica_ordini(results, ordini)
+    for f in outroot.glob('*/results.json'):        # stagioni passate: si riscrivono una volta sola, quando manca qualche ordine
+        if f.parent.name != skey:
+            passate = json.load(open(f, encoding='utf-8'))
+            if applica_ordini(passate, ordini):
+                json.dump(passate, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+                print(f'{f.parent.name}: ordini degli Allievi aggiornati', flush=True)
     dividi_esordienti_insieme(results)
     correggi_anni_esordienti(results)
     results.extend(categorie_staffetta(staffette, results))

@@ -8,13 +8,25 @@ codice e non dal nome; nei PDF di EvoData (es. Trofeo Citta' di Firenze) il codi
 
 Finche' il PDF non c'e' si leggono le pagine "Live timing" (CrossMgr) delle partenze gia' concluse: hanno gli stessi dati.
 """
-import io, json, re, datetime
+import io, json, re, datetime, statistics
 
 BASE = 'https://www.segreteriagare.it/gare'
 BASE_LIVE = 'https://www.segreteriagare.it/results'
 NOMI_FILE = ('CXCC', 'ICXCC', 'NCXCC')      # gara unica; internazionale e sua abbinata nazionale nello stesso giorno
 RIGA = re.compile(r'(?:(?P<nat>[A-Z]{3}) )?(?P<cat>\D.*?) ?(?P<anno>(?:19|20)\d\d) (?P<sesso>Men|Women)(?: (?P<resto>.*))?$')
 CODICE = re.compile(r'(?:[A-Z]\d{6}|\d{6}[A-Z]|[A-Z]{2}\d{5})')
+
+
+TEMPO = re.compile(r'(?<![\d:+-])\d{1,2}:\d\d(?::\d\d)?(?![\d:])')
+
+
+def _giri(testo):
+    """Riga di un PDF CrossMgr -> secondi di ogni giro; vuoto se la loro somma non torna col tempo totale (colonne mancanti)."""
+    v = [sum(int(x) * 60 ** i for i, x in enumerate(reversed(t.split(':')))) for t in TEMPO.findall(testo)]
+    for giri in (v[1:], v[2:]):             # dopo il tempo totale puo' esserci il distacco
+        if len(giri) > 1 and abs(sum(giri) - v[0]) <= len(giri) + 3:
+            return giri
+    return []
 
 
 def pdf_del_giorno(sessione, data):
@@ -95,21 +107,41 @@ def leggi(contenuto):
                     continue
                 cod = (resto.group('resto') or '').split(' ')[0]
                 g['righe'].append({'pos': l[0]['text'], 'cod_fci': cod if CODICE.fullmatch(cod) else '', 'anno': resto.group('anno'),
-                                   'nome': re.sub(r'\s+', ' ', nome.replace(',', ' ')).strip().upper(), 'club': squadra.strip()})
+                                   'nome': re.sub(r'\s+', ' ', nome.replace(',', ' ')).strip().upper(), 'club': squadra.strip(),
+                                   'giri': _giri(' '.join(w['text'] for w in l))})
     return titolo, list(gruppi.values())
 
 
+def tempi_individuali(righe):
+    """Righe di una categoria con due gruppi, in ordine di giri e tempo individuale; None se mancano i tempi dei giri.
+    I gruppi possono partire a ondate (il 1° anno 15-45 secondi dopo il 2°) ma il cronometro e' uno solo, dalla prima ondata, e il
+    ritardo non e' scritto da nessuna parte: si ricava dal primo giro, piu' lento dei successivi solo per chi e' partito dopo,
+    arrotondato ai 15 secondi, e si toglie."""
+    if any(len(r.get('giri') or []) < 2 for r in righe):
+        return None
+    primo = {}
+    for r in righe:
+        primo.setdefault(r['gruppo'], []).append(r['giri'][0] - statistics.median(r['giri'][1:-1] or r['giri'][1:]))
+    primo = {g: statistics.median(v) for g, v in primo.items()}
+    base = primo[max(primo, key=lambda g: (re.findall(r'\d', g) or ['0'])[-1])]        # parte per primo il 2° anno
+    ritardo = {g: max(0, 15 * round((v - base) / 15)) for g, v in primo.items()}
+    if any(ritardo.values()):
+        print(f'segreteriagare: partenze a ondate, ritardi tolti {ritardo}', flush=True)
+    return sorted(righe, key=lambda r: (-len(r['giri']), sum(r['giri']) - ritardo[r['gruppo']], int(r['pos'])))
+
+
 def ordine_unico(gruppi, righe):
-    """Allievi 1° e 2° anno partono insieme ma hanno due classifiche, tutte e due dal 1° posto: "arrivo" e' il posto nella classifica
-    della partenza ("ARRIVO ..."), con cui il sito li mette in fila. Solo se tutta la categoria sta nella stessa partenza."""
+    """Allievi 1° e 2° anno corrono insieme ma hanno due classifiche, tutte e due dal 1° posto: "arrivo" e' il posto nell'ordine
+    unico, con cui il sito li mette in fila. Vale il tempo individuale; senza i tempi dei giri, la classifica della partenza
+    ("ARRIVO ..."). Solo se tutta la categoria sta nella stessa partenza."""
     chi = lambda r: r['cod_fci'] or r['nome']
     partenze = [{chi(r): int(r['pos']) for r in g['righe']} for g in gruppi if g['gruppo'].upper().startswith('ARRIVO')]
     for cat in {r['cat'] for r in righe}:
         l = [r for r in righe if r['cat'] == cat]
         posti = next((p for p in partenze if all(chi(r) in p for r in l)), None)
         if posti and len({r['gruppo'] for r in l}) > 1:
-            for r in l:
-                r['arrivo'] = posti[chi(r)]
+            for i, r in enumerate(tempi_individuali(l) or sorted(l, key=lambda r: posti[chi(r)]), 1):
+                r['arrivo'] = i
     return righe
 
 
@@ -150,8 +182,10 @@ def leggi_live(pagina):
     p = json.JSONDecoder().raw_decode(pagina[m.end():])[0]
     if not p.get('raceIsFinished') or p.get('raceIsRunning') or p.get('isLive'):
         return p.get('raceAddress') or '', []
-    gruppi = []
-    for c in p.get('catDetails') or []:
+    gruppi, cat = [], p.get('catDetails') or []
+    if not any((c.get('name') or '').upper().startswith('ARRIVO') for c in cat):
+        cat = [{**c, 'name': 'ARRIVO (Open)'} if c.get('name') == 'All' else c for c in cat]   # "All": tutta la partenza in ordine di giri e tempo
+    for c in cat:
         nome = re.sub(r' \((Men|Women|Open)\)$', '', c.get('name') or '')
         if nome == 'All' or (c.get('gender') not in ('Men', 'Women') and not nome.upper().startswith('ARRIVO')):
             continue                        # "ARRIVO ... (Open)" = arrivo di tutte le categorie insieme: da' solo l'ordine (vedi ordine_unico)
@@ -163,6 +197,8 @@ def leggi_live(pagina):
             cod = str(d.get('License') or '').strip()
             chi = {'cod_fci': cod if CODICE.fullmatch(cod) else '', 'anno': str(d.get('Age') or ''),
                    'nome': re.sub(r'\s+', ' ', f"{d['LastName']} {d.get('FirstName') or ''}").strip().upper(), 'club': str(d.get('Team') or '').strip()}
+            t = d.get('raceTimes') or []
+            chi['giri'] = [b - a for a, b in zip(t, t[1:])]
             partiti.append({**chi, 'bib': int(pett)})
             if d['status'] == 'Finisher':
                 righe.append({'pos': str(len(righe) + 1), **chi})
