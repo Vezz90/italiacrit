@@ -8,6 +8,17 @@ const slug = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-
 
 const raceBaseId = id => String(id || '').replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, '');
 const calendarId = g => `${slug(g.nome)}_${g.data}`;
+// Partenti letti dal Live timing di SegreteriaGare (data/ciclocross/<stagione>/partenti.json), nel formato della tabella startlists.
+// garaId con o senza categoria; nazione e squadra si prendono dagli iscritti della stessa gara
+function partentiLive(cal, partenti, garaId, iscritti = []) {
+  const g = (cal || []).find(x => { const id = calendarId(x); return garaId === id || String(garaId).startsWith(id + '_'); });
+  if (!g) return [];
+  const id = calendarId(g), cat = String(garaId).slice(id.length + 1), noti = new Map(iscritti.map(r => [r.athlete_id || r.athlete_name, r]));
+  return (partenti || []).filter(r => String(r.gara) === String(g.fci_id) && (!cat || r.cat === cat)).map(r => {
+    const i = noti.get(r.atleta_id) || noti.get(r.nome) || {};
+    return { gara_id: `${id}_${r.cat}`, kind: 'partenti', bib: r.bib, athlete_name: r.nome, athlete_id: r.atleta_id, team_name: r.club, team_id: i.team_id || null, nat: i.nat || null, cat_code: r.gruppo, source_event: g.nome };
+  }).sort((a, b) => a.bib - b.bib);
+}
 function seasonOfRace(id) {
   const m = raceBaseId(id).match(/_(\d{4})-(\d{2})-\d{2}$/);
   if (!m) return '';
@@ -133,4 +144,4 @@ function completaConManuali(cal, res, manuali) {
   return extra.length ? [...(res || []), ...extra] : res;
 }
 
-module.exports = { buildCx, completaConManuali, trovaSquadra, riassunto, frase, slug, raceBaseId, calendarId, seasonOfRace };
+module.exports = { partentiLive, buildCx, completaConManuali, trovaSquadra, riassunto, frase, slug, raceBaseId, calendarId, seasonOfRace };

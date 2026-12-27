@@ -430,6 +430,35 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
         print(f'piazzamenti da segreteriagare: {n}', flush=True)
 
 
+def leggi_partenti(prev, calendario, results, dal, al):
+    """Partenti dal Live timing di SegreteriaGare (partenti.json): il sito li mostra se il loro PDF dei partenti non c'e'.
+    Si leggono per le gare di dal..al che non li hanno ancora; quelli gia' salvati restano."""
+    out, fatte = list(prev), {r['gara'] for r in prev}
+    noti = {r['cod_fci']: r for r in results if not r.get('fonte')}
+    per_giorno = collections.defaultdict(list)
+    for g in calendario:
+        if dal <= g['data'] <= al and 'relay' not in (g.get('tipo_gara') or '').lower():
+            per_giorno[g['data']].append(g)
+    for data, gare in sorted(per_giorno.items()):
+        if all(g['fci_id'] in fatte for g in gare):
+            continue
+        try:
+            import cx_segreteriagare as sg
+            letti = sg.partenti_live(S, gare, mappa_categoria, norm_txt)
+        except Exception as e:                      # si riprova al giro dopo
+            print(f'segreteriagare partenti {data}: non letti ({e})', flush=True)
+            continue
+        for rid, righe in letti.items():
+            if rid in fatte:
+                continue
+            for x in righe:
+                noto = noti.get(x['cod_fci']) if x['cod_fci'] else None
+                out.append({'gara': rid, 'data': data, 'cat': x['cat'], 'gruppo': x['gruppo'], 'bib': x['bib'],
+                            'atleta_id': noto['atleta_id'] if noto else atleta_id(x['nome']), 'nome': noto['nome'] if noto else x['nome'], 'club': x['club']})
+            print(f'segreteriagare partenti {data}: {len(righe)} -> gara {rid}', flush=True)
+    return out
+
+
 def aggiungi_integrazioni(results, integrazioni):
     """Corridori mancanti trovati in altre classifiche ufficiali: entrano solo in un posto ancora vuoto.
     "gruppo" serve quando nella categoria i due anni hanno classifiche separate; "invece_di" corregge un posto sbagliato."""
@@ -590,6 +619,14 @@ def main():
         alias = {}
     for r in results:
         r['atleta_id'] = alias.get(r['atleta_id'], r['atleta_id'])
+
+    f_part = outdir / 'partenti.json'
+    prev_part = json.load(open(f_part, encoding='utf-8')) if f_part.exists() else []
+    partenti = leggi_partenti(prev_part, calendario, results, (datetime.date.today() - datetime.timedelta(days=3)).isoformat(), oggi)
+    for r in partenti:
+        r['atleta_id'] = alias.get(r['atleta_id'], r['atleta_id'])
+    if partenti:
+        json.dump(partenti, open(f_part, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 
     # 3. atleti per codice FCI + omonimi
     atleti, per_nome = {}, collections.defaultdict(set)

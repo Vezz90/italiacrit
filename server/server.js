@@ -3502,6 +3502,12 @@ app.get('/api/startlists/:gara_id', async (req, res) => {
     if (error) throw error;
     const out = { iscritti: [], partenti: [] };
     for (const r of data || []) (out[r.kind] || (out[r.kind] = [])).push(r);
+    // ciclocross senza il PDF dei partenti: chi e' partito secondo il Live timing
+    const giorno = (id.match(/_(\d{4}-\d{2}-\d{2})(?:_|$)/) || [])[1];
+    if (!out.partenti.length && giorno) {
+      const st = cxLib.seasonOfRace(id), elenco = readDataJson(`ciclocross/${st}/partenti.json`);
+      if (elenco && elenco.length) out.partenti = cxLib.partentiLive(readDataJson(`ciclocross/${st}/calendar.json`), elenco, id, out.iscritti);
+    }
     res.set('Cache-Control', 'public, max-age=120');
     res.json(out);
   } catch (e) { res.status(500).json({ error: e.message }); }

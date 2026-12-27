@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const { buildCx, trovaSquadra, completaConManuali } = require('./cx');
+const { partentiLive, buildCx, trovaSquadra, completaConManuali } = require('./cx');
 
 const srv = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8').replace(/\r/g, '');
 const parti = vm.runInNewContext(srv.match(/function _classIdParti\(id\) \{[\s\S]*?\n\}/)[0] + ';_classIdParti');
@@ -51,4 +51,13 @@ test('Allievi 1° e 2° anno partiti insieme: vale l\'ordine d\'arrivo vero, se 
   const ordine = l => buildCx(cal, l).rows.sort((a, b) => a.posizione - b.posizione).map(x => x.atleta_id).join();
   assert.strictEqual(ordine([r('F_E', 'AL1', 1, 1), r('M_L', 'AL1', 2, 6), r('F_M', 'AL2', 1, 2), r('G_F', 'AL2', 2, 3)]), 'F_E,F_M,G_F,M_L');
   assert.strictEqual(ordine([r('F_E', 'AL1', 1, 1), r('M_L', 'AL1', 2), r('F_M', 'AL2', 1, 2), r('G_F', 'AL2', 2, 3)]), 'F_M,F_E,G_F,M_L');
+});
+
+test('partenti dal Live timing: per categoria o tutti, con nazione e squadra degli iscritti', () => {
+  const cal = [{ fci_id: '1', nome: 'Prova', data: '2026-12-27' }];
+  const p = [{ gara: '1', cat: 'AL_M', gruppo: 'AL1', bib: 9, atleta_id: 'A_B', nome: 'A B', club: 'X' }, { gara: '1', cat: 'ELI_M', gruppo: 'OPEN-M', bib: 2, atleta_id: 'C_D', nome: 'C D', club: 'Y' }, { gara: '2', cat: 'ELI_M', bib: 1, atleta_id: 'E_F', nome: 'E F' }];
+  const isc = [{ athlete_id: 'C_D', nat: 'CHN', team_id: 'T1' }];
+  assert.deepStrictEqual(partentiLive(cal, p, 'PROVA_2026-12-27', isc).map(r => [r.gara_id, r.bib, r.nat, r.team_id]), [['PROVA_2026-12-27_ELI_M', 2, 'CHN', 'T1'], ['PROVA_2026-12-27_AL_M', 9, null, null]]);
+  assert.strictEqual(partentiLive(cal, p, 'PROVA_2026-12-27_AL_M').length, 1);
+  assert.strictEqual(partentiLive(cal, p, 'ALTRA_2026-12-27').length, 0);
 });

@@ -155,20 +155,32 @@ def leggi_live(pagina):
         nome = re.sub(r' \((Men|Women|Open)\)$', '', c.get('name') or '')
         if nome == 'All' or (c.get('gender') not in ('Men', 'Women') and not nome.upper().startswith('ARRIVO')):
             continue                        # "ARRIVO ... (Open)" = arrivo di tutte le categorie insieme: da' solo l'ordine (vedi ordine_unico)
-        righe = []
+        righe, partiti = [], []
         for pett in c.get('pos') or []:
             d = p['data'].get(str(pett)) or {}
-            if d.get('status') != 'Finisher' or not d.get('LastName'):
-                continue
+            if d.get('status') in (None, 'NP', 'DNS') or not d.get('LastName'):
+                continue                    # iscritto ma non partito
             cod = str(d.get('License') or '').strip()
-            righe.append({'pos': str(len(righe) + 1), 'cod_fci': cod if CODICE.fullmatch(cod) else '', 'anno': str(d.get('Age') or ''),
-                          'nome': re.sub(r'\s+', ' ', f"{d['LastName']} {d.get('FirstName') or ''}").strip().upper(), 'club': str(d.get('Team') or '').strip()})
-        gruppi.append({'gruppo': nome, 'sesso': 'F' if c['gender'] == 'Women' else 'M', 'righe': righe})
+            chi = {'cod_fci': cod if CODICE.fullmatch(cod) else '', 'anno': str(d.get('Age') or ''),
+                   'nome': re.sub(r'\s+', ' ', f"{d['LastName']} {d.get('FirstName') or ''}").strip().upper(), 'club': str(d.get('Team') or '').strip()}
+            partiti.append({**chi, 'bib': int(pett)})
+            if d['status'] == 'Finisher':
+                righe.append({'pos': str(len(righe) + 1), **chi})
+        gruppi.append({'gruppo': nome, 'sesso': 'F' if c['gender'] == 'Women' else 'M', 'righe': righe, 'partiti': partiti})
     return p.get('raceAddress') or '', gruppi
+
+
+_LIVE = {}                                  # nello stesso giro servono sia agli arrivi sia ai partenti: si scaricano una volta
 
 
 def live_del_giorno(sessione, data):
     """-> [(localita', gruppi)], una voce per partenza. Nessuna pagina per quella data: lista vuota."""
+    if data not in _LIVE:
+        _LIVE[data] = _scarica_live(sessione, data)
+    return _LIVE[data]
+
+
+def _scarica_live(sessione, data):
     r = sessione.get(f"{BASE_LIVE}{data.replace('-', '')}/", timeout=25)
     if r.status_code == 404:
         return []
@@ -182,8 +194,8 @@ def live_del_giorno(sessione, data):
     return out
 
 
-def arrivi_live(sessione, gare, mappa_categoria, norm):
-    """gare di una data ancora senza PDF -> {fci_id: righe}. La gara si riconosce dalla localita' del calendario FCI."""
+def _live_per_gara(sessione, gare, norm):
+    """gare di una data -> {fci_id: gruppi}. La gara si riconosce dalla localita' del calendario FCI."""
     gruppi = {}
     for luogo, g in live_del_giorno(sessione, gare[0]['data']):
         dove = [x for x in gare if norm(x.get('luogo') or '') and norm(luogo).startswith(norm(x['luogo']))]
@@ -191,8 +203,23 @@ def arrivi_live(sessione, gare, mappa_categoria, norm):
             gruppi.setdefault(dove[0]['fci_id'], []).extend(g)
         elif g:
             print(f"segreteriagare live {gare[0]['data']}: gara non riconosciuta ({luogo})", flush=True)
+    return gruppi
+
+
+def partenti_live(sessione, gare, mappa_categoria, norm):
+    """gare di una data -> {fci_id: righe con il pettorale} di chi e' partito, ritirati compresi."""
     out = {}
-    for rid, g in gruppi.items():
+    for rid, g in _live_per_gara(sessione, gare, norm).items():
+        righe = righe_per_gara([{**x, 'righe': x['partiti']} for x in g if not x['gruppo'].upper().startswith('ARRIVO')], mappa_categoria)
+        if righe:
+            out[rid] = righe
+    return out
+
+
+def arrivi_live(sessione, gare, mappa_categoria, norm):
+    """gare di una data ancora senza PDF -> {fci_id: righe}."""
+    out = {}
+    for rid, g in _live_per_gara(sessione, gare, norm).items():
         righe = righe_per_gara(g, mappa_categoria)
         print(f"segreteriagare live {gare[0]['data']}: {len(righe)} piazzamenti -> gara {rid}", flush=True)
         if righe:

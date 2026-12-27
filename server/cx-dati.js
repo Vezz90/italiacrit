@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILE = ['calendar.json', 'results.json', 'athletes.json', 'dettagli.json', 'review.json'];
+const FILE = ['calendar.json', 'results.json', 'athletes.json', 'dettagli.json', 'partenti.json', 'review.json'];
 const OBBLIGATORI = new Set(['calendar.json', 'results.json', 'athletes.json']);
 const RICONTROLLO = 11 * 60e3;   // la copia intermedia di GitHub Pages puo restare vecchia fino a 10 minuti: si riscarica una volta
 
