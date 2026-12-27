@@ -67,7 +67,9 @@ function buildCx(cal, res, corrections = {}, { regionali = new Set(), squadra = 
     const all = gs.flat();
     if (gs.length < 2 || new Set(all.map(x => parseInt(x.pos, 10))).size === all.length) continue;
     const yr = (x) => parseInt((String(x.gruppo).match(/(\d)\s*$/) || [0, 0])[1], 10) || 0;
-    all.sort((a, b) => (parseInt(a.pos, 10) - parseInt(b.pos, 10)) || (yr(b) - yr(a))).forEach((x, i) => { x._pc = i + 1; });
+    // partenza unica con l'ordine d'arrivo vero (SegreteriaGare): vale quello
+    const veri = all.every(x => x.arrivo > 0) && new Set(all.map(x => x.arrivo)).size === all.length;
+    all.sort((a, b) => veri ? a.arrivo - b.arrivo : (parseInt(a.pos, 10) - parseInt(b.pos, 10)) || (yr(b) - yr(a))).forEach((x, i) => { x._pc = i + 1; });
   }
   const rows = [];
   const calendar = [...new Map((cal || []).filter(g => g.data).map(g => {

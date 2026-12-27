@@ -44,3 +44,11 @@ test('ciclocross: le righe a mano riempiono i posti che la FCI lascia vuoti (str
   unisci(dati, manuali); unisci(dati, manuali);   // due volte: niente doppioni
   assert.deepStrictEqual([...aggiunte(dati.res)], attesi);
 });
+
+test('Allievi 1° e 2° anno partiti insieme: vale l\'ordine d\'arrivo vero, se c\'e per tutti', () => {
+  const cal = [{ fci_id: '1', nome: 'Prova', data: '2026-12-27', regione: 'TOSCANA' }];
+  const r = (chi, gruppo, pos, arrivo) => ({ gara: '1', data: '2026-12-27', cat: 'AL_M', gruppo, pos: String(pos), atleta_id: chi, nome: chi.replace('_', ' '), club: 'X', ...(arrivo ? { arrivo } : {}) });
+  const ordine = l => buildCx(cal, l).rows.sort((a, b) => a.posizione - b.posizione).map(x => x.atleta_id).join();
+  assert.strictEqual(ordine([r('F_E', 'AL1', 1, 1), r('M_L', 'AL1', 2, 6), r('F_M', 'AL2', 1, 2), r('G_F', 'AL2', 2, 3)]), 'F_E,F_M,G_F,M_L');
+  assert.strictEqual(ordine([r('F_E', 'AL1', 1, 1), r('M_L', 'AL1', 2), r('F_M', 'AL2', 1, 2), r('G_F', 'AL2', 2, 3)]), 'F_M,F_E,G_F,M_L');
+});

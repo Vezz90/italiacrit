@@ -1061,6 +1061,11 @@ async function readDataJsonFromGH(file, { fresh = false } = {}) {
   }
 }
 
+// Copia dei dati del ciclocross su Render: si aggiorna da sola dal dominio, senza riavvii (vedi cx-dati.js)
+const _cxCopia = require('./cx-dati').creaCxDati({ dir: path.join(DATA_DIR, 'ciclocross'), sito: SITE_URL, dopo: files => files.forEach(f => delete _ghCache[f]) });
+const _cxCopiaAggiorna = () => _cxCopia.aggiorna().then(ok => { if (ok) console.log('[cx-dati] copia aggiornata'); }, e => console.warn('[cx-dati]', e.message));
+if (process.env.RENDER) { setTimeout(_cxCopiaAggiorna, 20e3).unref(); setInterval(_cxCopiaAggiorna, 3 * 60e3).unref(); }   // solo online: in locale riscriverebbe i file del progetto
+
 async function getEntityPhoto(type, id) {
   try {
     const ov = await queries.getEntityOverrides(type, id);
@@ -5453,6 +5458,7 @@ const SCRAPE_NOTIFY_TOKEN = process.env.SCRAPE_NOTIFY_TOKEN || '';
 app.post('/api/internal/notify-results', async (req, res) => {
   try {
     if (!SCRAPE_NOTIFY_TOKEN || req.headers['x-notify-token'] !== SCRAPE_NOTIFY_TOKEN) return res.status(403).json({ error: 'token non valido' });
+    if (process.env.RENDER) await _cxCopiaAggiorna();   // prima della notifica: chi la apre deve gia' trovare i risultati
     const { count, title, body } = req.body || {};
     const r = await sendPushToAll({
       title: title || '🏁 Nuovi risultati disponibili',

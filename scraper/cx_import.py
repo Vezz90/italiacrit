@@ -405,7 +405,16 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
                 noto = noti.get(cod)
                 trovati[rid].append({'gara': rid, 'data': data, 'cat': x['cat'], 'gruppo': x['gruppo'], 'pos': x['pos'], 'cod_fci': cod,
                                      'atleta_id': noto['atleta_id'] if noto else aid, 'nome': noto['nome'] if noto else x['nome'],
-                                     'club': x['club'], 'cat_fci': '', 'fonte': 'segreteriagare'})
+                                     'club': x['club'], 'cat_fci': '', 'fonte': 'segreteriagare', **({'arrivo': x['arrivo']} if x.get('arrivo') else {})})
+    # ordine d'arrivo unico di 1° e 2° anno: la FCI non lo pubblica, quindi resta quello di SegreteriaGare anche sulle sue righe
+    ordine = {}
+    for r in [x for l in prev_results.values() for x in l] + [x for l in trovati.values() for x in l]:
+        if r.get('arrivo'):
+            ordine[(r['gara'], r['cat'], r['cod_fci'])] = ordine[(r['gara'], r['cat'], r['atleta_id'])] = r['arrivo']
+    for r in results:
+        a = ordine.get((r['gara'], r['cat'], r['cod_fci'])) or ordine.get((r['gara'], r['cat'], r['atleta_id']))
+        if a:
+            r['arrivo'] = a
     n = 0
     for rid, righe in trovati.items():
         per_cat = collections.defaultdict(list)

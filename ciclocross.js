@@ -340,7 +340,9 @@
       const gs = Object.values(grp), all = gs.flat();
       if (gs.length < 2 || new Set(all.map(x => parseInt(x.pos, 10))).size === all.length) continue;   // una sola classifica, o già fette di una generale: posizioni della gara
       const yr = (x) => parseInt((String(x.gruppo).match(/(\d)\s*$/) || [0, 0])[1], 10) || 0;
-      all.slice().sort((a, b) => (parseInt(a.pos, 10) - parseInt(b.pos, 10)) || (yr(b) - yr(a))).forEach((x, i) => { x._pc = i + 1; });
+      // partenza unica con l'ordine d'arrivo vero (SegreteriaGare): vale quello
+      const veri = all.every(x => x.arrivo > 0) && new Set(all.map(x => x.arrivo)).size === all.length;
+      all.slice().sort((a, b) => veri ? a.arrivo - b.arrivo : (parseInt(a.pos, 10) - parseInt(b.pos, 10)) || (yr(b) - yr(a))).forEach((x, i) => { x._pc = i + 1; });
     }
     for (const r of res) {
       const g = gare[r.gara]; if (!g) continue;

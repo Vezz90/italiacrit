@@ -79,9 +79,9 @@ def leggi(contenuto):
                 t = _pagina_evodata((page.extract_text() or '').split('\n'), gruppi)
                 titolo = titolo or t or ''
                 continue
-            m = next((m for m in (re.match(r'(.+) \((Men|Women)\)$', t) for t in testi[:i]) if m), None)
-            if not m:
-                continue                    # "(Open)" = arrivo di tutte le categorie insieme
+            m = next((m for m in (re.match(r'(.+) \((Men|Women|Open)\)$', t) for t in testi[:i]) if m), None)
+            if not m or (m.group(2) == 'Open' and not m.group(1).upper().startswith('ARRIVO')):
+                continue                    # "ARRIVO ... (Open)" = arrivo di tutte le categorie insieme: da' solo l'ordine (vedi ordine_unico)
             titolo = titolo or testi[0]
             x_squadra = next(w['x0'] for w in linee[i] if w['text'] == 'Team') - 1
             x_naz = next(w['x0'] for w in linee[i] if w['text'].startswith('Nat')) - 1
@@ -99,6 +99,20 @@ def leggi(contenuto):
     return titolo, list(gruppi.values())
 
 
+def ordine_unico(gruppi, righe):
+    """Allievi 1° e 2° anno partono insieme ma hanno due classifiche, tutte e due dal 1° posto: "arrivo" e' il posto nella classifica
+    della partenza ("ARRIVO ..."), con cui il sito li mette in fila. Solo se tutta la categoria sta nella stessa partenza."""
+    chi = lambda r: r['cod_fci'] or r['nome']
+    partenze = [{chi(r): int(r['pos']) for r in g['righe']} for g in gruppi if g['gruppo'].upper().startswith('ARRIVO')]
+    for cat in {r['cat'] for r in righe}:
+        l = [r for r in righe if r['cat'] == cat]
+        posti = next((p for p in partenze if all(chi(r) in p for r in l)), None)
+        if posti and len({r['gruppo'] for r in l}) > 1:
+            for r in l:
+                r['arrivo'] = posti[chi(r)]
+    return righe
+
+
 def righe_per_gara(gruppi, mappa_categoria):
     """Righe delle sole categorie agoniste. Con la classifica OPEN, quelle separate di Elite e Under 23 sono doppioni."""
     utili = []
@@ -109,8 +123,8 @@ def righe_per_gara(gruppi, mappa_categoria):
         if cat:
             utili.append((cat.rsplit('_', 1)[0] + '_' + g['sesso'], g))
     con_open = {cat for cat, g in utili if 'OPEN' in g['gruppo'].upper()}
-    return [{**r, 'cat': cat, 'gruppo': g['gruppo']} for cat, g in utili
-            if cat not in con_open or 'OPEN' in g['gruppo'].upper() for r in g['righe']]
+    return ordine_unico(gruppi, [{**r, 'cat': cat, 'gruppo': g['gruppo']} for cat, g in utili
+                                 if cat not in con_open or 'OPEN' in g['gruppo'].upper() for r in g['righe']])
 
 
 def _parole(nome, norm):
@@ -139,8 +153,8 @@ def leggi_live(pagina):
     gruppi = []
     for c in p.get('catDetails') or []:
         nome = re.sub(r' \((Men|Women|Open)\)$', '', c.get('name') or '')
-        if c.get('gender') not in ('Men', 'Women') or nome == 'All':
-            continue                        # "Open" = arrivo di tutte le categorie insieme
+        if nome == 'All' or (c.get('gender') not in ('Men', 'Women') and not nome.upper().startswith('ARRIVO')):
+            continue                        # "ARRIVO ... (Open)" = arrivo di tutte le categorie insieme: da' solo l'ordine (vedi ordine_unico)
         righe = []
         for pett in c.get('pos') or []:
             d = p['data'].get(str(pett)) or {}
