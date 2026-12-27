@@ -154,15 +154,16 @@
       w._sl = true; window._switchGaraTab = w;
     }
   }
+  // dove attaccare le schede: il tasto Albo d'oro o, nelle gare in programma (che non hanno schede), un gruppo aggiunto qui
+  function ancora() {
+    var albo = document.getElementById('tab-albo') || document.getElementById('sl-gruppo'); if (albo) return albo;
+    var testa = document.querySelector('main .gara-wrap > .race-header');
+    if (!testa || document.getElementById('gara-results-panel')) return null;
+    var gr = document.createElement('div'); gr.className = 'tab-group'; gr.innerHTML = '<span id="sl-gruppo"></span>'; testa.parentNode.insertBefore(gr, testa.nextSibling);
+    return gr.firstChild;
+  }
   function decorate() {
-    var albo = document.getElementById('tab-albo'); var id = garaId();
-    if (!albo && id) {   // gara in programma: la pagina del sito non ha schede, si aggiunge un gruppo per gli elenchi
-      var testa = document.querySelector('main .gara-wrap > .race-header');
-      if (testa && !document.getElementById('gara-results-panel')) {
-        albo = document.getElementById('sl-gruppo');
-        if (!albo) { var gr = document.createElement('div'); gr.className = 'tab-group'; gr.innerHTML = '<span id="sl-gruppo"></span>'; testa.parentNode.insertBefore(gr, testa.nextSibling); albo = gr.firstChild; }
-      }
-    }
+    var id = garaId(), albo = id && ancora();
     if (!albo || !id || albo.getAttribute('data-sl') === id) return;
     albo.setAttribute('data-sl', id);
     hook();
@@ -170,7 +171,7 @@
       if (document.getElementById('sl-tab-iscritti') || document.getElementById('sl-tab-partenti')) return;
       var ai = d.iscritti || [], ap = d.partenti || [];
       if (!ai.length && !ap.length) return;
-      if (!albo.isConnected) return;
+      var albo = ancora(); if (!albo) return;   // il sito puo' aver ridisegnato la pagina mentre l'elenco arrivava
       var holder = document.getElementById('gara-results-panel') || albo.parentNode;
       [['iscritti', 'Iscritti', ai], ['partenti', 'Partenti', ap]].forEach(function (x) {
         if (!x[2].length) return;
