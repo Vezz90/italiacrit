@@ -3486,10 +3486,14 @@ app.get('/api/data/manual-athletes', async (req, res) => {
 
 // ── Elenchi iscritti / partenti (SegreteriaGare) ────────────────────────────
 // Pubblico: gli elenchi collegati a una gara (tabella startlists, caricata da segreteriagare-load.js).
+// Con l'id del calendario (senza categoria: gare in programma o ancora senza classifica) si danno quelli di tutte le categorie.
+const _SL_CATEGORIE = ['ELI', 'JUN', 'AL', 'ES2', 'ES1'].flatMap(c => [c + '_M', c + '_F']);
 app.get('/api/startlists/:gara_id', async (req, res) => {
   try {
-    const { data, error } = await supabase.from('startlists').select('kind, bib, athlete_name, athlete_id, team_name, team_id, nat, cat_code, source_event')
-      .eq('gara_id', req.params.gara_id).order('bib', { ascending: true }).limit(2000);
+    const id = req.params.gara_id;
+    const ids = /_\d{4}-\d{2}-\d{2}$/.test(id) ? [id, ..._SL_CATEGORIE.map(c => id + '_' + c)] : [id];
+    const { data, error } = await supabase.from('startlists').select('gara_id, kind, bib, athlete_name, athlete_id, team_name, team_id, nat, cat_code, source_event')
+      .in('gara_id', ids).order('bib', { ascending: true }).limit(2000);
     if (error) throw error;
     const out = { iscritti: [], partenti: [] };
     for (const r of data || []) (out[r.kind] || (out[r.kind] = [])).push(r);

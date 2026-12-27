@@ -386,7 +386,7 @@ def aggiungi_segreteriagare(results, calendario, prev_results, dal, al):
             continue
         try:
             import cx_segreteriagare as sg
-            letti = sg.arrivi(S, gare, mappa_categoria, norm_txt)
+            letti = sg.arrivi(S, gare, mappa_categoria, norm_txt, live=data >= dal)
         except Exception as e:                      # SegreteriaGare non risponde: restano le righe del giro prima
             print(f'segreteriagare {data}: non letto ({e})', flush=True)
             continue

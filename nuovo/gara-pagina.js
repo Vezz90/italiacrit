@@ -346,11 +346,15 @@
   const c_e = nome => { const n = [...ospite.children].find(x => x.getAttribute('slot') === nome); return !!n && (n.children.length > 0 || testo(n).length > 0); };
 
   const comandiGestione = D => D.gestione.length ? `<section class="card gestione-alta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
+  // ordine d'arrivo letto da SegreteriaGare: si dice con il loro logo, come negli elenchi iscritti e partenti
+  const fonteSG = () => window.ICS_LOGO_SG && (globalData.resultsRaw || []).some(r => r.fonte === 'segreteriagare' && r.gara_id === aperta())
+    ? `<p class="fonte-sg" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:14px 0 0;font-size:.8rem;opacity:.9">fonte ${window.ICS_LOGO_SG.replace('class="sl-logo"', 'class="sl-logo" style="width:auto;height:44px;display:block"')}</p>` : '';
   function corpo(D) {
     const filtrate = D.righe.map((r, i) => ({ r, i })).filter(x => !cerca || (x.r.nome + ' ' + x.r.squadra).toLowerCase().includes(cerca.toLowerCase()));
+    if (D.programma && (scheda === 'Iscritti' || scheda === 'Partenti')) return riquadro(scheda.toLowerCase(), scheda, 'tutta');
     if (D.programma) return dalCalendario(D) + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${conFci ? '' : informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
     const campioni = [...ospite.children].filter(n => /^campione/.test(n.getAttribute('slot') || '')).map(n => riquadro(n.getAttribute('slot'), '', 'tutta')).join('');
-    if (scheda === 'Risultati') return campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria) : tabella(filtrate, true)}</div></section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}`;
+    if (scheda === 'Risultati') return campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria) : tabella(filtrate, true)}</div>${fonteSG()}</section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}`;
     if (scheda === 'Info Gara') return dalCalendario(D) + (conFci ? '' : informazioni(D.schedaInfo)) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
     if (scheda === 'Albo d’oro') return riquadro('albo', '', 'tutta');
     if (scheda === 'Iscritti' || scheda === 'Partenti') return riquadro(scheda.toLowerCase(), scheda, 'tutta');
@@ -403,7 +407,7 @@
     const categoria = D.programma ? '' : D.meta[1] || '';
     const resto = D.programma ? etichette : D.meta.filter((x, i) => i !== 1).map(x => x === x.toLowerCase() ? bello(x) : x);
     const iscritti = D.extra.map(b => testo(b).replace(/[^\p{L} ]/gu, '').trim());
-    const schede = D.programma ? [] : ['Panoramica', 'Risultati', 'Info Gara', ...iscritti, ...(D.senzaAlbo ? [] : ['Albo d’oro'])];
+    const schede = D.programma ? (iscritti.length ? ['Panoramica', ...iscritti] : []) : ['Panoramica', 'Risultati', 'Info Gara', ...iscritti, ...(D.senzaAlbo ? [] : ['Albo d’oro'])];
     if (!schede.includes(scheda)) scheda = 'Panoramica';
     radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('gare')}${barra(D, id)}
       <main class="wrap">

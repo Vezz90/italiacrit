@@ -366,6 +366,7 @@
         team: tm.nome, team_id: tm.id, tempo: r.tempo || '', km: '', media: '', punti_base: pb, punti_effettivi: pb * mult, _scrape_seq: ++seq };
       if (r.manuale) { row._manual = true; row._manualId = r._manualId; }
       if (r.staffetta) { row.staffetta = true; row.relay = 'REL_' + r.gara; row.gruppo = r.gruppo || ''; }
+      if (r.fonte) row.fonte = r.fonte;                    // 'segreteriagare': la pagina gara mostra il loro logo
       resultsRaw.push(row);
 
       const a = athletes[r.atleta_id] ||= { id: r.atleta_id, nome, cognome, team_attuale: tm.nome, team_id: tm.id, categoria: code, genere: gen, punti_totali: 0, risultati: [], _last: '' };

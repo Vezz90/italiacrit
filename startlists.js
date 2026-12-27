@@ -47,7 +47,18 @@
     Object.keys(a).forEach(function (id) { var k = parole(id.replace(/_/g, ' ')); m[k] = k in m ? '' : id; });
     return m;
   }
-  function elenco(rows, tipo) {
+  // gara aperta senza categoria (in programma o ancora senza classifica): un titolo e un elenco per ogni categoria
+  var ORDINE = ['ELI_M', 'ELI_F', 'JUN_M', 'JUN_F', 'AL_M', 'AL_F', 'ES2_M', 'ES2_F', 'ES1_M', 'ES1_F'];
+  function categoria(r) { return (String(r.gara_id || '').match(/_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/) || [])[1] || ''; }
+  function elenchi(rows, tipo) {
+    var per = {}; rows.forEach(function (r) { var c = categoria(r); (per[c] || (per[c] = [])).push(r); });
+    var cat = Object.keys(per).sort(function (a, b) { return ORDINE.indexOf(a) - ORDINE.indexOf(b); });
+    if (cat.length < 2) return elenco(rows, tipo);
+    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + ' · <strong>' + cat.length + '</strong> categorie</p><span>fonte ' + LOGO_SG + '</span></div>' + cat.map(function (c) {
+      return '<h3 class="sl-cat">' + esc(typeof catLabel === 'function' ? catLabel(c) : c) + '</h3>' + elenco(per[c], tipo, true);
+    }).join('');
+  }
+  function elenco(rows, tipo, senzaFonte) {
     if (!rows.length) return '<div class="empty-state">Nessun elenco disponibile</div>';
     var sito = squadreSito(), teams = gd('teams'), atleti = gd('athletes'), nomi = atletiSito(), gruppi = {}, daScheda = 0;
     var senzaNome = [];
@@ -104,12 +115,12 @@
       return '<section class="sl-team' + (senza ? ' sl-noteam' : '') + '" style="--sl-c:' + (senza ? '#9aa4b2' : COLORI[h % COLORI.length]) + '"><h4>' + (g.id ? '<a href="#/team/' + encodeURIComponent(g.id) + '">' + titolo + '</a>' : titolo) + '</h4><ul>' + g.atleti.map(riga).join('') + '</ul></section>';
     };
     var nota = daScheda ? '<p class="sl-nota">* L’elenco non riporta la squadra: è quella della scheda dell’atleta.</p>' : '';
-    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + (nSq ? ' · <strong>' + nSq + '</strong> squadre' : '') + '</p><span>fonte ' + LOGO_SG + '</span></div><div class="sl-grid">' + lista.map(card).join('') + '</div>' + nota;
+    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + (nSq ? ' · <strong>' + nSq + '</strong> squadre' : '') + '</p>' + (senzaFonte ? '' : '<span>fonte ' + LOGO_SG + '</span>') + '</div><div class="sl-grid">' + lista.map(card).join('') + '</div>' + nota;
   }
   function stile() {
     if (document.getElementById('sl-style')) return;
     var st = document.createElement('style'); st.id = 'sl-style';
-    st.textContent = '.sl-nota{font-size:.75rem;color:var(--text-muted);margin:10px 0 0}.sl-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:.85rem;color:var(--text-muted);margin:10px 0 14px}.sl-sum p{margin:0}.sl-sum strong{color:var(--text-primary)}.sl-sum span{display:inline-flex;align-items:center;gap:8px;font-size:.8rem}.sl-logo-link{display:inline-block;line-height:0;border-radius:8px}.sl-logo-link:hover .sl-logo{box-shadow:0 0 0 2px #e31e24}.sl-logo{height:64px;width:auto;max-width:70vw;object-fit:contain;vertical-align:middle;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}' +
+    st.textContent = '.sl-cat{font-size:1rem;margin:22px 0 0;color:var(--text-primary)}.sl-nota{font-size:.75rem;color:var(--text-muted);margin:10px 0 0}.sl-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:.85rem;color:var(--text-muted);margin:10px 0 14px}.sl-sum p{margin:0}.sl-sum strong{color:var(--text-primary)}.sl-sum span{display:inline-flex;align-items:center;gap:8px;font-size:.8rem}.sl-logo-link{display:inline-block;line-height:0;border-radius:8px}.sl-logo-link:hover .sl-logo{box-shadow:0 0 0 2px #e31e24}.sl-logo{height:64px;width:auto;max-width:70vw;object-fit:contain;vertical-align:middle;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}' +
       '.sl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}' +
       '.sl-team{background:var(--bg-card,#fff);border:1px solid var(--border-subtle,#dde2ea);border-top:3px solid var(--sl-c);border-radius:6px;overflow:hidden;min-width:0}' +
       '.sl-noteam{grid-column:1/-1}.sl-noteam ul{columns:3 220px;column-gap:24px}' +
@@ -145,6 +156,13 @@
   }
   function decorate() {
     var albo = document.getElementById('tab-albo'); var id = garaId();
+    if (!albo && id) {   // gara in programma: la pagina del sito non ha schede, si aggiunge un gruppo per gli elenchi
+      var testa = document.querySelector('main .gara-wrap > .race-header');
+      if (testa && !document.getElementById('gara-results-panel')) {
+        albo = document.getElementById('sl-gruppo');
+        if (!albo) { var gr = document.createElement('div'); gr.className = 'tab-group'; gr.innerHTML = '<span id="sl-gruppo"></span>'; testa.parentNode.insertBefore(gr, testa.nextSibling); albo = gr.firstChild; }
+      }
+    }
     if (!albo || !id || albo.getAttribute('data-sl') === id) return;
     albo.setAttribute('data-sl', id);
     hook();
@@ -152,7 +170,8 @@
       if (document.getElementById('sl-tab-iscritti') || document.getElementById('sl-tab-partenti')) return;
       var ai = d.iscritti || [], ap = d.partenti || [];
       if (!ai.length && !ap.length) return;
-      var holder = document.getElementById('gara-results-panel'); if (!holder) return;
+      if (!albo.isConnected) return;
+      var holder = document.getElementById('gara-results-panel') || albo.parentNode;
       [['iscritti', 'Iscritti', ai], ['partenti', 'Partenti', ap]].forEach(function (x) {
         if (!x[2].length) return;
         var b = document.createElement('button'); b.id = 'sl-tab-' + x[0]; b.className = 'tab-btn'; b.type = 'button';
@@ -160,7 +179,7 @@
         b.onclick = function () { window._switchGaraTab(x[0]); };
         albo.parentNode.insertBefore(b, albo);
         var p = document.createElement('div'); p.id = 'sl-panel-' + x[0]; p.style.display = 'none'; p.style.marginTop = '8px';
-        stile(); p.innerHTML = elenco(x[2], x[0]);
+        stile(); p.innerHTML = elenchi(x[2], x[0]);
         holder.parentNode.insertBefore(p, holder.nextSibling);
       });
     }
@@ -201,5 +220,7 @@
     host.parentNode.insertBefore(sec, host.nextSibling);
   }
   function init() { new MutationObserver(function () { clearTimeout(init._t); init._t = setTimeout(function () { decorate(); decorateAthlete(); }, 80); }).observe(document.body, { childList: true, subtree: true }); decorate(); decorateAthlete(); }
+  // la pagina gara mette lo stesso logo sugli ordini d'arrivo letti da loro
+  window.ICS_LOGO_SG = LOGO_SG;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

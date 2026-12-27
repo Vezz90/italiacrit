@@ -5,10 +5,13 @@ Li usa cx_import.py per le gare che sulla pagina FCI non hanno ancora la classif
 a volte il giorno dopo. Quando la FCI pubblica una categoria vale la sua, ma nei posti che lascia vuoti restano quelli del
 PDF: la FCI non pubblica gli stranieri. Il PDF ha il codice tesserato FCI ("License"), quindi i corridori si riconoscono dal
 codice e non dal nome; nei PDF di EvoData (es. Trofeo Citta' di Firenze) il codice manca e vale il nome.
+
+Finche' il PDF non c'e' si leggono le pagine "Live timing" (CrossMgr) delle partenze gia' concluse: hanno gli stessi dati.
 """
-import io, re, datetime
+import io, json, re, datetime
 
 BASE = 'https://www.segreteriagare.it/gare'
+BASE_LIVE = 'https://www.segreteriagare.it/results'
 NOMI_FILE = ('CXCC', 'ICXCC', 'NCXCC')      # gara unica; internazionale e sua abbinata nazionale nello stesso giorno
 RIGA = re.compile(r'(?:(?P<nat>[A-Z]{3}) )?(?P<cat>\D.*?) ?(?P<anno>(?:19|20)\d\d) (?P<sesso>Men|Women)(?: (?P<resto>.*))?$')
 CODICE = re.compile(r'(?:[A-Z]\d{6}|\d{6}[A-Z]|[A-Z]{2}\d{5})')
@@ -125,8 +128,66 @@ def scegli_gara(titolo, gare, norm):
     return voti[0][2]
 
 
-def arrivi(sessione, gare_del_giorno, mappa_categoria, norm):
-    """gare_del_giorno: tutte le gare del calendario di una data -> {fci_id: righe}."""
+def leggi_live(pagina):
+    """Pagina CrossMgr di una partenza -> (localita', gruppi come leggi()). Gruppi vuoti se la gara non e' finita."""
+    m = re.search(r'\bpayload\s*=\s*(?=\{)', pagina)
+    if not m:
+        return '', []
+    p = json.JSONDecoder().raw_decode(pagina[m.end():])[0]
+    if not p.get('raceIsFinished') or p.get('raceIsRunning') or p.get('isLive'):
+        return p.get('raceAddress') or '', []
+    gruppi = []
+    for c in p.get('catDetails') or []:
+        nome = re.sub(r' \((Men|Women|Open)\)$', '', c.get('name') or '')
+        if c.get('gender') not in ('Men', 'Women') or nome == 'All':
+            continue                        # "Open" = arrivo di tutte le categorie insieme
+        righe = []
+        for pett in c.get('pos') or []:
+            d = p['data'].get(str(pett)) or {}
+            if d.get('status') != 'Finisher' or not d.get('LastName'):
+                continue
+            cod = str(d.get('License') or '').strip()
+            righe.append({'pos': str(len(righe) + 1), 'cod_fci': cod if CODICE.fullmatch(cod) else '', 'anno': str(d.get('Age') or ''),
+                          'nome': re.sub(r'\s+', ' ', f"{d['LastName']} {d.get('FirstName') or ''}").strip().upper(), 'club': str(d.get('Team') or '').strip()})
+        gruppi.append({'gruppo': nome, 'sesso': 'F' if c['gender'] == 'Women' else 'M', 'righe': righe})
+    return p.get('raceAddress') or '', gruppi
+
+
+def live_del_giorno(sessione, data):
+    """-> [(localita', gruppi)], una voce per partenza. Nessuna pagina per quella data: lista vuota."""
+    r = sessione.get(f"{BASE_LIVE}{data.replace('-', '')}/", timeout=25)
+    if r.status_code == 404:
+        return []
+    r.raise_for_status()
+    out = []
+    for f in sorted(set(re.findall(r'href="(' + re.escape(data) + r'-[\w-]+\.html)"', r.text))):
+        x = sessione.get(f"{BASE_LIVE}{data.replace('-', '')}/{f}", timeout=25)
+        x.raise_for_status()
+        x.encoding = 'utf-8'
+        out.append(leggi_live(x.text))
+    return out
+
+
+def arrivi_live(sessione, gare, mappa_categoria, norm):
+    """gare di una data ancora senza PDF -> {fci_id: righe}. La gara si riconosce dalla localita' del calendario FCI."""
+    gruppi = {}
+    for luogo, g in live_del_giorno(sessione, gare[0]['data']):
+        dove = [x for x in gare if norm(x.get('luogo') or '') and norm(luogo).startswith(norm(x['luogo']))]
+        if len(dove) == 1:
+            gruppi.setdefault(dove[0]['fci_id'], []).extend(g)
+        elif g:
+            print(f"segreteriagare live {gare[0]['data']}: gara non riconosciuta ({luogo})", flush=True)
+    out = {}
+    for rid, g in gruppi.items():
+        righe = righe_per_gara(g, mappa_categoria)
+        print(f"segreteriagare live {gare[0]['data']}: {len(righe)} piazzamenti -> gara {rid}", flush=True)
+        if righe:
+            out[rid] = righe
+    return out
+
+
+def arrivi(sessione, gare_del_giorno, mappa_categoria, norm, live=False):
+    """gare_del_giorno: tutte le gare del calendario di una data -> {fci_id: righe}. live: senza PDF si prova il Live timing."""
     out = {}
     for nome, contenuto in pdf_del_giorno(sessione, gare_del_giorno[0]['data']):
         titolo, gruppi = leggi(contenuto)
@@ -138,4 +199,10 @@ def arrivi(sessione, gare_del_giorno, mappa_categoria, norm):
         print(f"segreteriagare {nome}: {titolo or 'formato non previsto'} | {len(righe)} piazzamenti -> gara {rid or 'non riconosciuta'}", flush=True)
         if rid:
             out[rid] = righe
+    senza = [g for g in gare_del_giorno if g['fci_id'] not in out]
+    if live and senza:
+        try:
+            out.update(arrivi_live(sessione, senza, mappa_categoria, norm))
+        except Exception as e:              # i PDF gia' letti restano validi
+            print(f"segreteriagare live {gare_del_giorno[0]['data']}: non letto ({e})", flush=True)
     return out
