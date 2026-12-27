@@ -1,0 +1,135 @@
+{
+ "serie": [
+  {
+   "slug": "trofeo-oro-in-euro",
+   "g": "F",
+   "chiavi": [
+    "ORO_IN_EURO__ELI_F",
+    "TROFEO_ORO_IN_EURO__ELI_F",
+    "TROFEO_ORO_IN_EURO_WOMEN_S_BIKE_RACE",
+    "TROFEO_ORO_IN_EURO_WOMEN_S_BIKE_RACE__ELI_F"
+   ],
+   "pagine": [
+    2025
+   ],
+   "ed": [
+    {
+     "y": 2025,
+     "d": "2025-03-09",
+     "n": "ORO IN EURO",
+     "p": [
+      [
+       "ELITE",
+       1,
+       "SWINKELS_KARLIJN",
+       "SWINKELS KARLIJN",
+       "UAE Team ADQ"
+      ],
+      [
+       "ELITE",
+       2,
+       "PIETERSE_PUCK",
+       "PIETERSE PUCK",
+       "Fenix-Deceuninck"
+      ],
+      [
+       "ELITE",
+       3,
+       "W_ODARCZYK_DOMINIKA",
+       "WŁODARCZYK DOMINIKA",
+       "UAE Team ADQ"
+      ]
+     ]
+    },
+    {
+     "y": 2024,
+     "d": "2024-03-03",
+     "n": "ORO IN EURO",
+     "p": [
+      [
+       "ELITE",
+       1,
+       "LONGO_BORGHINI_ELISA",
+       "LONGO BORGHINI ELISA",
+       "Lidl - Trek"
+      ],
+      [
+       "ELITE",
+       2,
+       "SWINKELS_KARLIJN",
+       "SWINKELS KARLIJN",
+       "UAE Team ADQ"
+      ],
+      [
+       "ELITE",
+       3,
+       "EDWARDS_RUTH",
+       "EDWARDS RUTH",
+       "Human Powered Health"
+      ]
+     ]
+    },
+    {
+     "y": 2023,
+     "d": "2023-03-05",
+     "n": "ORO IN EURO",
+     "p": [
+      [
+       "ELITE",
+       1,
+       "REALINI_GAIA",
+       "REALINI GAIA",
+       "Lidl - Trek"
+      ],
+      [
+       "ELITE",
+       2,
+       "SPRATT_AMANDA",
+       "SPRATT AMANDA",
+       "Lidl - Trek"
+      ],
+      [
+       "ELITE",
+       3,
+       "ALZINI_MARTINA",
+       "ALZINI MARTINA",
+       "Cofidis Women Team"
+      ]
+     ]
+    },
+    {
+     "y": 2022,
+     "d": "2022-03-06",
+     "n": "ORO IN EURO",
+     "p": [
+      [
+       "ELITE",
+       1,
+       "BERTIZZOLO_SOFIA",
+       "BERTIZZOLO SOFIA",
+       "UAE Team ADQ"
+      ],
+      [
+       "ELITE",
+       2,
+       "LACH_MARTA",
+       "LACH MARTA",
+       "Ceratizit-WNT Pro Cycling"
+      ],
+      [
+       "ELITE",
+       3,
+       "ZANARDI_SILVIA",
+       "ZANARDI SILVIA",
+       "Bepink"
+      ]
+     ]
+    }
+   ],
+   "nomi": [
+    "TROFEO ORO IN EURO",
+    "ORO IN EURO"
+   ]
+  }
+ ]
+}

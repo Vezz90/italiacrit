@@ -11598,12 +11598,12 @@ function _classYearRowHtml(anno) {
 // classifica nativa 2026 (vedi catLabel()).
 const _CICLISMO_CAT_ORDER = {
   ESORDIENTI1: 0, ESORDIENTI2: 1, ALLIEVI: 2, JUNIORES: 3, ELITE_UNDER23: 4,
-  DONNE_ESORDIENTI: 0, DONNE_ALLIEVE: 1, DONNE_JUNIORES: 2,
+  DONNE_ESORDIENTI: 0, DONNE_ALLIEVE: 1, DONNE_JUNIORES: 2, DONNE_ELITE: 3,
 };
 const _CICLISMO_CAT_LABEL = {
   ESORDIENTI1: 'Esordienti 1° Anno', ESORDIENTI2: 'Esordienti 2° Anno', ALLIEVI: 'Allievi',
   JUNIORES: 'Juniores', ELITE_UNDER23: 'Elite - U23',
-  DONNE_ESORDIENTI: 'Donne Esordienti', DONNE_ALLIEVE: 'Donne Allieve', DONNE_JUNIORES: 'Donne Juniores',
+  DONNE_ESORDIENTI: 'Donne Esordienti', DONNE_ALLIEVE: 'Donne Allieve', DONNE_JUNIORES: 'Donne Juniores', DONNE_ELITE: 'Donne Elite',
 };
 function _ciclismoCatLabel(c) { return _CICLISMO_CAT_LABEL[c] || String(c).replace(/_/g, ' '); }
 
@@ -18359,6 +18359,73 @@ function _alboLuogoKey(l) {
   const s = String(l || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’'`.\-–,;:()"\/#]/g, ' ').replace(/\s+/g, ' ').trim();
   return s.replace(/(^|\s)[A-Z]{2}$/, '').trim();
 }
+// Gare Elite che nell'archivio 2007-2025 non ci sono (Donne Elite internazionali): i podi stanno in data/albo/elite.json, una serie
+// per gara. "chiavi" = raceSeriesKey degli id con cui la gara compare nei risultati e nel calendario; "nomi" = nomi con cui la gara e' nota
+// (anche nelle categorie giovanili); "pagine" = anni con la pagina PRO_.
+let _alboEliteP = null;
+async function _alboElite(garaId, nome) {
+  if (!_alboEliteP) _alboEliteP = _dataFetch('data/albo/elite.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  const d = await _alboEliteP, pro = (String(garaId).match(/^PRO_(.+)_\d{4}$/) || [])[1], key = raceSeriesKey(garaId);
+  const base = _alboBase(nome || '');
+  return (d?.serie || []).find(s => pro ? s.slug === pro : s.chiavi.includes(key) || s.nomi.some(n => base === n || base.startsWith(n + ' '))) || null;
+}
+// La stessa gara in categorie diverse sta in un solo albo: data/albo/gruppi.json (scripts/build_albo_gruppi.py) collega le serie.
+let _alboGruppiP = null;
+function _alboGruppi() {
+  if (!_alboGruppiP) _alboGruppiP = _dataFetch('data/albo/gruppi.json').then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(d => { const m = new Map(); for (const g of (d?.gruppi || [])) for (const s of g) m.set(s, g); return m; });
+  return _alboGruppiP;
+}
+// Il nome da solo non dice quale gara sia ("Gran Premio della Liberazione"): serve anche una parola del luogo in comune
+const _ALBO_LUOGO_STOP = new Set('CITTA LOC LOCALITA FRAZ FRAZIONE DEL DELLA DELLE DEI DEGLI DELL DAL DALLA SUL SULLA SULL ALLA ALLO NEL NELLA MONTE BORGO VILLA CASTEL CASTELLO MARINA PONTE PORTO TORRE NUOVO NUOVA VAL VALLE LIDO PIEVE VENETO ROMANO TERME MARE ITALIA AUSTRIA FRANCIA SVIZZERA REPUBBLICA CECA ALBANIA BELGIO SLOVENIA CROAZIA VIA PIAZZA ZONA INDUSTRIALE CIRCUITO PARTENZA ARRIVO POGGIO COLLE CASALE'.split(' '));
+function _alboStessoLuogo(a, b) {
+  const la = _alboLuogoKey(a), lb = _alboLuogoKey(b);
+  if (!la || !lb) return false;
+  if (la === lb) return true;
+  const _senzaSanti = l => l.replace(/\b(S|SAN|SANTA|SANTO|SANT)\s+[A-Z]+/g, ' ');   // SAN MAURO PASCOLI e SAN MAURO TORINESE sono due posti
+  const t = new Set(_senzaSanti(la).split(' ').filter(x => x.length > 2 && !_ALBO_LUOGO_STOP.has(x) && !/^\d+$/.test(x)));
+  return _senzaSanti(lb).split(' ').some(x => t.has(x));
+}
+// campionati (un titolo per categoria), circuito nazionale del Bracciale e nomi che non dicono nulla: non si mescolano le categorie
+const _alboCampionato = base => /^CAMP(IONAT[OIE])?\b|\bBRACC?IALE\b/.test(base) || /^(PROVA |GARA )?(CRONO(METRO)?|CRONOSCALATA)( INDIVIDUALE| A SQUADRE)?$/.test(base);
+let _alboPerNomeC = null;
+function _alboPerNome(idx) {
+  if (!_alboPerNomeC) {
+    _alboPerNomeC = new Map();
+    for (const k in idx.index) { const [n, g, b, l] = k.split('|'); if (!_alboPerNomeC.has(n)) _alboPerNomeC.set(n, []); _alboPerNomeC.get(n).push({ g, b, l: l || '', sid: idx.index[k] }); }
+  }
+  return _alboPerNomeC;
+}
+// Tutte le edizioni della gara, di ogni categoria e sesso. certi = nomi che identificano la gara senza bisogno del luogo
+async function _alboTutte(nome, g, luogo, band, certi = []) {
+  const [idx, gruppi, man] = await Promise.all([_alboIndex(), _alboGruppi(), _alboManual()]);
+  if (!idx) return null;
+  const basi = [...new Set([_alboBase(nome), _alboBase(_raceBaseName(nome))])], lk = _alboLuogoKey(luogo), nomi = _alboPerNome(idx);
+  const soloSua = _alboCampionato(basi[0]), coda = [], visti = new Set();
+  const metti = sid => { if (sid && !visti.has(sid)) { visti.add(sid); coda.push(sid); } };
+  // la serie della sua categoria
+  metti(basi.map(b => idx.index[`${b}|${g}|${band}`] || (lk ? idx.index[`${b}|${g}|${band}|${lk}`] : null)).find(Boolean));
+  // stesso nome nelle altre categorie (o in un luogo scritto diversamente)
+  if (!soloSua) for (const b of [...basi, ...certi]) for (const x of (nomi.get(b) || [])) {
+    if (visti.has(x.sid)) continue;
+    if (certi.includes(b) || _alboStessoLuogo(luogo, x.l || (await _alboShard(idx, x.sid))?.luogo)) metti(x.sid);
+  }
+  const ed = new Map();
+  while (coda.length) {
+    const sid = coda.shift(), s = await _alboShard(idx, sid);
+    if (!s) continue;
+    if (!soloSua) (gruppi.get(sid) || []).forEach(metti);
+    // gare che l'admin ha dichiarato "stessa gara"
+    for (const m of (man.merges || [])) {
+      if (m.g !== s.g || (m.band && m.band !== s.band)) continue;
+      const k = (n, l) => idx.index[`${n}|${s.g}|${s.band}${l ? '|' + l : ''}`], sa = k(m.a, m.la), sb = k(m.b, m.lb);
+      if (sa === sid) metti(sb); else if (sb === sid) metti(sa);
+    }
+    // una gara con piu' categorie sta in piu' serie, ognuna con i suoi podi
+    for (const e of s.ed) { const id = String(e.id), c = ed.get(id); if (!c) ed.set(id, { ...e, p: [...(e.p || [])] }); else for (const p of (e.p || [])) if (!c.p.some(q => q[0] === p[0] && q[1] === p[1] && q[3] === p[3])) c.p.push(p); }
+  }
+  return ed.size ? { ed: [...ed.values()] } : null;
+}
 let _alboManualP = null;
 function _alboManual() {
   if (!_alboManualP) _alboManualP = apiCall('/data/albo-manual').catch(() => ({ merges: [] }));
@@ -18433,7 +18500,7 @@ function _alboEditionsFromSeries(s, skipYears) {
     }
     const w = podio[0] || {};
     const nome = _nomeGaraStorica(e.id, e.n || '');
-    out.push({ year: String(e.y), gara_id: 'CIC_' + e.id, data: e.d || '', nome, historic: true, partial: cats.some(c => byCat[c].length < 3), _cats: new Set(cats),
+    out.push({ year: String(e.y), gara_id: 'CIC_' + e.id, data: e.d || '', nome, historic: true, partial: cats.some(c => [1, 2, 3].some(n => !byCat[c].some(r => r.posizione === n))), _cats: new Set(cats),
       href: `#/gara/CIC_${e.id}${_slugify(`${nome} ${e.y}`) ? '-' + _slugify(`${nome} ${e.y}`) : ''}`,
       winner: { cognome: w.cognome || '', nome: w.nome || '', team: w.team || '', atleta_id: w.atleta_id || '' }, podio });
   }
@@ -18455,24 +18522,49 @@ async function _injectRaceAlboDoro(garaId, opts = {}) {
   await loadSeasonsIndex();
   const years = _availableSeasonYears();
   const isHistoricPage = String(garaId).startsWith('CIC_');
-  const key = isHistoricPage ? null : raceSeriesKey(garaId);
+  const _cxAlbo = globalData?.meta?.disciplina === 'ciclocross';
+  const _elite = _cxAlbo ? null : await _alboElite(garaId, opts.nomeGara);
+  const g2c = globalData?.garaToCalId || {};
+  // aperta dal calendario o dalla gara pro: l'id non dice la categoria, si usano quelli dei risultati
+  const questa = new Set([garaId]);
+  if (!isHistoricPage && !_alboBandOfGara(garaId)) {
+    const nativi = [...new Set((globalData?.resultsRaw || []).map(r => r.gara_id).filter(x => x && _alboBandOfGara(x) && g2c[x] === garaId))];
+    nativi.forEach(x => questa.add(x));
+    if (nativi.length) garaId = nativi[0];
+  }
+  const key = isHistoricPage ? null : _elite && !_alboBandOfGara(garaId) ? _elite.chiavi[0] : raceSeriesKey(garaId);
   const editions = [];
+  const _calDi = id => (globalData?.calendar || []).find(c => c.id === (g2c[id] || toCalId(id)));
+  const _alLuogo = opts.luogo || _calDi(garaId)?.luogo || _elite?.luogo || '';
+  const _basi = new Set([_alboBase(opts.nomeGara || ''), ...(_elite?.nomi || [])].filter(Boolean));
+  const _catNativa = id => { const m = String(id).match(/_(ELI|JUN|AL|ES1|ES2)_([MF])$/); return m ? { M: { ELI: 'ELITE_UNDER23', JUN: 'JUNIORES', AL: 'ALLIEVI', ES1: 'ESORDIENTI1', ES2: 'ESORDIENTI2' }, F: { ELI: 'DONNE_ELITE', JUN: 'DONNE_JUNIORES', AL: 'DONNE_ALLIEVE', ES1: 'DONNE_ESORDIENTI', ES2: 'DONNE_ESORDIENTI' } }[m[2]][m[1]] : ''; };
 
-  if (key) {
+  if (key || !_cxAlbo) {
     for (const y of years) {
       let res;
       try { res = await loadSeasonResults(y); } catch { continue; }
-      const byGara = {};
+      const byGara = {}, esito = {};
+      const mia = (res || []).find(r => r.gara_id === garaId);
+      const stessa = r => {
+        if (key && raceSeriesKey(r.gara_id) === key) return true;
+        if (_cxAlbo) return false;
+        const b = _alboBase(r.nome_gara || '');
+        if (!_basi.has(b) || _alboCampionato(b)) return false;
+        if (_elite?.nomi.includes(b)) return true;
+        if (_alboStessoLuogo(_alLuogo, _calDi(r.gara_id)?.luogo)) return true;
+        return !!mia && !_alboIsGeneric(b) && !!r.regione && r.regione === mia.regione && Math.abs(new Date(r.data) - new Date(mia.data)) <= 3 * 864e5;
+      };
       for (const r of (res || [])) {
-        if (!r.gara_id || raceSeriesKey(r.gara_id) !== key) continue;
-        (byGara[r.gara_id] = byGara[r.gara_id] || []).push(r);
+        if (!r.gara_id) continue;
+        if (!(r.gara_id in esito)) esito[r.gara_id] = stessa(r);
+        if (esito[r.gara_id]) (byGara[r.gara_id] = byGara[r.gara_id] || []).push(r);
       }
       for (const [gid, rows] of Object.entries(byGara)) {
         rows.sort((a, b) => (a.posizione || 99) - (b.posizione || 99));
-        const w = rows[0] || {};
+        const w = rows[0] || {}, cat = _cxAlbo ? '' : _catNativa(gid);
         editions.push({ year: y, gara_id: gid, data: w.data || '', nome: w.nome_gara || gid, historic: false,
           winner: { cognome: w.cognome || '', nome: w.nome || '', team: w.team || '', atleta_id: w.atleta_id || '' },
-          podio: rows.slice(0, 3).map(r => ({ posizione: r.posizione, cognome: r.cognome || '', nome: r.nome || '', team: r.team || '', atleta_id: r.atleta_id || null })) });
+          podio: rows.slice(0, 3).map(r => ({ posizione: r.posizione, cognome: r.cognome || '', nome: r.nome || '', team: r.team || '', atleta_id: r.atleta_id || null, cat })) });
       }
     }
   }
@@ -18487,11 +18579,17 @@ async function _injectRaceAlboDoro(garaId, opts = {}) {
   const baseName = _raceBaseName(opts.nomeGara || '');
   const _alGender = opts.gender || (/_F$/.test(String(garaId)) || /^(DONNE)/i.test(String(opts.cat || '')) ? 'F' : 'M');
   const _alBand = opts.band || _alboBandOfGara(garaId) || 'ELI';
-  const _cxAlbo = globalData?.meta?.disciplina === 'ciclocross';
-  const _alSeries = _cxAlbo ? null : await _alboSeries(opts.nomeGara || '', _alGender, opts.luogo || (globalData?.calendar || []).find(c => c.id === ((globalData?.garaToCalId || {})[garaId] || toCalId(garaId)))?.luogo || '', _alBand);
+  const _alSeries = _cxAlbo ? null : await _alboTutte(opts.nomeGara || '', _alGender, _alLuogo, _alBand, _elite?.nomi);
+  const _gia = new Set(editions.map(e => String(e.year)));
+  if (_elite) {
+    editions.push(..._alboEditionsFromSeries({ ed: _elite.ed.map(e => ({ ...e, p: e.p.map(p => ['DONNE_ELITE', ...p.slice(1)]), id: '' })) }, _gia).map(e => {
+      const pagina = _elite.pagine.includes(Number(e.year)), id = `PRO_${_elite.slug}_${e.year}`;
+      return { ...e, gara_id: id, href: '#/gara/' + id, riquadro: pagina ? null : [_elite.slug, Number(e.year), e.nome] };
+    }));
+  }
   if (_alSeries) {
-    editions.push(..._alboEditionsFromSeries(_alSeries, new Set(editions.map(e => String(e.year)))));
-  } else if (!_cxAlbo && baseName && baseName.length >= 3 && !_alboIsGeneric(_alboBase(opts.nomeGara || ''))) {
+    editions.push(..._alboEditionsFromSeries(_alSeries, _gia));
+  } else if (!_cxAlbo && !_elite && baseName && baseName.length >= 3 && !_alboIsGeneric(_alboBase(opts.nomeGara || ''))) {
     try {
       // Interroga anche le varianti storiche note (vedi _RACE_BASE_ALIASES) —
       // il fallback per sottostringa lato server cerca solo il termine
@@ -18542,7 +18640,10 @@ async function _injectRaceAlboDoro(garaId, opts = {}) {
 
   if (!_stillCurrent()) return; // una chiamata più recente ha già preso il sopravvento
 
-  editions.sort((a, b) => String(b.year).localeCompare(String(a.year)) || (b.data || '').localeCompare(a.data || ''));
+  // piu' categorie nello stesso albo: etichetta su ogni podio, e nello stesso anno prima le categorie maggiori
+  const _ordCat = e => -Math.max(...(e.podio || []).map(p => _CICLISMO_CAT_ORDER[p.cat] ?? -1), -1);
+  if (new Set(editions.flatMap(e => (e.podio || []).map(p => p.cat).filter(Boolean))).size > 1) editions.forEach(e => (e.podio || []).forEach(p => { if (p.cat) p.catLabel = _ciclismoCatLabel(p.cat); }));
+  editions.sort((a, b) => String(b.year).localeCompare(String(a.year)) || _ordCat(a) - _ordCat(b) || (b.data || '').localeCompare(a.data || ''));
   // Il tab "Albo d'oro" in cima (vedi _switchGaraTab) esiste sempre nel
   // markup, visibile subito con uno spinner (vedi renderGara/renderGaraStorica)
   // invece di restare invisibile fino a fine caricamento — va nascosto SOLO
@@ -18560,7 +18661,7 @@ async function _injectRaceAlboDoro(garaId, opts = {}) {
 
   const medal = p => p === 1 ? '🥇' : p === 2 ? '🥈' : p === 3 ? '🥉' : `${p}°`;
 
-  const storiaLink = baseName
+  const storiaLink = baseName && !_elite   // la pagina storico cerca per nome e mescolerebbe le gare giovanili
     ? `<a href="#/gara-storia/${encodeURIComponent(baseName)}" style="font-size:.76rem;color:var(--accent,#e8001d);font-weight:700;text-decoration:none">Storico completo (podi) →</a>`
     : '';
 
@@ -18575,10 +18676,11 @@ async function _injectRaceAlboDoro(garaId, opts = {}) {
   }).join('')}</div>`;
   el.innerHTML = `
     <div class="hx-ph" style="margin-top:14px"><h2>Albo d'oro — edizioni</h2>${storiaLink}</div>
-    <div class="al-list">
-      ${editions.map(e => {
-        const cur = e.gara_id === garaId && (_cxAlbo || e.historic || String(e.year) === _loadedSeasonYear());
-        const onclick = e.historic || _cxAlbo
+    <div class="al-list"></div>`;
+  const _riga = e => {
+        const cur = questa.has(e.gara_id) && (_cxAlbo || e.historic || String(e.year) === _loadedSeasonYear());
+        const onclick = e.riquadro ? `showPcsRaceModal('${escJs(e.riquadro[0])}',${e.riquadro[1]},'${escJs(e.riquadro[2])}')`
+          : e.historic || _cxAlbo
           ? `window.goTo('${esc(e.href || ('#/gara/' + e.gara_id))}')`
           : `window.openRaceEdition('${esc(e.gara_id)}','${e.year}')`;
         const podio = (e.podio && e.podio.length ? e.podio : [{ posizione: 1, ...e.winner }]);
@@ -18591,8 +18693,31 @@ async function _injectRaceAlboDoro(garaId, opts = {}) {
           <div class="al-y"><b>${esc(String(e.year))}</b>${cur ? '<small>QUESTA</small>' : ''}</div>
           <div style="min-width:0">${raceLabel ? `<div class="al-cat">${esc(raceLabel)}</div>` : ''}${groups.map(g => `${g.k ? `<div class="al-cat">${esc(g.k)}</div>` : ''}${_podRow(g.list)}`).join('')}${e.partial ? '<div class="al-cat" style="text-transform:none;letter-spacing:0">Podio incompleto nella fonte storica</div>' : ''}</div>
         </div>`;
-      }).join('')}
-    </div>`;
+  };
+  const _lista = el.querySelector('.al-list');
+  _lista.innerHTML = editions.map(_riga).join('');
+  // Nell'archivio veloce a qualche podio manca un posto (spesso il primo): si completa dal database, due gare alla volta, a pagina gia' visibile
+  const _buchi = editions.map((e, i) => ({ e, i })).filter(x => x.e.partial && /^CIC_\d+$/.test(x.e.gara_id)).slice(0, 30);
+  const _completa = async () => {
+    for (let x; (x = _buchi.shift());) {
+      const r = await apiCall(`/ciclismo-results/gara/${x.e.gara_id.slice(4)}`).catch(() => null);
+      if (!_stillCurrent() || !_lista.isConnected) return;
+      const cats = [...x.e._cats], podio = [];
+      let cambiato = false;
+      for (const cat of cats) {
+        const label = x.e.podio.find(p => p.cat === cat)?.catLabel || '';
+        const righe = (r?.risultati || []).filter(q => q.posizione >= 1 && q.posizione <= 3 && (q.categoria === cat || cats.length === 1));
+        const nuove = righe.map(q => { const p = (q.nome_completo || '').trim().split(/\s+/); return { posizione: q.posizione, cognome: p[0] || '', nome: p.slice(1).join(' '), team: q.team || '', atleta_id: q.atleta_id || null, cat, catLabel: label }; });
+        const vecchie = x.e.podio.filter(p => p.cat === cat);
+        if (nuove.length > vecchie.filter(p => p.posizione <= 3).length) { podio.push(...nuove); cambiato = true; } else podio.push(...vecchie);
+      }
+      if (!cambiato) continue;
+      x.e.podio = podio; x.e.partial = cats.some(cat => podio.filter(p => p.cat === cat).length < 3);
+      const nodo = document.createElement('div'); nodo.innerHTML = _riga(x.e);
+      _lista.children[x.i]?.replaceWith(nodo.firstElementChild);
+    }
+  };
+  _completa(); _completa();
 }
 // Pagina "storico gara": tutte le edizioni trovate (native 2026 + storiche
 // ciclismo.info 2007-2025) per lo stesso nome-base, con SOLO il podio
@@ -21954,6 +22079,10 @@ async function renderGaraStorica(ciclismoGaraId) {
   `);
   if (isRel) _loadGaraComments(garaKey);
   if (!isPro) _injectRaceAlboDoro(garaKey, { nomeGara, luogo: first.luogo || '', gender: /^DONNE/i.test(String(cats[0] || '')) ? 'F' : 'M', band: _ALBO_BAND_OF[String(cats[0] || '').toUpperCase()] || 'ELI' });
+  else if (await _alboElite(garaKey) && window._currentGaraId === garaKey) {
+    const tab = document.getElementById('tab-albo')?.parentNode;
+    if (tab) { tab.style.display = 'flex'; _injectRaceAlboDoro(garaKey, { nomeGara, gender: payload?.race?.genere, band: 'ELI' }); }
+  }
 
   // (I risultati PCS sono già stati uniti a "rows" più sopra, per riempire
   // eventuali buchi nel podio — niente chiamata separata a _loadGaraPcsExt,
