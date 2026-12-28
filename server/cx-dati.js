@@ -3,6 +3,7 @@
 // restava quella dell'ultima pubblicazione e chi aveva il dominio lento (il sito allora legge i dati da qui) non vedeva i
 // risultati nuovi. Qui il server confronta data/ciclocross/index.json con quello del dominio e, se il dominio e piu avanti,
 // scarica i file della stagione in corso al posto dei suoi. Nessun riavvio. Mai indietro, mai file rotti.
+// Le stagioni passate (28/12/2026) si riscaricano solo quando cambia "passate" in index.json: lo scrive cx_import.py quando le tocca.
 const fs = require('fs');
 const path = require('path');
 
@@ -11,7 +12,7 @@ const OBBLIGATORI = new Set(['calendar.json', 'results.json', 'athletes.json']);
 const RICONTROLLO = 11 * 60e3;   // la copia intermedia di GitHub Pages puo restare vecchia fino a 10 minuti: si riscarica una volta
 
 function creaCxDati({ dir, sito, fetchFn = fetch, dopo = () => {}, ora = () => Date.now() }) {
-  let inCorso = null, ricontrolla = 0;
+  let inCorso = null, ricontrolla = 0, passateDaRivedere = false;
   const leggiIndice = () => { try { return JSON.parse(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')); } catch { return null; } };
   const scarica = async (nome, v) => {
     const r = await fetchFn(`${sito}/data/ciclocross/${nome}?v=${encodeURIComponent(v)}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(45e3) });
@@ -33,8 +34,11 @@ function creaCxDati({ dir, sito, fetchFn = fetch, dopo = () => {}, ora = () => D
     const avanti = !qui || String(la.dati.updated) > String(qui.updated || '');
     const secondo = !avanti && ricontrolla && ora() >= ricontrolla && la.dati.updated === qui.updated;
     if (!avanti && !secondo) return false;
-    const k = la.dati.current, nuovi = [];
-    for (const f of FILE) {   // uno alla volta, per non occupare memoria
+    const nuovi = [], dafare = [la.dati.current];
+    if (la.dati.passate && (secondo ? passateDaRivedere : la.dati.passate !== (qui && qui.passate))) {
+      dafare.push(...(la.dati.seasons || []).filter(s => /^\d{4}-\d{2}$/.test(s) && s !== la.dati.current));
+    }
+    for (const k of dafare) for (const f of FILE) {   // uno alla volta, per non occupare memoria
       const x = await scarica(`${k}/${f}`, `${la.dati.updated}${secondo ? '-2' : ''}`);
       if (!x) { if (OBBLIGATORI.has(f)) throw new Error(`${k}/${f} manca`); continue; }
       if (OBBLIGATORI.has(f) && (!x.dati || typeof x.dati !== 'object')) throw new Error(`${k}/${f} non valido`);
@@ -42,6 +46,7 @@ function creaCxDati({ dir, sito, fetchFn = fetch, dopo = () => {}, ora = () => D
     }
     nuovi.push(['index.json', la.testo]);   // per ultimo: se qualcosa va storto si riprova al giro dopo
     for (const [nome, testo] of nuovi) scrivi(nome, testo);
+    passateDaRivedere = !secondo && dafare.length > 1;
     ricontrolla = secondo ? 0 : ora() + RICONTROLLO;
     dopo(nuovi.map(([n]) => `ciclocross/${n}`));
     return true;

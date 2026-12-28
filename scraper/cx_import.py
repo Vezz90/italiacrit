@@ -688,11 +688,13 @@ def main():
     aggiungi_integrazioni(results, json.load(open(Path(__file__).with_name('cx_integrazioni.json'), encoding='utf-8')), calendario)
     ordini = json.load(open(Path(__file__).with_name('cx_ordini.json'), encoding='utf-8'))
     applica_ordini(results, ordini)
+    passate_toccate = False
     for f in outroot.glob('*/results.json'):        # stagioni passate: si riscrivono una volta sola, quando manca qualche ordine
         if f.parent.name != skey:
             passate = json.load(open(f, encoding='utf-8'))
             if applica_ordini(passate, ordini):
                 json.dump(passate, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+                passate_toccate = True
                 print(f'{f.parent.name}: ordini degli Allievi aggiornati', flush=True)
     for stagione, blocco in json.load(open(Path(__file__).with_name('cx_staffette_passate.json'), encoding='utf-8')).items():
         d_st = outroot / stagione
@@ -702,6 +704,7 @@ def main():
         if aggiungi_staffette_passate(*tre, blocco):
             for n, dati in zip(('calendar', 'results', 'athletes'), tre):
                 json.dump(dati, open(d_st / f'{n}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+            passate_toccate = True
             print(f'{stagione}: staffette aggiunte', flush=True)
     dividi_esordienti_insieme(results)
     correggi_anni_esordienti(results)
@@ -748,7 +751,14 @@ def main():
     json.dump(review, open(outdir / 'review.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     idx = outroot / 'index.json'
     seasons = sorted({p.name for p in outroot.iterdir() if p.is_dir()})
-    json.dump({'current': skey, 'seasons': seasons, 'updated': datetime.datetime.now().isoformat(timespec='seconds')},
+    adesso = datetime.datetime.now().isoformat(timespec='seconds')
+    try:
+        passate = json.load(open(idx, encoding='utf-8')).get('passate')
+    except Exception:
+        passate = None
+    if passate_toccate:   # avvisa la copia su Render (server/cx-dati.js) di riscaricare anche le stagioni passate
+        passate = adesso
+    json.dump({'current': skey, 'seasons': seasons, 'updated': adesso, **({'passate': passate} if passate else {})},
               open(idx, 'w', encoding='utf-8'), indent=1)
     print(f'FINITO {skey}: {len(calendario)} gare, {len(results)} piazzamenti, {len(atleti)} atleti, '
           f'{len(omonimi)} omonimi, {doppi} righe doppie, {sum(review_gruppi_fuori.values())} righe fuori categoria, '

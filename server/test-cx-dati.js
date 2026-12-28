@@ -72,3 +72,22 @@ test('due richieste insieme fanno un giro solo', async () => {
   assert.equal(p.st.chieste.filter(x => x === 'index.json').length, 1);
   p.fine();
 });
+test('stagioni passate: solo quando cambia "passate", e una volta', async () => {
+  const seasons = ['2025-26', '2026-27'], vecchia = r => ({ '2025-26/calendar.json': [], '2025-26/results.json': r, '2025-26/athletes.json': {} });
+  const remoto = { 'index.json': { ...idx('2026-12-28T10:00:00'), seasons }, ...stagione([1]), ...vecchia([1, 2]) };
+  const p = prova(remoto, { 'index.json': { ...idx('2026-12-28T09:00:00'), seasons }, ...stagione([]), ...vecchia([1]) });
+  await p.cx.aggiorna();
+  assert.equal(p.leggi('2025-26/results.json').length, 1);   // niente "passate": non si scaricano
+  remoto['index.json'] = { ...idx('2026-12-28T11:00:00'), seasons, passate: '2026-12-28T11:00:00' };
+  assert.equal(await p.cx.aggiorna(), true);
+  assert.equal(p.leggi('2025-26/results.json').length, 2);
+  remoto['2025-26/results.json'] = [1, 2, 3];   // copia intermedia vecchia: il ricontrollo la riprende
+  p.st.t += 12 * 60e3;
+  assert.equal(await p.cx.aggiorna(), true);
+  assert.equal(p.leggi('2025-26/results.json').length, 3);
+  p.st.chieste.length = 0;
+  remoto['index.json'] = { ...idx('2026-12-28T12:00:00'), seasons, passate: '2026-12-28T11:00:00' };
+  assert.equal(await p.cx.aggiorna(), true);
+  assert.ok(!p.st.chieste.some(x => x.startsWith('2025-26')));
+  p.fine();
+});
