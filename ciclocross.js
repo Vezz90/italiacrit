@@ -294,7 +294,9 @@
     const weight = (t) => ((t.atleti || []).length ? 1 : 0) + ((t.risultati || []).length ? 2 : 0);
     for (const t of Object.values((liveGd && liveGd.teams) || {})) { const n = normClub(t.nome).replace(/ /g, ''); if (n && (!roadTeamByCompact[n] || weight(t) > weight(roadTeamByCompact[n]))) roadTeamByCompact[n] = t; }
     const aliasKey = (s) => String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim();
-    const teamOf = (club) => {
+    const squadre = new Map();   // ogni squadra si cerca una volta sola, non a ogni corridore
+    const teamOf = (club) => { let t = squadre.get(club); if (!t) squadre.set(club, t = cercaTeam(club)); return t; };
+    const cercaTeam = (club) => {
       const al = cxData.aliases && cxData.aliases[aliasKey(club)];
       const t = (al && liveGd && liveGd.teams && liveGd.teams[al]) || roadTeamByNorm[normClub(club)] || roadTeamByCompact[normClub(club).replace(/ /g, '')];
       return t ? { id: t.id, nome: t.nome } : { id: slug(club) || 'SENZA_TEAM', nome: club || '' };

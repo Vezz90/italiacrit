@@ -1387,10 +1387,17 @@ function _findDupAthlete(idx, p) {
   if (tk.size < 2) return null;
   const g = p.genere || 'M';
   const cat = (typeof getRankingFileCode === 'function' && getRankingFileCode({ categoria: p.categoria, genere: p.genere })) || p.categoria || '';
-  for (const e of idx) {
+  // solo chi ha almeno due parole del nome in comune, nell'ordine dell'indice (prima si scorrevano tutti: quasi 1 s a ogni pagina)
+  if (!idx.perParola) {
+    idx.perParola = new Map();
+    idx.forEach((e, i) => { for (const x of e.tok) { const l = idx.perParola.get(x); if (l) l.push(i); else idx.perParola.set(x, [i]); } });
+  }
+  const comuni = new Map();
+  for (const x of tk) for (const i of (idx.perParola.get(x) || [])) comuni.set(i, (comuni.get(i) || 0) + 1);
+  for (const i of [...comuni.keys()].filter(i => comuni.get(i) >= 2).sort((a, c) => a - c)) {
+    const e = idx[i], common = comuni.get(i);
     if (/_(19|20)\d{2}$/.test(e.id) || e.g !== g || (cat && e.cat && cat !== e.cat)) continue;
-    let common = 0; for (const x of tk) if (e.tok.has(x)) common++;
-    if (common >= 2 && (common === tk.size || common === e.tok.size)) return e.id;
+    if (common === tk.size || common === e.tok.size) return e.id;
   }
   return null;
 }
@@ -2408,7 +2415,8 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
     for (const catRes of Object.values(_byCode)) {
       // Ordine crescente per data, poi per gara_id (più gare lo stesso giorno)
       catRes.sort((a, b) => a.data.localeCompare(b.data) || (a.gara_id||'').localeCompare(b.gara_id||''));
-      const cumPts = {}; // atleta_id → punti cumulati
+      // punti cumulati di ognuno; la lista resta in ordine di classifica da una gara all'altra (a parita', chi e' entrato prima)
+      const perAtleta = new Map(), classifica = [];
       let i = 0;
       while (i < catRes.length) {
         // Raggruppa tutti i risultati della stessa gara (stesso gara_id)
@@ -2418,14 +2426,15 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
         const raceSlice = catRes.slice(i, j);
         // Accumula punti di questa gara
         for (const r of raceSlice) {
-          cumPts[r.atleta_id] = (cumPts[r.atleta_id] || 0) + (r.punti_effettivi || 0);
+          let x = perAtleta.get(r.atleta_id);
+          if (!x) { x = { punti: 0, n: perAtleta.size, pos: 0 }; perAtleta.set(r.atleta_id, x); classifica.push(x); }
+          x.punti += r.punti_effettivi || 0;
         }
         // Rank dopo questa gara: sort decrescente per punti cumulati
-        const sorted = Object.entries(cumPts).sort(([, a], [, b]) => b - a);
-        const rankMap = {};
-        sorted.forEach(([id], idx) => { rankMap[id] = idx + 1; });
+        classifica.sort((a, b) => b.punti - a.punti || a.n - b.n);
+        classifica.forEach((x, idx) => { x.pos = idx + 1; });
         // Assegna rank_dopo_gara a tutti i risultati di questa gara
-        for (const r of raceSlice) r.rank_dopo_gara = rankMap[r.atleta_id] || null;
+        for (const r of raceSlice) r.rank_dopo_gara = perAtleta.get(r.atleta_id).pos;
         i = j;
       }
     }
@@ -2673,9 +2682,17 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
   // visitati tutti. Le gare a tappe (isStageRace) restano sull'elenco
   // completo perché devono poter agganciare risultati di tappe con date
   // diverse dalla propria (vedi commento isStageRace più sotto).
-  const _resultsByDate = new Map();
+  // Il confronto dipende solo da gara, data e categoria: basta una riga per ogni combinazione, non una per corridore.
+  const _etichette = new Map(), _righeDiverse = [], _giaViste = new Set();
   for (const r of (resultsRaw || [])) {
     if (!r.gara_id) continue;
+    const code = getRankingFileCode(r), lbl = code ? catLabel(code).trim().toLowerCase() : '';
+    const k = `${r.gara_id}|${r.data}|${lbl}`;
+    if (_giaViste.has(k)) continue;
+    _giaViste.add(k); _etichette.set(r, lbl); _righeDiverse.push(r);
+  }
+  const _resultsByDate = new Map();
+  for (const r of _righeDiverse) {
     const arr = _resultsByDate.get(r.data);
     if (arr) arr.push(r); else _resultsByDate.set(r.data, [r]);
   }
@@ -2783,7 +2800,7 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
     // Vedi commento su _resultsByDate sopra: le gare non a tappe (la
     // maggioranza) guardano solo il bucket della propria data invece
     // dell'intero array dei risultati stagionali.
-    const _candidateResults = isStageRace ? (resultsRaw || []) : (_resultsByDate.get(cal.data) || []);
+    const _candidateResults = isStageRace ? _righeDiverse : (_resultsByDate.get(cal.data) || []);
     for (const r of _candidateResults) {
       if (!r.gara_id) continue;
       if (!isStageRace && r.data !== cal.data) continue;
@@ -2810,8 +2827,7 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
       // compatibile per evitare falsi incroci fra gare diverse con nome
       // identico ma categoria coincidente per puro caso.
       if (_calAmbiguous && _calCatLbl && !_isBareInGroup) {
-        const _rCode = getRankingFileCode(r);
-        const _rLbl = _rCode ? catLabel(_rCode).trim().toLowerCase() : '';
+        const _rLbl = _etichette.get(r);
         if (_calCatMatch(_calCatLbl, _rLbl)) {
           const _garaNormChk = _garaDerived(r).garaNorm;
           // Soglia coerente con quella del fallback generico più sotto (18
@@ -2893,8 +2909,7 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
       // Un piccolissimo sconto (0.01, non abbastanza da scavalcare un tier
       // intero migliore) fa vincere sempre la voce la cui categoria
       // combacia col risultato, quando è nota.
-      const _rCode2 = getRankingFileCode(r);
-      const _rLbl2 = _rCode2 ? catLabel(_rCode2).trim().toLowerCase() : '';
+      const _rLbl2 = _etichette.get(r);
       const _catTie = _calCatMatch(_calCatLbl, _rLbl2) ? 0.01 : 0;
       // Secondo spareggio, molto più piccolo (non scavalca mai _catTie
       // sopra): a parità di categoria, preferisci la voce calendario con un
@@ -3066,8 +3081,10 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
   // pagine che leggono globalData.videos[gara_id] lo trovano senza bisogno
   // di nessuna modifica altrove.
   if (videos) {
+    const _primaRiga = new Map();
+    for (const r of (resultsRaw || [])) if (!_primaRiga.has(r.gara_id)) _primaRiga.set(r.gara_id, r);
     for (const [realGaraId, calId] of Object.entries(garaToCalId)) {
-      const r0 = (resultsRaw || []).find(x => x.gara_id === realGaraId);
+      const r0 = _primaRiga.get(realGaraId);
       if (!r0 || !r0.data) continue;
       const stageKey = `${calId}::${r0.data}`;
       const stageVideos = videos[stageKey];
