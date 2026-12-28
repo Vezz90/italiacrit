@@ -13,6 +13,12 @@
   // ── Elenco a riquadri per squadra (stile start list) ──
   var NAT = { ITA: 'it', SUI: 'ch', SLO: 'si', NED: 'nl', GER: 'de', FRA: 'fr', ESP: 'es', GBR: 'gb', BEL: 'be', AUT: 'at', POL: 'pl', UKR: 'ua', CZE: 'cz', SVK: 'sk', CRO: 'hr', HUN: 'hu', ROU: 'ro', POR: 'pt', IRL: 'ie', NOR: 'no', LUX: 'lu', LTU: 'lt', LAT: 'lv', BLR: 'by', RUS: 'ru', GRE: 'gr', ALB: 'al', BIH: 'ba', SMR: 'sm', USA: 'us', CAN: 'ca', MEX: 'mx', COL: 'co', VEN: 've', BRA: 'br', AUS: 'au', NZL: 'nz', JPN: 'jp', KAZ: 'kz', RSA: 'za', ETH: 'et', CPV: 'cv' };
   var LOGO_SG = '<a class="sl-logo-link" href="https://www.segreteriagare.it/" target="_blank" rel="noopener" title="Vai al sito SegreteriaGare.it"><img class="sl-logo" src="/assets/logo-segreteriagare-2x.png" srcset="/assets/logo-segreteriagare-1x.png 1x, /assets/logo-segreteriagare-125.png 1.25x, /assets/logo-segreteriagare-15x.png 1.5x, /assets/logo-segreteriagare-2x.png 2x, /assets/logo-segreteriagare.png 2.9x" alt="SegreteriaGare.it" width="202" height="64"></a>';
+  // elenchi da altre fonti (data/elenchi-fonti.json): logo se c'e', altrimenti il nome; senza fonte e' SegreteriaGare
+  function firma(f) {
+    if (!f) return LOGO_SG;
+    var url = /^https:\/\//.test(f.url || '') ? f.url : '', dentro = f.logo ? '<img class="sl-logo" src="' + esc(f.logo) + '" alt="' + esc(f.nome) + '" height="64">' : esc(f.nome);
+    return url ? '<a class="' + (f.logo ? 'sl-logo-link' : 'sl-fonte') + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + dentro + '</a>' : dentro;
+  }
   var COLORI = ['#e8001d', '#1565c0', '#2e7d32', '#f59e0b', '#6a1b9a', '#00838f', '#ad1457', '#37474f', '#ef6c00', '#283593'];
   function flag(nat) { var c = NAT[nat || 'ITA']; return c ? '<img src="https://flagcdn.com/16x12/' + c + '.png" width="16" height="12" alt="' + esc(nat || 'ITA') + '" loading="lazy">' : '<i></i>'; }
   // I nomi squadra letti dai PDF hanno spesso code: regione tra parentesi, sigla di categoria o nazione, trattini
@@ -50,15 +56,15 @@
   // gara aperta senza categoria (in programma o ancora senza classifica): un titolo e un elenco per ogni categoria
   var ORDINE = ['ELI_M', 'ELI_F', 'JUN_M', 'JUN_F', 'AL_M', 'AL_F', 'ES2_M', 'ES2_F', 'ES1_M', 'ES1_F'];
   function categoria(r) { return (String(r.gara_id || '').match(/_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/) || [])[1] || ''; }
-  function elenchi(rows, tipo) {
+  function elenchi(rows, tipo, fonte) {
     var per = {}; rows.forEach(function (r) { var c = categoria(r); (per[c] || (per[c] = [])).push(r); });
     var cat = Object.keys(per).sort(function (a, b) { return ORDINE.indexOf(a) - ORDINE.indexOf(b); });
-    if (cat.length < 2) return elenco(rows, tipo);
-    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + ' · <strong>' + cat.length + '</strong> categorie</p><span>fonte ' + LOGO_SG + '</span></div>' + cat.map(function (c) {
+    if (cat.length < 2) return elenco(rows, tipo, false, fonte);
+    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + ' · <strong>' + cat.length + '</strong> categorie</p><span>fonte ' + firma(fonte) + '</span></div>' + cat.map(function (c) {
       return '<h3 class="sl-cat">' + esc(typeof catLabel === 'function' ? catLabel(c) : c) + '</h3>' + elenco(per[c], tipo, true);
     }).join('');
   }
-  function elenco(rows, tipo, senzaFonte) {
+  function elenco(rows, tipo, senzaFonte, fonte) {
     if (!rows.length) return '<div class="empty-state">Nessun elenco disponibile</div>';
     var sito = squadreSito(), teams = gd('teams'), atleti = gd('athletes'), nomi = atletiSito(), gruppi = {}, daScheda = 0;
     var senzaNome = [];
@@ -115,12 +121,12 @@
       return '<section class="sl-team' + (senza ? ' sl-noteam' : '') + '" style="--sl-c:' + (senza ? '#9aa4b2' : COLORI[h % COLORI.length]) + '"><h4>' + (g.id ? '<a href="#/team/' + encodeURIComponent(g.id) + '">' + titolo + '</a>' : titolo) + '</h4><ul>' + g.atleti.map(riga).join('') + '</ul></section>';
     };
     var nota = daScheda ? '<p class="sl-nota">* L’elenco non riporta la squadra: è quella della scheda dell’atleta.</p>' : '';
-    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + (nSq ? ' · <strong>' + nSq + '</strong> squadre' : '') + '</p>' + (senzaFonte ? '' : '<span>fonte ' + LOGO_SG + '</span>') + '</div><div class="sl-grid">' + lista.map(card).join('') + '</div>' + nota;
+    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + (nSq ? ' · <strong>' + nSq + '</strong> squadre' : '') + '</p>' + (senzaFonte ? '' : '<span>fonte ' + firma(fonte) + '</span>') + '</div><div class="sl-grid">' + lista.map(card).join('') + '</div>' + nota;
   }
   function stile() {
     if (document.getElementById('sl-style')) return;
     var st = document.createElement('style'); st.id = 'sl-style';
-    st.textContent = '.sl-cat{font-size:1rem;margin:22px 0 0;color:var(--text-primary)}.sl-nota{font-size:.75rem;color:var(--text-muted);margin:10px 0 0}.sl-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:.85rem;color:var(--text-muted);margin:10px 0 14px}.sl-sum p{margin:0}.sl-sum strong{color:var(--text-primary)}.sl-sum span{display:inline-flex;align-items:center;gap:8px;font-size:.8rem}.sl-logo-link{display:inline-block;line-height:0;border-radius:8px}.sl-logo-link:hover .sl-logo{box-shadow:0 0 0 2px #e31e24}.sl-logo{height:64px;width:auto;max-width:70vw;object-fit:contain;vertical-align:middle;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}' +
+    st.textContent = '.sl-fonte{color:var(--text-primary);font-weight:600;text-decoration:underline}.sl-cat{font-size:1rem;margin:22px 0 0;color:var(--text-primary)}.sl-nota{font-size:.75rem;color:var(--text-muted);margin:10px 0 0}.sl-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:.85rem;color:var(--text-muted);margin:10px 0 14px}.sl-sum p{margin:0}.sl-sum strong{color:var(--text-primary)}.sl-sum span{display:inline-flex;align-items:center;gap:8px;font-size:.8rem}.sl-logo-link{display:inline-block;line-height:0;border-radius:8px}.sl-logo-link:hover .sl-logo{box-shadow:0 0 0 2px #e31e24}.sl-logo{height:64px;width:auto;max-width:70vw;object-fit:contain;vertical-align:middle;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}' +
       '.sl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}' +
       '.sl-team{background:var(--bg-card,#fff);border:1px solid var(--border-subtle,#dde2ea);border-top:3px solid var(--sl-c);border-radius:6px;overflow:hidden;min-width:0}' +
       '.sl-noteam{grid-column:1/-1}.sl-noteam ul{columns:3 220px;column-gap:24px}' +
@@ -195,7 +201,7 @@
         b.onclick = function () { window._switchGaraTab(x[0]); };
         albo.parentNode.insertBefore(b, albo);
         var p = document.createElement('div'); p.id = 'sl-panel-' + x[0]; p.style.display = 'none'; p.style.marginTop = '8px';
-        stile(); p.innerHTML = elenchi(x[2], x[0]);
+        stile(); p.innerHTML = elenchi(x[2], x[0], (d.fonti || {})[x[0]]);
         holder.parentNode.insertBefore(p, holder.nextSibling);
       });
     }
@@ -204,7 +210,7 @@
     leggi(id).then(function (d) {
       var altre = vuoto(d) ? gemelle(id) : []; if (!altre.length) return d;
       return Promise.all(altre.map(leggi)).then(function (l) {
-        return { iscritti: [].concat.apply([], l.map(function (x) { return x.iscritti || []; })), partenti: [].concat.apply([], l.map(function (x) { return x.partenti || []; })) };
+        return { fonti: Object.assign.apply(null, [{}].concat(l.map(function (x) { return x.fonti || {}; }))), iscritti: [].concat.apply([], l.map(function (x) { return x.iscritti || []; })), partenti: [].concat.apply([], l.map(function (x) { return x.partenti || []; })) };
       });
     })
       .then(function (d) { cache[id] = d; busy[id] = 0; if (garaId() === id) build(d); }).catch(function () { busy[id] = 0; });
@@ -232,8 +238,9 @@
     var rr = perAtleta[id]; if (!rr || !rr.length) return; stile();
     var by = {}; rr.forEach(function (r) { var x = by[r.gara_id] || (by[r.gara_id] = r); if (r.kind === 'partenti') by[r.gara_id] = r; else by[r.gara_id] = x; });
     var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return String(b.race_date).localeCompare(String(a.race_date)); });
+    var viste = {}, fonti = list.map(function (r) { return firma(r.fonte); }).filter(function (f) { return viste[f] ? false : (viste[f] = true); }).join(' ');
     var sec = document.createElement('section'); sec.id = 'sl-athlete'; sec.className = 'apc apc-wide'; sec.setAttribute('data-id', id);
-    sec.innerHTML = '<div class="apc-h"><h3>Gare in elenco (' + list.length + ')</h3></div><p class="apc-sub">Iscritto o partente, con o senza piazzamento · fonte ' + LOGO_SG + '</p><div class="results-table-wrap"><table class="results-table"><thead><tr><th>DATA</th><th>GARA</th><th>ELENCO</th></tr></thead><tbody>' +
+    sec.innerHTML = '<div class="apc-h"><h3>Gare in elenco (' + list.length + ')</h3></div><p class="apc-sub">Iscritto o partente, con o senza piazzamento · fonte ' + fonti + '</p><div class="results-table-wrap"><table class="results-table"><thead><tr><th>DATA</th><th>GARA</th><th>ELENCO</th></tr></thead><tbody>' +
       list.map(function (r) {
         var d = String(r.race_date || '').split('-');
         return '<tr><td class="td-date">' + esc(d[2] + '/' + d[1] + '/' + d[0]) + '</td><td class="td-race"><a href="#/gara/' + encodeURIComponent(r.gara_id) + '">' + esc(nomeGara(r)) + '</a></td><td>' + (r.kind === 'partenti' ? 'Partente' : 'Iscritto') + '</td></tr>';

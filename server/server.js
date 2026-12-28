@@ -1376,6 +1376,7 @@ async function _resolveGaraResults(id, cal, resultsRaw, calendar) {
 
 // ── Ciclocross e disciplina parallela (articoli di gara) ─────────
 const cxLib = require('./cx');
+const { completaElenchi, elenchiAtleta } = require('./elenchi-fonti');
 const { soloStrada: _pcsSoloStrada } = require('./pcs-disciplina');   // nei risultati PCS anche ciclocross e mountain bike
 const stradaLib = require('./strada');
 let _cxBuilt = null, _cxSrc = null, _cxNum = '', _cxCorrections = null;
@@ -3508,6 +3509,7 @@ app.get('/api/startlists/:gara_id', async (req, res) => {
       const st = cxLib.seasonOfRace(id), elenco = readDataJson(`ciclocross/${st}/partenti.json`);
       if (elenco && elenco.length) out.partenti = cxLib.partentiLive(readDataJson(`ciclocross/${st}/calendar.json`), elenco, id, out.iscritti);
     }
+    completaElenchi(out, readDataJson('elenchi-fonti.json'), id);   // elenchi da altre fonti (organizzatori, FCI)
     res.set('Cache-Control', 'public, max-age=120');
     res.json(out);
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -3520,7 +3522,7 @@ app.get('/api/startlists/atleta/:atletaId', async (req, res) => {
       .eq('athlete_id', req.params.atletaId).order('race_date', { ascending: false }).limit(500);
     if (error) throw error;
     res.set('Cache-Control', 'public, max-age=300');
-    res.json({ righe: data || [] });
+    res.json({ righe: elenchiAtleta(data || [], readDataJson('elenchi-fonti.json'), req.params.atletaId) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
