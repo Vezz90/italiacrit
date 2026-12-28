@@ -272,7 +272,7 @@ def categorie_staffetta(staffette, results):
 
 def aggiungi_staffette_passate(calendario, results, atleti, blocco):
     """Team Relay delle stagioni passate che si saltavano (cx_staffette_passate.json): si aggiungono solo se la gara non c'e' ancora.
-    Nello stesso file, "individuali": righe di singoli corridori che mancavano in gare gia' presenti.
+    Nello stesso file, "individuali": righe di singoli corridori che mancavano in gare gia' presenti; "posizioni": ordini d'arrivo corretti.
     -> True se e' cambiato qualcosa."""
     righe_gia = {r['gara'] for r in results}
     posto = {g['fci_id']: i for i, g in enumerate(calendario)}
@@ -299,7 +299,14 @@ def aggiungi_staffette_passate(calendario, results, atleti, blocco):
         gara[r['gara']]['n_righe'] = gara[r['gara']].get('n_righe', 0) + 1
         if r['cod_fci'] in atleti:
             atleti[r['cod_fci']]['n_gare'] += 1
-    return bool(nuove or mancanti)
+    # posizioni corrette dalla Federazione dopo l'importazione: {gara: {codice FCI: posizione}}
+    corrette = 0
+    for r in results:
+        pos = blocco.get('posizioni', {}).get(r['gara'], {}).get(r['cod_fci'])
+        if pos and str(r['pos']) != pos and not r.get('staffetta'):
+            r['pos'] = pos
+            corrette += 1
+    return bool(nuove or mancanti or corrette)
 
 
 # ── Calendario ───────────────────────────────────────────────────────────────

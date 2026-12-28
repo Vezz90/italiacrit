@@ -6776,7 +6776,26 @@
 "nome": "FRANCESCHINI EMMA",
 "club": "JAM'S BIKE TEAM BUJA",
 "cat_fci": "DJ"
+},
+{
+"gara": "179070",
+"data": "2026-01-11",
+"cat": "AL_M",
+"gruppo": "ALLIEVO 1° ANNO_",
+"pos": "4",
+"cod_fci": "A244249",
+"atleta_id": "PISTIS_GIACOMO_ISIDORO",
+"nome": "PISTIS GIACOMO ISIDORO",
+"club": "SESTU BIKE A.S.D.",
+"cat_fci": "AL"
 }
-]
+],
+"posizioni": {
+"179070": {
+"A260549": "5",
+"A300788": "10",
+"A353527": "11"
+}
+}
 }
 }
