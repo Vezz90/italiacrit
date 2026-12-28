@@ -128,6 +128,15 @@
     const [a, b, c] = D.righe;
     if (!a) return '';
     const chi = r => r.gruppo ? bello(r.squadra) : `${bello(r.nome)}${r.squadra ? ` (${bello(r.squadra)})` : ''}`;
+    // elenchi con i soli italiani (Coppa del Mondo): il primo della lista puo essere 5°, non e il vincitore
+    const primi = [a, b, c].filter(Boolean);
+    if (primi.every(r => r.pos > 0) && primi.some((r, i) => r.pos !== i + 1)) {
+      const conPosto = r => `${chi(r)}, ${r.pos}° posto`;
+      const altri = primi.slice(1);
+      const righe = [a.pos === 1 ? `${chi(a)} vince ${bello(D.nome)}.` : `Il miglior piazzamento in questa classifica è di ${conPosto(a)}.`];
+      if (altri.length) righe.push(`${altri.length > 1 ? 'Seguono' : 'Segue'} ${altri.map(conPosto).join(' e ')}.`);
+      return `<section class="card in-breve"><div class="testa"><h2>In breve</h2></div>${righe.map(f => `<p>${e_(f)}</p>`).join('')}</section>`;
+    }
     const frasi = [a.gruppo ? `${chi(a)} vince ${bello(D.nome)}${a.corridori.length ? ` con ${a.corridori.map(x => bello(x.nome)).join(', ')}` : ''}.` : `${chi(a)} vince ${bello(D.nome)}.`];
     if (b) frasi.push(c ? `Sul podio anche ${chi(b)}, seconda posizione, e ${chi(c)}, terza.` : `Al secondo posto ${chi(b)}.`);
     const dati = D.meta.filter(x => /km|media|\b(19|20)\d\d\b/i.test(x));

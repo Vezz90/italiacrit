@@ -91,10 +91,11 @@ def atleta_id(nome):
 
 # Esclusioni "forti" (valgono sempre) e "deboli" (sigle tipo F1/M2, valide SOLO se il gruppo non nomina
 # una categoria giovanile: "Allievi M1", "Esordienti F2" sono categorie vere, non Master).
-FUORI_FORTE_RE = re.compile(r'MASTER|FASCIA|GIOVANISSIM|\bG[1-6]\b|G6|WOMEN|WOMAN|\bW\d\b|\bMW\b|\bMF\d\b|SUPERGENTLEMEN|ELMT|JMT|EWS|JWS|GENERALE|MISTA|COPPIA|STAFFETTA|RELAY|HANDBIKE|DISABIL|PARACIC|AMATORI|CICLOAMATORI|CICLOTURIST')
-FUORI_DEBOLE_RE = re.compile(r'\bF\d\b|\bM\d{1,2}\b|\bM\d-M\d')
+FUORI_FORTE_RE = re.compile(r'MASTER|FASCIA|GIOVANISSIM|\bG[1-6]\b|G6|WOM[AE]N SPORT|\bW\d\b|\bMW\b|\bMF\d\b|SUPERGENTLEMEN|ELMT|JMT|EWS|JWS|GENERALE|MISTA|COPPIA|STAFFETTA|RELAY|HANDBIKE|DISABIL|PARACIC|AMATORI|CICLOAMATORI|CICLOTURIST')
+# "WOMAN"/"WOMEN" da solo e' Master, ma "Open Woman", "Junior Woman", "Women Elite - U23" sono agoniste (Brugherio 26/10/2024, Terralba 7/12/2025)
+FUORI_DEBOLE_RE = re.compile(r'WOM[AE]N|\bF\d\b|\bM\d{1,2}\b|\bM\d-M\d')
 CAT_PAROLA_RE = re.compile(r'ESORDIENT|\bESO\b|\bED\d|\bES\d|ALLIEV|\bAL\d?\b|\bDA\d?\b|\bAM\d|\bALL\b|JUNIOR|\bJUN?\b|\bDJ\b|\bJM\b|OPEN|\bOPM\b|\bOPF\b|\bOM\b|\bOF\b|ELITE|UNDER')
-FEMM_GRUPPO_RE = re.compile(r'DONN|FEMM|\bWJ\b|\bOPW\b|\bDUN\b|\bDJU\b|^ESD$|\bAD\d\b|CLASSIFICA ED$|^OP F$|^ES ?\d.* F$|\bED\d?\b|\bDA\d?\b|\bDJ\b|\bDU\b|\bDE\b|\bOPF\b|\bOF\b|\bAF\d?\b|\bEF\d?\b|\bJF\b|(ESORDIENTI|ALLIEVI|JUNIOR\w*|OPEN|ELITE|UNDER 23|ESO|ALL) ?F\b')
+FEMM_GRUPPO_RE = re.compile(r'DONN|FEMM|WOM[AE]N|\bWJ\b|\bOPW\b|\bDUN\b|\bDJU\b|^ESD$|\bAD\d\b|CLASSIFICA ED$|^OP F$|^ES ?\d.* F$|\bED\d?\b|\bDA\d?\b|\bDJ\b|\bDU\b|\bDE\b|\bOPF\b|\bOF\b|\bAF\d?\b|\bEF\d?\b|\bJF\b|(ESORDIENTI|ALLIEVI|JUNIOR\w*|OPEN|ELITE|UNDER 23|ESO|ALL) ?F\b')
 FEMM_CAT = {'DA', 'DJ', 'DU', 'DE', 'ED', 'G6F', 'G5F', 'G4F', 'G3F', 'G2F', 'G1F'}
 
 
@@ -271,6 +272,7 @@ def categorie_staffetta(staffette, results):
 
 def aggiungi_staffette_passate(calendario, results, atleti, blocco):
     """Team Relay delle stagioni passate che si saltavano (cx_staffette_passate.json): si aggiungono solo se la gara non c'e' ancora.
+    Nello stesso file, "individuali": righe di singoli corridori che mancavano in gare gia' presenti.
     -> True se e' cambiato qualcosa."""
     righe_gia = {r['gara'] for r in results}
     posto = {g['fci_id']: i for i, g in enumerate(calendario)}
@@ -288,7 +290,16 @@ def aggiungi_staffette_passate(calendario, results, atleti, blocco):
         a = atleti.setdefault(r['cod_fci'], {'atleta_id': r['atleta_id'], 'nome': r['nome'], 'n_gare': 0,
                                              'genere': r['cat'][-1], 'categoria': r['cat'], 'club': r['club']})
         a['n_gare'] += 1
-    return bool(nuove)
+    # risultati individuali saltati in gare gia' presenti (donne Open e Juniores scambiate per Master)
+    gara = {g['fci_id']: g for g in calendario}
+    gia = {(r['gara'], r['cod_fci']) for r in results}
+    mancanti = [r for r in blocco.get('individuali', []) if r['gara'] in gara and (r['gara'], r['cod_fci']) not in gia]
+    for r in mancanti:
+        results.append(r)
+        gara[r['gara']]['n_righe'] = gara[r['gara']].get('n_righe', 0) + 1
+        if r['cod_fci'] in atleti:
+            atleti[r['cod_fci']]['n_gare'] += 1
+    return bool(nuove or mancanti)
 
 
 # ── Calendario ───────────────────────────────────────────────────────────────
