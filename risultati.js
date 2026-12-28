@@ -48,7 +48,7 @@
     let time = String(f.tempo || '').trim();
     if (km > 0 && md > 0) { const s = Math.round(km / md * 3600); time = `${Math.floor(s / 3600)}h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}′ ${String(s % 60).padStart(2, '0')}″`; }
     return sorted.map(r => {
-      const gap = r.posizione === 1 ? time : (r.tempo ? '+' + String(r.tempo).trim().replace(/^(?:a|\+)\s*/, '').replace(/'/g, '′').replace(/"/g, '″') : 's.t.');
+      const gap = r.posizione === 1 ? time : (r.tempo ? (/^\d+:\d\d:\d\d/.test(r.tempo) ? '' : '+') + String(r.tempo).trim().replace(/^(?:a|\+)\s*/, '').replace(/'/g, '′').replace(/"/g, '″') : r.senza_tempo ? '' : 's.t.');
       const cr = (typeof _regionalChampionByGara !== 'undefined' ? (_regionalChampionByGara[r.gara_id] || []) : []).filter(t => t.atleta_id === r.atleta_id).map(t => regionalJerseyHtml(t)).join('');
       return { pos: r.posizione, nome: tc(`${r.cognome} ${r.nome}`), id: r.atleta_id, gap, cr };
     });

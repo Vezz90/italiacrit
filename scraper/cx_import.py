@@ -226,6 +226,29 @@ def correggi_anni_esordienti(results):
 STAFFETTA_CAT = {'ES': 'ES1', 'ED': 'ES1', 'AL': 'AL', 'DA': 'AL', 'JU': 'JUN', 'JUN': 'JUN', 'DJ': 'JUN', 'EL': 'ELI', 'UN': 'ELI', 'DE': 'ELI', 'DU': 'ELI'}
 
 
+STAFFETTA_RE = re.compile(r'\bRELAY\b|\bSTAFFETT[AE]\b')
+
+
+def separa_staffetta(g, classifiche):
+    """La FCI a volte mette il Team Relay dentro una gara "Ciclocross" (San Fior 27/12/2026, campionati italiani giovanili).
+    -> (classifiche individuali, gara della staffetta | None, classifiche della staffetta). Con le prove individuali la staffetta
+    diventa una gara a parte: numero FCI + "R". Se la gara e' solo la staffetta resta lei, segnata come Team Relay."""
+    rel = [c for c in classifiche if c['righe'] and STAFFETTA_RE.search(norm_txt(c['gruppo']))]
+    ind = [c for c in classifiche if c not in rel]
+    rel = [c for c in rel if not re.search(r'MASTER|AMATOR', norm_txt(c['gruppo']))]
+    if not rel:
+        return ind, None, []
+    if STAFFETTA_RE.search(norm_txt(g['nome'])) and not any(c['righe'] for c in ind):
+        return [], {**g, 'tipo_gara': 'Team Relay'}, rel
+    return ind, {**g, 'fci_id': g['fci_id'] + 'R', 'nome': f"TEAM RELAY - {g['nome']}", 'classe': 'Team Relay Ciclocross', 'tipo_gara': 'Team Relay'}, rel
+
+
+def righe_staffetta(rid, data, classifiche):
+    """Piu' corridori per posizione; la categoria si assegna dopo, quando si conoscono tutte le gare."""
+    return [{'gara': rid, 'data': data, 'gruppo': c['gruppo'], 'pos': x['pos'], 'cod_fci': x['cod_fci'], 'atleta_id': atleta_id(x['nome']),
+             'nome': x['nome'], 'club': x['club'], 'cat_fci': x['cat_fci'], 'staffetta': True} for c in classifiche for x in c['righe']]
+
+
 def categorie_staffetta(staffette, results):
     """Righe delle staffette complete di categoria; Master, Giovanissimi e sigle sconosciute restano fuori."""
     note = {}
@@ -471,9 +494,11 @@ def leggi_partenti(prev, calendario, results, dal, al):
     return out
 
 
-def aggiungi_integrazioni(results, integrazioni):
+def aggiungi_integrazioni(results, integrazioni, calendario=()):
     """Corridori mancanti trovati in altre classifiche ufficiali: entrano solo in un posto ancora vuoto.
-    "gruppo" serve quando nella categoria i due anni hanno classifiche separate; "invece_di" corregge un posto sbagliato."""
+    "gruppo" serve quando nella categoria i due anni hanno classifiche separate; "invece_di" corregge un posto sbagliato.
+    "intera": tutta la classifica viene da li' perche' la FCI non l'ha pubblicata (CX San Fior 27/12/2026): quando arriva la FCI valgono le sue righe."""
+    date = {g['fci_id']: g['data'] for g in calendario}
     for x in integrazioni:
         cat = [r for r in results if r['gara'] == x['gara'] and r['cat'] == x['cat'] and x.get('gruppo') in (None, r['gruppo'])]
         aid = atleta_id(x['nome'])
@@ -481,12 +506,12 @@ def aggiungi_integrazioni(results, integrazioni):
             for r in cat:
                 if r['atleta_id'] == aid and str(r['pos']) == x['invece_di']:
                     r['pos'] = x['pos']
-        if not cat or any(str(r['pos']) == x['pos'] or r['atleta_id'] == aid for r in cat):
+        if not (cat or (x.get('intera') and x['gara'] in date)) or any(str(r['pos']) == x['pos'] or r['atleta_id'] == aid for r in cat):
             continue
         codici = {r['cod_fci'] for r in results if r['atleta_id'] == aid}
-        results.append({'gara': x['gara'], 'data': cat[0]['data'], 'cat': x['cat'], 'gruppo': cat[0]['gruppo'], 'pos': x['pos'],
+        results.append({'gara': x['gara'], 'data': cat[0]['data'] if cat else date[x['gara']], 'cat': x['cat'], 'gruppo': cat[0]['gruppo'] if cat else x['cat'], 'pos': x['pos'],
                         'cod_fci': codici.pop() if len(codici) == 1 else f'SG_{aid}', 'atleta_id': aid, 'nome': x['nome'],
-                        'club': x['club'], 'cat_fci': '', 'fonte': x['fonte']})
+                        'club': x['club'], 'cat_fci': '', 'fonte': x['fonte'], **({'tempo': x['tempo']} if x.get('tempo') else {})})
 
 
 def disciplina_da_tipo(tipo):
@@ -544,6 +569,14 @@ def main():
     non_rec = collections.Counter()
     calendario = []
     scaricate = 0
+
+    def staffetta_salvata(rid):   # la gara non si rilegge: resta anche la sua staffetta, se era separata
+        if rid + 'R' in prev_cal:
+            calendario.append(prev_cal[rid + 'R'])
+            results.extend(prev_results.get(rid + 'R', []))
+            if rid + 'R' in prev_det:
+                dettagli[rid + 'R'] = prev_det[rid + 'R']
+
     for n_gara, (rid, g) in enumerate(sorted(gare.items(), key=lambda kv: (kv[1]['data'], kv[0])), 1):
         avanza('2 di 2 · risultati gara per gara', n_gara, len(gare))
         old = prev_cal.get(rid)
@@ -555,6 +588,7 @@ def main():
             g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe', 'sg_letto') if k in old})
             results.extend(r for r in prev_results[rid] if not r.get('fonte'))
             calendario.append(g)
+            staffetta_salvata(rid)
             if rid in prev_det:
                 dettagli[rid] = prev_det[rid]
             elif da_recuperare > 0:
@@ -574,6 +608,7 @@ def main():
             g.update({k: old[k] for k in ('tipo_gara', 'disciplina', 'geo', 'categorie_ammesse', 'n_righe', 'sg_letto') if k in old})
             results.extend(r for r in prev_results[rid] if not r.get('fonte'))
             calendario.append(g)
+            staffetta_salvata(rid)
             continue
         if d:
             scaricate += 1
@@ -587,16 +622,23 @@ def main():
         if g.get('disciplina') != 'ciclocross':
             continue  # gravel e altro: hanno la loro stagione (anno solare) e il loro importer
         if d and 'relay' in (g.get('tipo_gara') or '').lower():
-            # staffetta: piu corridori per posizione; la categoria si assegna dopo, quando si conoscono tutte le gare
-            righe = [{'gara': rid, 'data': g['data'], 'gruppo': c['gruppo'], 'pos': x['pos'], 'cod_fci': x['cod_fci'], 'atleta_id': atleta_id(x['nome']),
-                      'nome': x['nome'], 'club': x['club'], 'cat_fci': x['cat_fci'], 'staffetta': True} for c in d['classifiche'] for x in c['righe']]
+            righe = righe_staffetta(rid, g['data'], d['classifiche'])
             staffette.extend(righe)
             g['n_righe'] = len(righe)
             calendario.append(g)
             continue
+        individuali, rel, classifiche_rel = separa_staffetta(g, d['classifiche']) if d else ([], None, [])
+        if rel:
+            righe = righe_staffetta(rel['fci_id'], g['data'], classifiche_rel)
+            staffette.extend(righe)
+            calendario.append({**rel, 'n_righe': len(righe)})
+            if rid in dettagli:
+                dettagli[rel['fci_id']] = dettagli[rid]
+            if rel['fci_id'] == rid:
+                continue
         if d and g.get('disciplina') == 'ciclocross':
             visti = set()
-            for c in d['classifiche']:
+            for c in individuali:
                 for x in c['righe']:
                     cat, nota = mappa_categoria(c['gruppo'], x['cat_fci'])
                     if cat is None:
@@ -619,7 +661,7 @@ def main():
             print(f'  dettagli scaricati: {scaricate}', flush=True)
 
     aggiungi_segreteriagare(results, calendario, prev_results, limite, oggi)
-    aggiungi_integrazioni(results, json.load(open(Path(__file__).with_name('cx_integrazioni.json'), encoding='utf-8')))
+    aggiungi_integrazioni(results, json.load(open(Path(__file__).with_name('cx_integrazioni.json'), encoding='utf-8')), calendario)
     ordini = json.load(open(Path(__file__).with_name('cx_ordini.json'), encoding='utf-8'))
     applica_ordini(results, ordini)
     for f in outroot.glob('*/results.json'):        # stagioni passate: si riscrivono una volta sola, quando manca qualche ordine

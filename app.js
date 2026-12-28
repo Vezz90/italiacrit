@@ -27159,8 +27159,8 @@ async function renderGara(gara_id) {
       if (r.posizione === 1) {
         tempoDisplay = _calcWinnerTime(r.km, r.media) || r.tempo?.trim() || '—';
       } else if (!r.tempo || !r.tempo.trim()) {
-        tempoDisplay = 'S.T.';
-      } else if (r.tempo === _prevTempo) {
+        tempoDisplay = r.senza_tempo ? '—' : 'S.T.';   // ciclocross: tempo non pubblicato, non «stesso tempo»
+      } else if (r.tempo === _prevTempo && !/gir[oi]/i.test(r.tempo)) {   // doppiati: «+1 giro» per ognuno
         tempoDisplay = 'S.T.';
       } else {
         tempoDisplay = _fmtGap(r.tempo);
@@ -33993,8 +33993,8 @@ function _drawGaraResultsTable(ctx, x, y, w, h, d, landscape) {
     const name = [r.cognome, r.nome].filter(Boolean).join(' ');
     const rawGap = String(r.tempo || '').trim();
     const time = i === 0 && first ? d.winnerTime || rawGap || '—'
-      : !rawGap || rawGap === previousGap ? 'ST' : _fmtGap(rawGap);
-    if (i > 0 && rawGap) previousGap = rawGap;
+      : !rawGap && r.senza_tempo ? '' : !rawGap || rawGap === previousGap ? 'ST' : _fmtGap(rawGap);
+    if (i > 0 && rawGap && !/gir[oi]/i.test(rawGap)) previousGap = rawGap;
     _garaCardText(ctx, String(pos).padStart(2, '0'), posX, center, {
       size: nameSize, width: nameX - posX - columnGap, align: 'center', color: first ? '#ffcc72' : '#d3dfed',
     });

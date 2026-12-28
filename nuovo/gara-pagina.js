@@ -275,7 +275,7 @@
       const rd = globalData.raceDetails || {}, dettagli = rd[cal.id] || rd[id] || rd[base];
       const cx = !dettagli && schedaCx(cal);
       sf = schedaFci(dettagli ? dettagli.info : cx);
-      fciUrl = dettagli && dettagli.fci_url || (cal.fci_id ? `https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=${encodeURIComponent(cal.fci_id)}&site=${cx ? 'ciclocross_it' : 'strada_it'}` : '');
+      fciUrl = dettagli && dettagli.fci_url || (cal.fci_id ? `https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=${encodeURIComponent(String(cal.fci_id).replace(/R$/, ''))}&site=${cx ? 'ciclocross_it' : 'strada_it'}` : '');
       const r = typeof _parseRitrovo === 'function' ? _parseRitrovo(dettagli) : {};
       const giorno = cal.data ? new Date(cal.data + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       const mult = cal.moltiplicatore || (typeof multFromType === 'function' ? multFromType(cal.tipo, cal.campionato_regionale, cal.campionato_italiano) : '');
@@ -346,9 +346,15 @@
   const c_e = nome => { const n = [...ospite.children].find(x => x.getAttribute('slot') === nome); return !!n && (n.children.length > 0 || testo(n).length > 0); };
 
   const comandiGestione = D => D.gestione.length ? `<section class="card gestione-alta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
+  // classifica presa tutta da un altro sito (la FCI non l'ha pubblicata): il nome della fonte col collegamento
+  const FONTI = { 'trevisomtb.it': 'https://www.trevisomtb.it/' };
+  const altraFonte = () => {
+    const righe = (globalData.resultsRaw || []).filter(r => r.gara_id === aperta()), f = righe.length && righe[0].fonte;
+    return FONTI[f] && righe.every(r => r.fonte === f) ? `<p class="fonte-sg" style="text-align:right;margin:14px 0 0;font-size:.8rem;opacity:.9">fonte <a href="${FONTI[f]}" target="_blank" rel="noopener" style="font-weight:600;text-decoration:underline;color:inherit">${f}</a></p>` : '';
+  };
   // ordine d'arrivo letto da SegreteriaGare: si dice con il loro logo, come negli elenchi iscritti e partenti
-  const fonteSG = () => window.ICS_LOGO_SG && (globalData.resultsRaw || []).some(r => r.fonte === 'segreteriagare' && r.gara_id === aperta())
-    ? `<p class="fonte-sg" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:14px 0 0;font-size:.8rem;opacity:.9">fonte ${window.ICS_LOGO_SG.replace('class="sl-logo"', 'class="sl-logo" style="width:auto;height:44px;display:block"')}</p>` : '';
+  const fonteSG = () => altraFonte() || (window.ICS_LOGO_SG && (globalData.resultsRaw || []).some(r => r.fonte === 'segreteriagare' && r.gara_id === aperta())
+    ? `<p class="fonte-sg" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:14px 0 0;font-size:.8rem;opacity:.9">fonte ${window.ICS_LOGO_SG.replace('class="sl-logo"', 'class="sl-logo" style="width:auto;height:44px;display:block"')}</p>` : '');
   function corpo(D) {
     const filtrate = D.righe.map((r, i) => ({ r, i })).filter(x => !cerca || (x.r.nome + ' ' + x.r.squadra).toLowerCase().includes(cerca.toLowerCase()));
     if (D.programma && (scheda === 'Iscritti' || scheda === 'Partenti')) return riquadro(scheda.toLowerCase(), scheda, 'tutta');

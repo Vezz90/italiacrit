@@ -219,6 +219,16 @@
     return `<label class="hx-sel hx-yr"><span class="sr">Stagione</span><select id="${id}" data-cx="1" aria-label="Stagione" onchange="window.CX.setSeason(this.value)">${seasons().map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>Stagione ${label(k)}${k === cur ? ' (in corso)' : ''}</option>`).join('')}</select></label>`;
   }
 
+  // Tipo e moltiplicatore di una gara: gli stessi per la classifica e per la pagina delle staffette
+  function classificaDi(g, calId, regionale) {
+    const correzione = _tipoManifestazione(calId);
+    const manuale = correzione?.tipo;
+    const ci = manuale ? manuale === 'campionato_italiano' : /\bcampionat[oi]\s+italian[oi]\b/i.test(g.nome) && !/societ/i.test(g.nome);   // "Campionato italiano di società": non è un titolo individuale
+    const cr = manuale ? manuale === 'campionato_regionale' : !ci && (/\bcampionat[oi]\s+regional[ei]\b/i.test(g.nome) || !!regionale);
+    const tipo = manuale || (ci ? 'campionato_italiano' : cr ? 'campionato_regionale' : String(g.geo || 'Regionale').toLowerCase());
+    return { tipo, moltiplicatore: correzione?.mult ?? multFromType(tipo, cr, ci), campionato_regionale: cr, campionato_italiano: ci };
+  }
+
   // ── Staffette (Team Relay): gara mista, ognuno con la sua categoria e i punti della posizione della squadra. La pagina
   //    gara è unica (renderGaraStorica, id REL_<numero FCI>), con la categoria accanto a ogni corridore.
   const _staffette = new Map();   // stagione -> staffette di quella stagione (solo se letta davvero)
@@ -263,7 +273,7 @@
     for (const k of await stagioni().catch(() => [])) { x = (await staffetteDi(k))[id]; if (x) break; }
     if (!x) return { risultati: [] };
     const { g, righe } = x;
-    const mult = Math.max(MULT[String(g.geo || 'Regionale').toLowerCase()] || 1, /campionato regionale/i.test(g.nome) ? 2 : 1);
+    const mult = classificaDi(g, x.calId).moltiplicatore;
     const categoria = (c) => { const n = CAT_LABEL[c.replace(/_[MF]$/, '')] || c; return c.endsWith('_F') ? 'Donne ' + n.replace('Allievi', 'Allieve') : n; };
     return { risultati: righe.map(r => { const pos = parseInt(r.pos, 10) || 0; return { posizione: pos, gruppo: r.gruppo || '', atleta_id: r.atleta_id, nome_completo: r.nome, team: r.club,
       categoria: categoria(r.cat), punti: ((typeof BASEPTS !== 'undefined' && BASEPTS[pos]) || 0) * mult,
@@ -292,19 +302,13 @@
     const roadAth = (liveGd && liveGd.athletes) || {};
 
     const calendar = [];
-    const isSoc = (n) => /societ/i.test(n);                       // "Campionato italiano di società": non è un titolo individuale
     const titoli = (typeof _regionalChampionByGara !== 'undefined' && _regionalChampionByGara) || {};
     const regionali = new Set(Object.keys(titoli).filter(id => titoli[id]?.length).map(toCalId));
     const perGara = new Map();
     const calEntry = (g) => {
       const calId = slug(g.nome) + '_' + g.data;
       if (!perGara.has(calId)) {
-        const correzione = _tipoManifestazione(calId);
-        const manuale = correzione?.tipo;
-        const ci = manuale ? manuale === 'campionato_italiano' : /\bcampionat[oi]\s+italian[oi]\b/i.test(g.nome) && !isSoc(g.nome);
-        const cr = manuale ? manuale === 'campionato_regionale' : !ci && (/\bcampionat[oi]\s+regional[ei]\b/i.test(g.nome) || regionali.has(calId));
-        const tipo = manuale || (ci ? 'campionato_italiano' : cr ? 'campionato_regionale' : String(g.geo || 'Regionale').toLowerCase());
-        const classifica = { tipo, moltiplicatore: correzione?.mult ?? multFromType(tipo, cr, ci), campionato_regionale: cr, campionato_italiano: ci };
+        const classifica = classificaDi(g, calId, regionali.has(calId));
         perGara.set(calId, classifica);
         calendar.push({ id: calId, nome: g.nome, data: g.data, ...classifica,
           regione: String(g.regione || '').toUpperCase(), categoria: g.categorie_ammesse || g.classe || '', luogo: g.luogo || '', fci_id: g.fci_id });
@@ -368,6 +372,7 @@
         team: tm.nome, team_id: tm.id, tempo: r.tempo || '', km: '', media: '', punti_base: pb, punti_effettivi: pb * mult, _scrape_seq: ++seq };
       if (r.manuale) { row._manual = true; row._manualId = r._manualId; }
       if (r.staffetta) { row.staffetta = true; row.relay = 'REL_' + r.gara; row.gruppo = r.gruppo || ''; }
+      if (!row.tempo) row.senza_tempo = true;               // la FCI non da' i tempi del ciclocross: niente «S.T.»
       if (r.fonte) row.fonte = r.fonte;                    // 'segreteriagare': la pagina gara mostra il loro logo
       resultsRaw.push(row);
 

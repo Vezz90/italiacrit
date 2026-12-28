@@ -174,7 +174,7 @@
     return g.top.slice(0, 3).map(r => {
       let gap = '';
       if (r.posizione === 1) gap = time;
-      else gap = r.tempo ? '+' + String(r.tempo).replace(/^a\s*/, '').replace(/'/g, '′').replace(/"/g, '″') : 's.t.';
+      else gap = r.tempo ? (/^\d+:\d\d:\d\d/.test(r.tempo) ? '' : '+') + String(r.tempo).replace(/^(?:a|\+)\s*/, '').replace(/'/g, '′').replace(/"/g, '″') : r.senza_tempo ? '' : 's.t.';
       return { pos: r.posizione, nome: tc(`${r.cognome} ${r.nome}`), id: r.atleta_id, gap };
     });
   }
