@@ -234,6 +234,8 @@ def separa_staffetta(g, classifiche):
     -> (classifiche individuali, gara della staffetta | None, classifiche della staffetta). Con le prove individuali la staffetta
     diventa una gara a parte: numero FCI + "R". Se la gara e' solo la staffetta resta lei, segnata come Team Relay."""
     rel = [c for c in classifiche if c['righe'] and STAFFETTA_RE.search(norm_txt(c['gruppo']))]
+    if not rel and STAFFETTA_RE.search(norm_txt(g['nome'])):   # "Classifica di Gara", "Agonisti": senza categoria e con piu' corridori per posto
+        rel = [c for c in classifiche if mappa_categoria(c['gruppo'], '')[0] is None and len({x['pos'] for x in c['righe']}) < len(c['righe'])]
     ind = [c for c in classifiche if c not in rel]
     rel = [c for c in rel if not re.search(r'MASTER|AMATOR', norm_txt(c['gruppo']))]
     if not rel:
@@ -265,6 +267,28 @@ def categorie_staffetta(staffette, results):
         if cat:
             out.append({**r, 'cat': cat})
     return out
+
+
+def aggiungi_staffette_passate(calendario, results, atleti, blocco):
+    """Team Relay delle stagioni passate che si saltavano (cx_staffette_passate.json): si aggiungono solo se la gara non c'e' ancora.
+    -> True se e' cambiato qualcosa."""
+    righe_gia = {r['gara'] for r in results}
+    posto = {g['fci_id']: i for i, g in enumerate(calendario)}
+    nuove = [g for g in blocco['gare'] if g['fci_id'] not in righe_gia]
+    for g in sorted(nuove, key=lambda g: -posto.get(g['fci_id'].rstrip('R'), len(calendario))):
+        if g['fci_id'] in posto:
+            calendario[posto[g['fci_id']]] = g
+        else:
+            calendario.insert(posto.get(g['fci_id'].rstrip('R'), len(calendario) - 1) + 1, g)
+    ids = {g['fci_id'] for g in nuove}
+    for r in blocco['righe']:
+        if r['gara'] not in ids:
+            continue
+        results.append(r)
+        a = atleti.setdefault(r['cod_fci'], {'atleta_id': r['atleta_id'], 'nome': r['nome'], 'n_gare': 0,
+                                             'genere': r['cat'][-1], 'categoria': r['cat'], 'club': r['club']})
+        a['n_gare'] += 1
+    return bool(nuove)
 
 
 # ── Calendario ───────────────────────────────────────────────────────────────
@@ -670,6 +694,15 @@ def main():
             if applica_ordini(passate, ordini):
                 json.dump(passate, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
                 print(f'{f.parent.name}: ordini degli Allievi aggiornati', flush=True)
+    for stagione, blocco in json.load(open(Path(__file__).with_name('cx_staffette_passate.json'), encoding='utf-8')).items():
+        d_st = outroot / stagione
+        if stagione == skey or not (d_st / 'results.json').exists():
+            continue
+        tre = [json.load(open(d_st / f'{n}.json', encoding='utf-8')) for n in ('calendar', 'results', 'athletes')]
+        if aggiungi_staffette_passate(*tre, blocco):
+            for n, dati in zip(('calendar', 'results', 'athletes'), tre):
+                json.dump(dati, open(d_st / f'{n}.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+            print(f'{stagione}: staffette aggiunte', flush=True)
     dividi_esordienti_insieme(results)
     correggi_anni_esordienti(results)
     results.extend(categorie_staffetta(staffette, results))
