@@ -1488,7 +1488,7 @@ async function _relDati(id) {
     const perPos = new Map();
     for (const r of mie) { const p = parseInt(r.pos, 10); if (!perPos.has(p)) perPos.set(p, []); perPos.get(p).push(r); }
     const rows = [...perPos.keys()].sort((a, b) => a - b).map(p => {
-      const sq = perPos.get(p), club = sq[0].club || '';
+      const sq = perPos.get(p), club = sq[0].relay_team || sq[0].club || '';   // rappresentativa regionale, se la staffetta si corre per regioni
       return { _cx: true, gara_id: id, nome_gara: g.nome, data: g.data, categoria: 'Staffetta', genere: 'M', tipo, regione, posizione: p,
         cognome: '', nome: '', atleta_id: null, team: club, team_id: cxLib.slug(club), tempo: '', km: '', media: '',
         membri: sq.map(r => _titleWords(_cognomeDi(r.nome))).join(', ') };

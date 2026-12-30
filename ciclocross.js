@@ -380,7 +380,7 @@
         regione: String(g.regione || '').toUpperCase(), posizione: pos, cognome, nome, atleta_id: r.atleta_id,
         team: tm.nome, team_id: tm.id, tempo: r.tempo || '', km: '', media: '', punti_base: pb, punti_effettivi: pb * mult, _scrape_seq: ++seq };
       if (r.manuale) { row._manual = true; row._manualId = r._manualId; }
-      if (r.staffetta) { row.staffetta = true; row.relay = 'REL_' + r.gara; row.gruppo = r.gruppo || ''; }
+      if (r.staffetta) { row.staffetta = true; row.relay = 'REL_' + r.gara; row.gruppo = r.gruppo || ''; if (r.relay_team) row.relay_team = r.relay_team; }
       if (!row.tempo) row.senza_tempo = true;               // la FCI non da' i tempi del ciclocross: niente «S.T.»
       if (r.fonte) row.fonte = r.fonte;                    // 'segreteriagare': la pagina gara mostra il loro logo
       resultsRaw.push(row);

@@ -63,9 +63,9 @@
     for (const r of righe) { const k = `${r.gruppo || ''}|${r.posizione}`; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
     const classifiche = new Map();
     for (const g of m.values()) {
-      const club = [...new Set(g.map(r => r.team).filter(Boolean))], una = club.length === 1, nome = g[0].gruppo || '';
+      const club = [...new Set(g.map(r => r.team).filter(Boolean))], rappresentativa = g[0].relay_team || '', una = !rappresentativa && club.length === 1, nome = g[0].gruppo || '';
       if (!classifiche.has(nome)) classifiche.set(nome, []);
-      classifiche.get(nome).push({ pos: g[0].posizione, nome: una ? club[0] : 'Squadra mista', href: una && g[0].team_id ? `/team/${g[0].team_id}` : '',
+      classifiche.get(nome).push({ pos: g[0].posizione, nome: rappresentativa || (una ? club[0] : 'Squadra mista'), href: una && g[0].team_id ? `/team/${g[0].team_id}` : '',
         chi: g.map(r => tc(r.cognome || r.nome || '')).join(' · ') });
     }
     return [...classifiche].map(([nome, l]) => ({ nome, squadre: l.sort((a, b) => a.pos - b.pos).slice(0, 3) }));
