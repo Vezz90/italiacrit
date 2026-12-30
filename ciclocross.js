@@ -275,9 +275,16 @@
     const { g, righe } = x;
     const mult = classificaDi(g, x.calId).moltiplicatore;
     const categoria = (c) => { const n = CAT_LABEL[c.replace(/_[MF]$/, '')] || c; return c.endsWith('_F') ? 'Donne ' + n.replace('Allievi', 'Allieve') : n; };
-    return { risultati: righe.map(r => { const pos = parseInt(r.pos, 10) || 0; return { posizione: pos, gruppo: r.gruppo || '', atleta_id: r.atleta_id, nome_completo: r.nome, team: r.club,
+    const regionale = !!(g.relay_regionale && righe.every(r => r.relay_team && r.relay_bib));
+    const risultati = righe.map(r => { const pos = parseInt(r.pos, 10) || 0; return { posizione: pos, gruppo: r.gruppo || '', atleta_id: r.atleta_id, nome_completo: r.nome, team: r.club,
       categoria: categoria(r.cat), punti: ((typeof BASEPTS !== 'undefined' && BASEPTS[pos]) || 0) * mult,
-      nome_gara: g.nome, data: g.data, regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '', distacco: null }; }), media: [] };
+      nome_gara: g.nome, data: g.data, regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '', distacco: null,
+      ...(regionale ? { relay_team: r.relay_team, relay_bib: r.relay_bib, relay_time: r.relay_team_time, relay_leg: r.relay_leg, relay_gap: r.relay_gap } : {}) }; });
+    // La squadra ritirata è visibile soltanto nell'ordine d'arrivo: nessuna posizione, né punti.
+    if (regionale) for (const t of g.relay_dnf || []) for (const r of t.riders || []) risultati.push({ posizione: 0, gruppo: 'Team Relay', atleta_id: r.atleta_id,
+      nome_completo: r.nome, team: r.club, categoria: categoria(r.cat), punti: 0, nome_gara: g.nome, data: g.data, regione: String(g.regione || '').toUpperCase(), luogo: g.luogo || '',
+      distacco: null, relay_team: t.team, relay_bib: t.bib, relay_leg: r.leg, relay_dnf: true });
+    return { risultati, media: [], ...(regionale ? { relay_regionale: true, relay_source: g.fonte_risultati || '' } : {}) };
   }
   window.CXStaffette = { id: idStaffetta, dati: datiStaffetta };
 

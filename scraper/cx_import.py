@@ -270,6 +270,30 @@ def categorie_staffetta(staffette, results):
     return out
 
 
+def integra_staffette_regionali(calendario, results, blocchi):
+    """Ordini regionali verificati: affiliazione del corridore distinta dalla rappresentativa.
+    Integra una staffetta assente o parziale, senza sovrascrivere una successiva rettifica.
+    DNF solo nella scheda della gara, escluso dalle righe che assegnano posizioni/punti.
+    """
+    for blocco in blocchi:
+        gara, righe = blocco['gara'], blocco['righe']
+        rid = gara['fci_id']
+        padre = rid.rstrip('R')
+        if not any(g['fci_id'] == padre for g in calendario):
+            continue
+        esistenti = [r for r in results if r['gara'] == rid]
+        dati = {r['cod_fci']: r for r in righe}
+        if any(r['cod_fci'] not in dati or str(r['pos']) != str(dati[r['cod_fci']]['pos']) for r in esistenti):
+            print(f'{rid}: ordine staffetta regionale diverso dalla fonte integrata, mantenuto per verifica', flush=True)
+            continue
+        # I club del file sono quelli al momento della gara, non le rappresentative.
+        results[:] = [r for r in results if r['gara'] != rid]
+        results.extend(dict(r) for r in righe)
+        calendario[:] = [g for g in calendario if g['fci_id'] != rid]
+        i = next(i for i, g in enumerate(calendario) if g['fci_id'] == padre)
+        calendario.insert(i + 1, dict(gara))
+
+
 def aggiungi_staffette_passate(calendario, results, atleti, blocco):
     """Team Relay delle stagioni passate che si saltavano (cx_staffette_passate.json): si aggiungono solo se la gara non c'e' ancora.
     Nello stesso file, "individuali": righe di singoli corridori che mancavano in gare gia' presenti; "posizioni": ordini d'arrivo corretti.
@@ -727,6 +751,8 @@ def main():
     dividi_esordienti_insieme(results)
     correggi_anni_esordienti(results)
     results.extend(categorie_staffetta(staffette, results))
+    regioni = json.load(open(Path(__file__).with_name('cx_staffette_regionali.json'), encoding='utf-8'))
+    integra_staffette_regionali(calendario, results, regioni.get(skey, []))
 
     # schede doppie gia' unite (data/atleti_alias.json: vecchio id -> id vero)
     try:

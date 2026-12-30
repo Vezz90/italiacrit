@@ -21867,27 +21867,28 @@ async function renderGaraStorica(ciclismoGaraId) {
   // Se i componenti sono di società diverse la riga è «Squadra mista» e ognuno ha accanto la sua.
   const _relayRows = () => {
     const perPos = new Map();
-    const chiave = r => `${r.gruppo || ''}|${r.posizione}`;
+    const chiave = r => r.relay_bib != null ? `relay|${r.relay_bib}` : `${r.gruppo || ''}|${r.posizione}`;
     rows.forEach(r => { if (!perPos.has(chiave(r))) perPos.set(chiave(r), []); perPos.get(chiave(r)).push(r); });
     const squadre = Object.values(globalData?.teams || {});
-    const ordine = k => [k.slice(0, k.lastIndexOf('|')), +k.slice(k.lastIndexOf('|') + 1) || 999];
+    const ordine = k => [k.slice(0, k.lastIndexOf('|')), perPos.get(k)[0].posizione || 999];
     return [...perPos.keys()].sort((a, b) => ordine(a)[0].localeCompare(ordine(b)[0]) || ordine(a)[1] - ordine(b)[1]).map(k => {
       const g = perPos.get(k), pos = g[0].posizione, nomi = [...new Set(g.map(r => r.team).filter(Boolean))], una = nomi.length === 1;
-      const t = una ? squadre.find(x => String(x.nome || '').toUpperCase() === nomi[0].toUpperCase()) : null;
-      const titolo = una ? nomi[0] : 'Squadra mista';
+      const regionale = !!g[0].relay_team, dnf = !!g[0].relay_dnf;
+      const t = !regionale && una ? squadre.find(x => String(x.nome || '').toUpperCase() === nomi[0].toUpperCase()) : null;
+      const titolo = regionale ? g[0].relay_team : (una ? nomi[0] : 'Squadra mista');
       const punti = g[0].punti;
       return `<tr><td colspan="8" style="padding:0;border:none">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;${pos === 1 ? 'background:rgba(245,196,0,.06);' : ''}border-bottom:1px solid var(--border-subtle)">
           <div style="display:flex;align-items:center;gap:10px;min-width:0">
-            <span class="td-pos ${posClass(pos)}" style="font-weight:800;flex-shrink:0">${pos ? pos + '°' : '—'}</span>
+            <span class="td-pos ${posClass(pos)}" style="font-weight:800;flex-shrink:0">${dnf ? 'DNF' : (pos ? pos + '°' : '—')}</span>
             ${t ? `<a href="#/team/${esc(t.id)}" style="font-weight:700;font-family:var(--font-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(titolo)}</a>` : `<span class="sq-team" style="font-weight:700;font-family:var(--font-heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(titolo)}</span>`}
           </div>
-          <div style="display:flex;align-items:center;gap:16px;font-size:.85rem;color:var(--text-secondary);flex-shrink:0"><span>—</span><strong style="color:var(--primary)">${punti ? esc(punti) : '—'} pt</strong></div>
+          <div style="display:flex;align-items:center;gap:16px;font-size:.85rem;color:var(--text-secondary);flex-shrink:0"><span>${esc(g[0].relay_time ? g[0].relay_time.replace(/^00:/, '') : '—')}</span><strong style="color:var(--primary)">${punti ? esc(punti) : '—'} pt</strong></div>
         </div>
         ${g.map(r => `<div class="sq-rider" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:5px 4px 5px 38px;font-size:.84rem;border-bottom:1px solid var(--border-subtle)">
           ${r.atleta_id ? `<a href="#/atleta/${esc(r.atleta_id)}" style="color:var(--text-secondary)">${esc(r.nome_completo)}</a>` : `<span>${esc(r.nome_completo)}</span>`}
           <span class="sq-cat" style="font-size:.72rem;color:var(--text-muted)">${esc(r.categoria || '')}</span>
-          ${una ? '' : `<span class="sq-club" style="font-size:.72rem;color:var(--text-muted)">${esc(r.team || '')}</span>`}
+          ${una && !regionale ? '' : `<span class="sq-club" style="font-size:.72rem;color:var(--text-muted)">${esc(r.team || '')}</span>`}
         </div>`).join('')}
       </td></tr>`;
     }).join('');
@@ -21904,8 +21905,8 @@ async function renderGaraStorica(ciclismoGaraId) {
       const [cat, gruppo] = k.split('|'), inOrdine = l.slice().sort((a, b) => (a.posizione || 999) - (b.posizione || 999));
       return `<section class="rel-cat" style="margin-top:16px"><h3 style="margin:0 0 6px;font-size:1rem">${esc(cat)}${piuClassifiche && gruppo ? ' · ' + esc(gruppo) : ''}</h3>
         <div class="results-table-wrap"><table class="results-table"><thead><tr><th>POS</th><th>ATLETA</th><th>TEAM</th></tr></thead><tbody>${inOrdine.map(r => {
-        const pos = r.posizione ? 1 + inOrdine.filter(x => x.posizione && x.posizione < r.posizione).length : 0;
-        return `<tr><td class="td-pos ${posClass(pos)}">${pos ? pos + '°' : '—'}</td><td>${r.atleta_id ? `<a href="#/atleta/${esc(r.atleta_id)}">${esc(r.nome_completo)}</a>` : esc(r.nome_completo)}</td><td class="rel-team">${esc(r.team || '')}</td></tr>`;
+        const pos = r.relay_team ? r.posizione : (r.posizione ? 1 + inOrdine.filter(x => x.posizione && x.posizione < r.posizione).length : 0);
+        return `<tr><td class="td-pos ${posClass(pos)}">${r.relay_dnf ? 'DNF' : (pos ? pos + '°' : '—')}</td><td>${r.atleta_id ? `<a href="#/atleta/${esc(r.atleta_id)}">${esc(r.nome_completo)}</a>` : esc(r.nome_completo)}</td><td class="rel-team">${esc(r.relay_team || r.team || '')}</td></tr>`;
       }).join('')}</tbody></table></div></section>`;
     }).join('');
   };
@@ -22064,7 +22065,7 @@ async function renderGaraStorica(ciclismoGaraId) {
       <button id="tab-risultati" class="tab-btn active-cat" onclick="window._switchGaraTab('risultati')">📋 Risultati</button>
       <button id="tab-albo" class="tab-btn" style="opacity:.55" onclick="window._switchGaraTab('albo')">🏆 Albo d'oro <span id="tab-albo-spin" style="display:inline-block;width:9px;height:9px;border:1.5px solid currentColor;border-top-color:transparent;border-radius:50%;margin-left:4px;vertical-align:middle;animation:spin .8s linear infinite"></span></button>
     </div>
-    <div id="gara-results-panel">
+    <div id="gara-results-panel"${payload?.relay_regionale ? ` data-relay-regionale="1" data-relay-source="${esc(payload.relay_source || '')}"` : ''}>
       ${mediaSectionHtml}
       <div class="section-header" style="margin-top:20px">
         <span class="section-title">ORDINE DI ARRIVO</span>
