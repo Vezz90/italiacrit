@@ -22,6 +22,18 @@ function leggiPagina(html, base) {
   return { titolo: pulito(meta['og:title'] || '', 120), immagine };
 }
 
+// trevisomtb.it non dichiara un'immagine per i link: si usa la foto di apertura dell'album, scritta nell'elenco che la loro pagina legge.
+// Una raccolta (GalleriaImmaginiRaggruppate) rimanda ai suoi album: vale il primo.
+async function copertinaTreviso(html, base, pagina) {
+  const album = !/percorsoGalleria/.test(html) && html.match(/href="(GalleriaImmagini\.aspx\?ID=\d+)"/);
+  if (album) html = (await pagina(new URL(album[1], base).href, /html/i)) || '';
+  const span = n => (html.match(new RegExp(`name="${n}">([^<]+)<`)) || [])[1] || '';
+  const cartella = testoHtml(span('percorsoGalleria').replace(/[^/]*\.xml$/i, '')), file = testoHtml(span('nomeFile'));
+  if (!/^flash\/gallerie\/[\w-]+\/$/i.test(cartella) || !/^[\w-]+\.xml$/i.test(file)) return '';
+  const foto = ((await pagina(new URL('/' + cartella + file, base).href, /xml/i)) || '').match(/imageURL="([^"]+)"/);
+  return foto ? new URL(testoHtml(foto[1]), new URL('/' + cartella, base)).href : '';
+}
+
 const NOMI = { 'facebook.com': 'Facebook', 'instagram.com': 'Instagram', 'flickr.com': 'Flickr' };
 function sito(url) { const h = new URL(url).hostname.replace(/^(www|m|web|it-it)\./, ''); return NOMI[h] || h; }
 
@@ -41,7 +53,10 @@ function creaAnteprime({ scarica, riduci, adesso = Date.now, durata = 24 * 3600e
   async function leggi(url) {
     const p = await scarica(url, { maxByte: 3 * 1024 * 1024, timeout: 15000, tipi: /html/i });
     if (!p.ok) return null;
-    const { immagine } = leggiPagina(p.text, p.url);
+    let { immagine } = leggiPagina(p.text, p.url);
+    if (!immagine && /(^|\.)trevisomtb\.it$/i.test(new URL(p.url).hostname)) {
+      immagine = await copertinaTreviso(p.text, p.url, async (u, tipi) => { const r = await scarica(u, { maxByte: 3 * 1024 * 1024, timeout: 15000, tipi }); return r.ok ? r.text : ''; });
+    }
     if (!immagine) return null;
     const i = await scarica(immagine, { maxByte: 12 * 1024 * 1024, timeout: 15000, tipi: /^image\/(jpeg|png|webp|gif|avif)/i, headers: { accept: 'image/*' } });
     return i.ok ? riduci(i.dati) : null;

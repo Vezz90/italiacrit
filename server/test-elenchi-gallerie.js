@@ -66,3 +66,12 @@ test('anteprima: una sola lettura per volta, si rifa dopo un giorno, sparisce co
   c_e = false; assert.ok(await a(g));
   ora = 25 * 3600e3; assert.strictEqual(await a(g), null);
 });
+test('trevisomtb: dalla raccolta al primo album alla sua foto di apertura', async () => {
+  const T = 'https://www.trevisomtb.it/', viste = [];
+  const pagine = { 'GalleriaImmaginiRaggruppate.aspx?ID=1': '<a href="GalleriaImmagini.aspx?ID=2">', 'GalleriaImmagini.aspx?ID=2': '<span name="percorsoGalleria">flash/gallerie/x2026/A.XML</span><span name="percorsoGalleria">flash/gallerie/x2026/</span><span name="nomeFile">A_JuiceBox.XML</span>', 'flash/gallerie/x2026/A_JuiceBox.XML': '<image imageURL="immagini/03 Foto_1.jpg"' };
+  const scarica = async u => { viste.push(u); const k = u.slice(T.length); return k.endsWith('.jpg') ? { ok: true, dati: Buffer.from('img') } : { ok: k in pagine, url: u, text: pagine[k] }; };
+  const a = creaAnteprime({ scarica, riduci: async b => b });
+  assert.ok(await a({ url: T + 'GalleriaImmaginiRaggruppate.aspx?ID=1' }));
+  assert.strictEqual(viste.at(-1), T + 'flash/gallerie/x2026/immagini/03%20Foto_1.jpg');
+  assert.strictEqual(await a({ url: T + 'altro.aspx' }), null);
+});
