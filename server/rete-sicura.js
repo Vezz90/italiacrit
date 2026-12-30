@@ -46,7 +46,7 @@ function creaScaricatore(opz = {}) {
     });
   };
 
-  // ritorna { status, url, tipo, headers, text }; lancia Error con messaggio leggibile per limiti, rete interna, protocolli, redirect
+  // ritorna { status, url, tipo, headers, text, dati }; lancia Error con messaggio leggibile per limiti, rete interna, protocolli, redirect
   function scarica(url, o = {}) {
     const protocolli = o.protocolli || ['https:'], maxByte = o.maxByte || 2 * 1024 * 1024, timeout = o.timeout || 15000, maxRedirect = o.maxRedirect == null ? 4 : o.maxRedirect;
     const headers = { 'user-agent': 'Mozilla/5.0 (compatible; ICS-Redazione)', 'accept-encoding': 'gzip, deflate, br', ...(o.headers || {}) };
@@ -86,8 +86,9 @@ function creaScaricatore(opz = {}) {
           flusso.on('data', c => { tot += c.length; if (tot > maxByte) { fine(new Error('risposta troppo grande')); return; } pezzi.push(c); });
           flusso.on('end', () => {
             const cs = (tipo.match(/charset=([\w-]+)/i) || [])[1] || 'utf-8';
-            let text; try { text = new TextDecoder(cs).decode(Buffer.concat(pezzi)); } catch (_) { text = Buffer.concat(pezzi).toString('utf8'); }
-            fine(null, { status: st, ok: st >= 200 && st < 300, url: u.toString(), tipo, headers: res.headers, text });
+            const dati = Buffer.concat(pezzi);
+            let text = ''; if (!/^image\//i.test(tipo)) { try { text = new TextDecoder(cs).decode(dati); } catch (_) { text = dati.toString('utf8'); } }
+            fine(null, { status: st, ok: st >= 200 && st < 300, url: u.toString(), tipo, headers: res.headers, text, dati });
           });
           flusso.on('error', e => fine(e));
           res.on('error', e => fine(e));

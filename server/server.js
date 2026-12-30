@@ -1376,7 +1376,9 @@ async function _resolveGaraResults(id, cal, resultsRaw, calendar) {
 
 // ── Ciclocross e disciplina parallela (articoli di gara) ─────────
 const cxLib = require('./cx');
-const { completaElenchi, elenchiAtleta } = require('./elenchi-fonti');
+const { TIPI: _EL_TIPI, garaBase: _garaBase, completaElenchi, elenchiAtleta, applicaManuali, manualiPerAtleta } = require('./elenchi-fonti');
+const elenchiLettura = require('./elenchi-lettura');
+const gallerieLib = require('./gallerie');
 const { soloStrada: _pcsSoloStrada } = require('./pcs-disciplina');   // nei risultati PCS anche ciclocross e mountain bike
 const stradaLib = require('./strada');
 let _cxBuilt = null, _cxSrc = null, _cxNum = '', _cxCorrections = null;
@@ -3510,6 +3512,7 @@ app.get('/api/startlists/:gara_id', async (req, res) => {
       if (elenco && elenco.length) out.partenti = cxLib.partentiLive(readDataJson(`ciclocross/${st}/calendar.json`), elenco, id, out.iscritti);
     }
     completaElenchi(out, readDataJson('elenchi-fonti.json'), id);   // elenchi da altre fonti (organizzatori, FCI)
+    applicaManuali(out, await _elenchiManuali(), id);   // elenchi messi dall'amministratore con PDF o foto
     res.set('Cache-Control', 'public, max-age=120');
     res.json(out);
   } catch (e) { res.status(500).json({ error: e.message }); }
@@ -3522,7 +3525,148 @@ app.get('/api/startlists/atleta/:atletaId', async (req, res) => {
       .eq('athlete_id', req.params.atletaId).order('race_date', { ascending: false }).limit(500);
     if (error) throw error;
     res.set('Cache-Control', 'public, max-age=300');
-    res.json({ righe: elenchiAtleta(data || [], readDataJson('elenchi-fonti.json'), req.params.atletaId) });
+    let righe = elenchiAtleta(data || [], readDataJson('elenchi-fonti.json'), req.params.atletaId);
+    for (const d of manualiPerAtleta(await _elenchiManuali())) righe = elenchiAtleta(righe, d, req.params.atletaId);
+    res.json({ righe });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ── Iscritti e partenti da PDF o foto, gallerie di altri siti ──
+// Una riga di kv_store per gara ('elenco_gara:<id>', 'gallerie_gara:<id>'), con l'id del calendario senza categoria.
+const _GARA_CON_DATA = /^[\w-]{3,220}$/;
+function _garaDaIndirizzo(req, res) {
+  const id = _garaBase(req.params.garaId);
+  if (_GARA_CON_DATA.test(id)) return id;
+  res.status(400).json({ error: 'Gara non valida' });
+  return '';
+}
+const _elMan = { dati: null, ts: 0, p: null, giro: 0 };
+// tutti gli elenchi manuali, in memoria per 10 minuti; se il database non risponde si usa l'ultima copia (le pagine non devono fermarsi)
+function _elenchiManuali() {
+  if (_elMan.dati && Date.now() - _elMan.ts < 10 * 60e3) return Promise.resolve(_elMan.dati);
+  if (!supabase) return Promise.resolve({});
+  if (!_elMan.p) {
+    const giro = _elMan.giro;
+    _elMan.p = omoFetchAll('kv_store', 'key, value', 'key', q => q.like('key', 'elenco\\_gara:%'))
+      .then(l => { const d = Object.fromEntries(l.map(r => [r.key.slice('elenco_gara:'.length), r.value])); if (giro === _elMan.giro) { _elMan.dati = d; _elMan.ts = Date.now(); } return d; })
+      .catch(e => { console.warn('[elenchi]', e.message); _elMan.ts = Date.now() - 9 * 60e3; return _elMan.dati || {}; })
+      .finally(() => { _elMan.p = null; });
+  }
+  return _elMan.dati ? Promise.resolve(_elMan.dati) : _elMan.p;
+}
+const _elenchiCambiati = () => { _elMan.giro++; _elMan.dati = null; _elMan.p = null; };
+async function _kvLeggiCerto(key, def) {   // come kvRead, ma un errore del database non passa per "vuoto": si finirebbe per sovrascrivere
+  const { data, error } = await supabase.from('kv_store').select('value').eq('key', key).maybeSingle();
+  if (error) throw error;
+  return data?.value ?? def;
+}
+
+// Lettura con l'AI: puo' durare piu' di un minuto, quindi parte in sottofondo e la finestra chiede a che punto e'.
+const _elLavori = new Map();
+app.post('/api/admin/elenchi/leggi', requireAdmin, (req, res) => {
+  const ai = getAnthropic();
+  if (!ai) return res.status(503).json({ error: 'Lettura automatica non disponibile al momento' });
+  const file = Array.isArray(req.body?.file) ? req.body.file : [];
+  if (!file.length || file.length > 8) return res.status(400).json({ error: 'Scegli da 1 a 8 file' });
+  const parti = [];
+  for (const f of file) {
+    const dati = f && f.dati;
+    if (typeof dati !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(dati)) return res.status(400).json({ error: 'File non leggibile' });
+    if (f.tipo === 'application/pdf') {
+      if (!dati.startsWith('JVBER')) return res.status(400).json({ error: 'Il file non è un PDF' });
+      parti.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: dati } });
+    } else if (['image/jpeg', 'image/png', 'image/webp'].includes(f.tipo)) parti.push({ type: 'image', source: { type: 'base64', media_type: f.tipo, data: dati } });
+    else return res.status(400).json({ error: 'Servono PDF o foto' });
+  }
+  for (const [k, l] of _elLavori) if (Date.now() - l.ts > 30 * 60e3) _elLavori.delete(k);
+  if ([..._elLavori.values()].filter(l => l.stato === 'in corso').length >= 3) return res.status(429).json({ error: 'Ci sono già altre letture in corso: riprova tra poco' });
+  const id = require('crypto').randomUUID(), lavoro = { stato: 'in corso', ts: Date.now() };
+  _elLavori.set(id, lavoro);
+  ai.messages.create({ model: 'claude-sonnet-5', thinking: { type: 'disabled' }, max_tokens: 20000, messages: [{ role: 'user', content: [...parti, { type: 'text', text: elenchiLettura.ISTRUZIONI }] }] })
+    .then(msg => {
+      const r = elenchiLettura.analizza((msg.content.find(b => b.type === 'text') || {}).text);
+      Object.assign(lavoro, { stato: 'fatto', ...r });
+    })
+    .catch(e => { console.warn('[elenchi] lettura non riuscita:', e.message); Object.assign(lavoro, { stato: 'errore', error: 'Non sono riuscito a leggere il file: riprova' }); });
+  res.json({ lavoro: id });
+});
+app.get('/api/admin/elenchi/lavoro/:id', requireAdmin, (req, res) => {
+  const l = _elLavori.get(req.params.id);
+  res.set('Cache-Control', 'no-store');
+  if (!l) return res.status(404).json({ error: 'Lettura interrotta: riprova' });
+  res.json(l);
+});
+// salva un elenco: le categorie presenti sostituiscono quelle gia' messe a mano, le altre restano
+app.put('/api/admin/gara/:garaId/elenco/:tipo', requireAdmin, async (req, res) => {
+  const id = _garaDaIndirizzo(req, res), tipo = req.params.tipo;
+  if (!id) return;
+  if (!_EL_TIPI.includes(tipo)) return res.status(400).json({ error: 'Scegli iscritti o partenti' });
+  let nuovo;
+  try { nuovo = elenchiLettura.controllaElenco(req.body); } catch (e) { return res.status(400).json({ error: e.message }); }
+  try {
+    const g = await _kvLeggiCerto('elenco_gara:' + id, {}), cat = new Set(nuovo.righe.map(r => r.cat));
+    const restano = ((g[tipo] || {}).righe || []).filter(r => !cat.has(r.cat));
+    await kvWrite('elenco_gara:' + id, { ...g, [tipo]: { fonte: nuovo.fonte, righe: [...nuovo.righe, ...restano] } });
+    _elenchiCambiati();
+    res.json({ ok: true, salvati: nuovo.righe.length });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.delete('/api/admin/gara/:garaId/elenco/:tipo', requireAdmin, async (req, res) => {
+  const id = _garaDaIndirizzo(req, res), tipo = req.params.tipo;
+  if (!id) return;
+  if (!_EL_TIPI.includes(tipo)) return res.status(400).json({ error: 'Scegli iscritti o partenti' });
+  try {
+    const g = await _kvLeggiCerto('elenco_gara:' + id, {});
+    delete g[tipo];
+    await kvWrite('elenco_gara:' + id, g);
+    _elenchiCambiati();
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+const _anteprimaGalleria = gallerieLib.creaAnteprime({
+  scarica: require('./rete-sicura').scarica,
+  riduci: b => require('sharp')(b, { limitInputPixels: 60e6 }).rotate().resize({ width: 800, height: 800, fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer(),
+});
+app.get('/api/gallerie/:garaId', async (req, res) => {
+  const id = _garaDaIndirizzo(req, res);
+  if (!id) return;
+  try {
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ gallerie: supabase ? await _kvLeggiCerto('gallerie_gara:' + id, []) : [] });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// solo per le gallerie salvate: non si puo' usare per scaricare indirizzi qualsiasi
+app.get('/api/gallerie/:garaId/:galleria/anteprima', async (req, res) => {
+  const id = _garaDaIndirizzo(req, res);
+  if (!id) return;
+  try {
+    const g = (supabase ? await _kvLeggiCerto('gallerie_gara:' + id, []) : []).find(x => x.id === req.params.galleria);
+    const img = g && await _anteprimaGalleria(g);
+    if (!img) return res.set('Cache-Control', 'public, max-age=300').status(404).json({ error: 'Anteprima non disponibile' });
+    res.set('Cache-Control', 'public, max-age=21600').type('image/jpeg').send(img);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/admin/gara/:garaId/gallerie', requireAdmin, async (req, res) => {
+  const id = _garaDaIndirizzo(req, res);
+  if (!id) return;
+  let g;
+  try { g = gallerieLib.nuovaGalleria(req.body, require('crypto').randomBytes(6).toString('hex')); } catch (e) { return res.status(400).json({ error: e.message }); }
+  try {
+    const l = await _kvLeggiCerto('gallerie_gara:' + id, []);
+    if (l.some(x => x.url === g.url)) return res.status(409).json({ error: 'Questa galleria c’è già' });
+    if (l.length >= gallerieLib.MASSIMO) return res.status(400).json({ error: `Al massimo ${gallerieLib.MASSIMO} gallerie per gara` });
+    await kvWrite('gallerie_gara:' + id, [...l, g]);
+    res.json({ ok: true, galleria: g, anteprima: !!(await _anteprimaGalleria(g)) });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.delete('/api/admin/gara/:garaId/gallerie/:galleria', requireAdmin, async (req, res) => {
+  const id = _garaDaIndirizzo(req, res);
+  if (!id) return;
+  try {
+    const l = await _kvLeggiCerto('gallerie_gara:' + id, []);
+    await kvWrite('gallerie_gara:' + id, l.filter(x => x.id !== req.params.galleria));
+    res.json({ ok: true });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 

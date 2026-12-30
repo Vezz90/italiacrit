@@ -18,7 +18,7 @@
 
   // ---------- blocchi del sito mostrati dentro la pagina nuova ----------
   const BLOCCHI = [
-    ['media', '#gara-results-panel > .comp-section'], ['gallerie', '#gara-media-gallery'], ['cronaca', '#gara-narrative-box'], ['estere', '#gara-pcs-ext'],
+    ['media', '#gara-results-panel > .comp-section'], ['gallerie', '#gara-media-gallery'], ['gallerieweb', '#gara-gallerie-web'], ['cronaca', '#gara-narrative-box'], ['estere', '#gara-pcs-ext'],
     ['albo', '#race-albo-doro'], ['percorso', '#race-route-box'], ['commenti', '#gara-comments-section'], ['iscritti', '#sl-panel-iscritti'], ['partenti', '#sl-panel-partenti']
   ];
   function sposta() {
@@ -367,7 +367,7 @@
   function corpo(D) {
     const filtrate = D.righe.map((r, i) => ({ r, i })).filter(x => !cerca || (x.r.nome + ' ' + x.r.squadra).toLowerCase().includes(cerca.toLowerCase()));
     if (D.programma && (scheda === 'Iscritti' || scheda === 'Partenti')) return riquadro(scheda.toLowerCase(), scheda, 'tutta');
-    if (D.programma) return dalCalendario(D) + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${conFci ? '' : informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
+    if (D.programma) return dalCalendario(D) + (c_e('gallerieweb') ? riquadro('gallerieweb', '', 'tutta') : '') + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${conFci ? '' : informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
     const campioni = [...ospite.children].filter(n => /^campione/.test(n.getAttribute('slot') || '')).map(n => riquadro(n.getAttribute('slot'), '', 'tutta')).join('');
     if (scheda === 'Risultati') return campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria) : tabella(filtrate, true)}</div>${fonteSG()}</section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}`;
     if (scheda === 'Info Gara') return dalCalendario(D) + (conFci ? '' : informazioni(D.schedaInfo)) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
@@ -377,6 +377,7 @@
     const media = c_e('media') ? riquadro('media', 'Foto e video', 'larga') : mediaVuoto();
     const scritto = c_e('cronaca') ? riquadro('cronaca', 'Cronaca') : inBreve(D) || `<section class="card in-breve"><div class="testa"><h2>Cronaca</h2></div><p class="vuoto">La cronaca arriverà con i risultati.</p></section>`;
     return `${campioni}${media}${scritto}
+      ${c_e('gallerieweb') ? riquadro('gallerieweb', '', 'tutta') : ''}
       ${c_e('gallerie') ? riquadro('gallerie', '', 'tutta') : ''}
       ${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
   }

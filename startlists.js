@@ -16,6 +16,7 @@
   // elenchi da altre fonti (data/elenchi-fonti.json): logo se c'e', altrimenti il nome; senza fonte e' SegreteriaGare
   function firma(f) {
     if (!f) return LOGO_SG;
+    if (f.con) return firma({ nome: f.nome, url: f.url, logo: f.logo }) + ' e ' + firma(f.con === 'segreteriagare' ? null : f.con);
     var url = /^https:\/\//.test(f.url || '') ? f.url : '', dentro = f.logo ? '<img class="sl-logo" src="' + esc(f.logo) + '" alt="' + esc(f.nome) + '" height="64">' : esc(f.nome);
     return url ? '<a class="' + (f.logo ? 'sl-logo-link' : 'sl-fonte') + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + dentro + '</a>' : dentro;
   }
@@ -181,7 +182,8 @@
       return n[1].split('_').length >= 3 && m[1].indexOf(n[1] + '_') === 0 && fascia[n[3]].test(testo) && (n[4] === 'F') === donne;   // nome piu' corto, stessa categoria
     }).slice(0, 10);
   }
-  function leggi(id) { return fetch(apiBase() + '/startlists/' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : { iscritti: [], partenti: [] }; }); }
+  var fresca = '';   // dopo un salvataggio dell'amministratore si salta la copia tenuta dal browser
+  function leggi(id) { return fetch(apiBase() + '/startlists/' + encodeURIComponent(id) + fresca).then(function (r) { return r.ok ? r.json() : { iscritti: [], partenti: [] }; }); }
   function vuoto(d) { return !(d.iscritti || []).length && !(d.partenti || []).length; }
   function decorate() {
     var id = garaId(), albo = id && ancora();
@@ -208,7 +210,11 @@
     if (cache[id]) return build(cache[id]);
     if (busy[id]) return; busy[id] = 1;
     leggi(id).then(function (d) {
-      var altre = vuoto(d) ? gemelle(id) : []; if (!altre.length) return d;
+      var altre = vuoto(d) ? gemelle(id) : [];
+      // dalla pagina dei risultati: l'elenco puo' stare sotto il nome che la gara ha nel calendario
+      var cat = categoria({ gara_id: id }), cal = vuoto(d) && cat && gd('garaToCalId')[id];
+      if (cal && cal !== id) return leggi(cal).then(function (x) { var mie = function (r) { return categoria(r) === cat; }; return { fonti: x.fonti, iscritti: (x.iscritti || []).filter(mie), partenti: (x.partenti || []).filter(mie) }; });
+      if (!altre.length) return d;
       return Promise.all(altre.map(leggi)).then(function (l) {
         return { fonti: Object.assign.apply(null, [{}].concat(l.map(function (x) { return x.fonti || {}; }))), iscritti: [].concat.apply([], l.map(function (x) { return x.iscritti || []; })), partenti: [].concat.apply([], l.map(function (x) { return x.partenti || []; })) };
       });
@@ -250,5 +256,6 @@
   function init() { new MutationObserver(function () { clearTimeout(init._t); init._t = setTimeout(function () { decorate(); decorateAthlete(); }, 80); }).observe(document.body, { childList: true, subtree: true }); decorate(); decorateAthlete(); }
   // la pagina gara mette lo stesso logo sugli ordini d'arrivo letti da loro
   window.ICS_LOGO_SG = LOGO_SG;
+  window.ICSElenchi = { svuota: function () { cache = {}; perAtleta = {}; fresca = '?t=' + Date.now(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

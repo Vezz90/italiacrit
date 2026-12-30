@@ -26886,8 +26886,10 @@ async function renderGara(gara_id) {
           ${authUser()?.role === 'admin' ? `<button id="pcs-rematch-btn" class="admin-edit-btn" style="background:#059669" onclick="window.adminPcsRematch('${escJs(primaryGaraId)}')">↺ Rimatch Atleti</button>` : ''}
           ${authUser() ? `<button class="admin-edit-btn" style="background:#0891b2" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">➕ Aggiungi risultati</button>` : ''}
           ${authUser() ? `<button class="admin-edit-btn" style="background:#ea580c" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">📷 Da foto ordine d'arrivo</button><button class="admin-edit-btn" style="background:#ea580c" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}','${escJs(_pdfCatHint)}')">📄 Da PDF ordine d'arrivo</button>` : ''}
+          ${authUser()?.role === 'admin' ? `<button class="admin-edit-btn" onclick="window.openElencoUpload('${escJs(_calBareId)}')">Iscritti da PDF</button><button class="admin-edit-btn" onclick="window.openGalleriaWeb('${escJs(_calBareId)}')">Aggiungi galleria</button>` : ''}
         </div>
       </div>
+      <div id="gara-gallerie-web" data-gara="${esc(gara_id)}" style="margin-top:16px"></div>
       <div class="card" style="padding:20px 24px;margin-top:16px">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
           <strong style="font-size:1rem">Foto & Video</strong>
@@ -27726,6 +27728,7 @@ async function renderGara(gara_id) {
         <button class="btn-share" onclick="window.triggerShareGara()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Condividi Risultati</button>
         ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openManualResultBulkForm('${escJs(_calBareId)}',null,'${escJs(_pageCatHint)}')">Aggiungi risultati</button>` : ''}
         ${_user ? `<button class="admin-edit-btn gr-ab" onclick="window.openOcrArrivoUpload('${escJs(_calBareId)}','${escJs(_pageCatHint)}')">Da foto ordine d'arrivo</button><button class="admin-edit-btn gr-ab" onclick="window.openPdfArrivoUpload('${escJs(_calBareId)}','${escJs(_pdfCatHint)}')">Da PDF ordine d'arrivo</button>` : ''}
+        ${_isAdmin ? `<button class="admin-edit-btn gr-ab" onclick="window.openElencoUpload('${escJs(_calBareId)}')">Iscritti da PDF</button><button class="admin-edit-btn gr-ab" onclick="window.openGalleriaWeb('${escJs(_calBareId)}')">Aggiungi galleria</button>` : ''}
         ${_isAdmin && results.length ? (() => {
           const arrivi = new Map(results.filter(r => r._manual && r._manualId).map(r => [r.gara_id, catLabel(getRankingFileCode(r)) || r.categoria || '']));
           return [...arrivi].map(([id, cat]) => `<button class="admin-edit-btn gr-ab" onclick="window.openManualArrivalManager('${escJs(id)}')">Modifica ordine d’arrivo${arrivi.size > 1 && cat ? ' · ' + esc(cat) : ''}</button>`).join('');
@@ -27747,6 +27750,7 @@ async function renderGara(gara_id) {
       ${extraVideosHtml}
       ${siRaceIntelHtml}
       <div id="gara-media-gallery"></div>
+      <div id="gara-gallerie-web" data-gara="${esc(gara_id)}"></div>
       <div id="gara-narrative-box"></div>
       ${results.length ? `<div class="ranking-filter-bar" style="margin:12px 0">
         <input type="search" id="gara-results-search" placeholder="Cerca atleta o team…"
