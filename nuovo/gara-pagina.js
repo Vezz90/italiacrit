@@ -387,6 +387,7 @@
   const comandiGestione = D => D.gestione.length ? `<section class="card gestione-alta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
   // ordine d'arrivo preso, tutto o in parte, da un altro sito: striscia sotto la classifica col nome, il logo (se c'e') e il link alla loro pagina della gara
   const FONTI = {
+    'cyclocross24.com': { nome: 'Cyclocross24.com', logo: '/assets/logo-cyclocross24.svg', url: 'https://cyclocross24.com/it/' },
     segreteriagare: { nome: 'SegreteriaGare.it', logo: '/assets/logo-segreteriagare-2x.png', url: 'https://www.segreteriagare.it/' },
     'trevisomtb.it': { nome: 'Treviso MTB', logo: '/assets/logo-trevisomtb.png', url: 'https://www.trevisomtb.it/' },
     'mtbonline.it': { nome: 'MTBonline.it', logo: '/assets/logo-mtbonline.png', url: 'https://www.mtbonline.it/', pagine: [
