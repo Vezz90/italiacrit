@@ -792,18 +792,6 @@
     "pos": 66
   },
   {
-    "team_id": "E_VALTELLINA_PEDALE_MORBEGNESE",
-    "team_nome": "E' VALTELLINA PEDALE MORBEGNESE",
-    "punti": 82,
-    "vittorie": 3,
-    "p1": 3,
-    "p2": 2,
-    "p3": 0,
-    "pout": 5,
-    "n_atleti": 2,
-    "pos": 67
-  },
-  {
     "team_id": "SS_AQUILA",
     "team_nome": "SS AQUILA",
     "punti": 81,
@@ -813,7 +801,7 @@
     "p3": 1,
     "pout": 12,
     "n_atleti": 2,
-    "pos": 68
+    "pos": 67
   },
   {
     "team_id": "POGI_TEAM_UAE_GENERALI",
@@ -825,7 +813,7 @@
     "p3": 1,
     "pout": 8,
     "n_atleti": 4,
-    "pos": 69
+    "pos": 68
   },
   {
     "team_id": "PEDALE_OSSOLANO",
@@ -837,7 +825,7 @@
     "p3": 2,
     "pout": 13,
     "n_atleti": 5,
-    "pos": 70
+    "pos": 69
   },
   {
     "team_id": "MEBLO_JOGI_PRO_CONCRETE",
@@ -849,7 +837,7 @@
     "p3": 1,
     "pout": 12,
     "n_atleti": 5,
-    "pos": 71
+    "pos": 70
   },
   {
     "team_id": "GS_ASPIRATORI_OTELLI_ALCHEM_CWC",
@@ -861,7 +849,7 @@
     "p3": 3,
     "pout": 5,
     "n_atleti": 4,
-    "pos": 72
+    "pos": 71
   },
   {
     "team_id": "ARDENS_CYCLING_TEAM",
@@ -873,7 +861,7 @@
     "p3": 0,
     "pout": 18,
     "n_atleti": 5,
-    "pos": 73
+    "pos": 72
   },
   {
     "team_id": "CRAZY_WHEELS_CYCLING_ACADEMY",
@@ -885,7 +873,7 @@
     "p3": 2,
     "pout": 9,
     "n_atleti": 1,
-    "pos": 74
+    "pos": 73
   },
   {
     "team_id": "UC_COLTANO_GRUBE_COSTRUZIONI",
@@ -897,7 +885,7 @@
     "p3": 1,
     "pout": 13,
     "n_atleti": 4,
-    "pos": 75
+    "pos": 74
   },
   {
     "team_id": "ASD_FUSION_BIKE",
@@ -909,6 +897,18 @@
     "p3": 1,
     "pout": 4,
     "n_atleti": 2,
+    "pos": 75
+  },
+  {
+    "team_id": "E_VALTELLINA_PEDALE_MORBEGNESE",
+    "team_nome": "E' VALTELLINA PEDALE MORBEGNESE",
+    "punti": 67,
+    "vittorie": 2,
+    "p1": 2,
+    "p2": 2,
+    "p3": 0,
+    "pout": 5,
+    "n_atleti": 1,
     "pos": 76
   },
   {
@@ -1680,6 +1680,18 @@
     "pos": 140
   },
   {
+    "team_id": "S_C_ALFREDO_BINDA",
+    "team_nome": "S.C. ALFREDO BINDA",
+    "punti": 15,
+    "vittorie": 1,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "n_atleti": 1,
+    "pos": 141
+  },
+  {
     "team_id": "A_S_D_G_S_LUC_BOVOLONE",
     "team_nome": "A.S.D. G.S. LUC BOVOLONE",
     "punti": 15,
@@ -1689,7 +1701,7 @@
     "p3": 0,
     "pout": 7,
     "n_atleti": 1,
-    "pos": 141
+    "pos": 142
   },
   {
     "team_id": "STAR_CYCLING_LAB",
@@ -1701,7 +1713,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 1,
-    "pos": 142
+    "pos": 143
   },
   {
     "team_id": "FERALPI_MONTECLARENSE_ASD_TEAM_A",
@@ -1713,7 +1725,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 0,
-    "pos": 143
+    "pos": 144
   },
   {
     "team_id": "SIRACUSA_ACADEMY_CYCLING",
@@ -1725,7 +1737,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 2,
-    "pos": 144
+    "pos": 145
   },
   {
     "team_id": "BRUNO_GAIGA_C_A_M_P_I",
@@ -1737,7 +1749,7 @@
     "p3": 0,
     "pout": 5,
     "n_atleti": 1,
-    "pos": 145
+    "pos": 146
   },
   {
     "team_id": "ASD_STREGONE_VOLANTE",
@@ -1749,7 +1761,7 @@
     "p3": 1,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 146
+    "pos": 147
   },
   {
     "team_id": "A_S_D_US_AUSONIA_CSI_PESCANTINA",
@@ -1761,7 +1773,7 @@
     "p3": 1,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 147
+    "pos": 148
   },
   {
     "team_id": "SC_POTENTIA_RINASCITA_ASD",
@@ -1773,7 +1785,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 2,
-    "pos": 148
+    "pos": 149
   },
   {
     "team_id": "U_S_MONTECORONA_TEAM_A",
@@ -1785,7 +1797,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 0,
-    "pos": 149
+    "pos": 150
   },
   {
     "team_id": "FRIULI_VENEZIA_GIULIA",
@@ -1797,7 +1809,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 150
+    "pos": 151
   },
   {
     "team_id": "A_S_D_POSTUMIA_73_D_L_CICLISMO",
@@ -1809,7 +1821,7 @@
     "p3": 0,
     "pout": 4,
     "n_atleti": 3,
-    "pos": 151
+    "pos": 152
   },
   {
     "team_id": "ASD_ABRACALABRIA",
@@ -1821,7 +1833,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 3,
-    "pos": 152
+    "pos": 153
   },
   {
     "team_id": "TIRANO_BIKE",
@@ -1833,7 +1845,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 1,
-    "pos": 153
+    "pos": 154
   },
   {
     "team_id": "BIKERS_PETOSINO_SCUOLA_MTB",
@@ -1845,7 +1857,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 154
+    "pos": 155
   },
   {
     "team_id": "EMILIA_ROMAGNA",
@@ -1857,7 +1869,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 2,
-    "pos": 155
+    "pos": 156
   },
   {
     "team_id": "NURRI_ORROLI_MTB_A_S_D",
@@ -1869,7 +1881,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 156
+    "pos": 157
   },
   {
     "team_id": "A_S_D_AMICISUPERSKI",
@@ -1881,7 +1893,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 157
+    "pos": 158
   },
   {
     "team_id": "A_S_D_MONTICELLI_BIKE",
@@ -1893,7 +1905,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 158
+    "pos": 159
   },
   {
     "team_id": "TEAM_LOGISTICA_AMBIENTALE",
@@ -1905,7 +1917,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 159
+    "pos": 160
   },
   {
     "team_id": "VELO_CLUB_SARROCH",
@@ -1917,7 +1929,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 2,
-    "pos": 160
+    "pos": 161
   },
   {
     "team_id": "RACING_TEAM_RIVE_ROSSE",
@@ -1929,7 +1941,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 161
+    "pos": 162
   },
   {
     "team_id": "G_S_GIOVANI_GIUSSANESI_A_S_D",
@@ -1941,7 +1953,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 162
+    "pos": 163
   },
   {
     "team_id": "LISSONE_MTB",
@@ -1953,7 +1965,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 163
+    "pos": 164
   },
   {
     "team_id": "S_S_D_PEDALE_SANTANTONESE",
@@ -1965,7 +1977,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 1,
-    "pos": 164
+    "pos": 165
   },
   {
     "team_id": "TEAM_PRADACCIO",
@@ -1977,7 +1989,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 165
+    "pos": 166
   },
   {
     "team_id": "U_S_LEGNANESE",
@@ -1989,7 +2001,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 166
+    "pos": 167
   },
   {
     "team_id": "S_C_BARBIERI",
@@ -2001,7 +2013,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 167
+    "pos": 168
   },
   {
     "team_id": "TEAM_GO_FAST_PUGLIA_ARADEO",
@@ -2013,7 +2025,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 168
+    "pos": 169
   },
   {
     "team_id": "V_CYCLING_ACADEMY_S_S_D_A_R_L",
@@ -2025,7 +2037,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 169
+    "pos": 170
   },
   {
     "team_id": "TEAM_GIUNIGOR_B_BIKE",
@@ -2037,7 +2049,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 170
+    "pos": 171
   },
   {
     "team_id": "ASSAGO_TEAM_EVOLUTION",
@@ -2049,7 +2061,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 171
+    "pos": 172
   },
   {
     "team_id": "UC_COSTAMASNAGA_ASD",
@@ -2061,7 +2073,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 172
+    "pos": 173
   },
   {
     "team_id": "TEAM_RACE_MOUNTAIN",
@@ -2073,7 +2085,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 173
+    "pos": 174
   },
   {
     "team_id": "ACS_A_PEDAL_FORWORD_ROMANIA",
@@ -2085,7 +2097,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 174
+    "pos": 175
   },
   {
     "team_id": "BIKE_MOVEMENT_TRENTINOERBE",
@@ -2097,7 +2109,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 175
+    "pos": 176
   },
   {
     "team_id": "ASD_DONORI_BIKE_TEAM",
@@ -2109,7 +2121,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 176
+    "pos": 177
   },
   {
     "team_id": "ASC_KARDAUN_CARDANO",
@@ -2121,7 +2133,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 177
+    "pos": 178
   },
   {
     "team_id": "TEAM_CICLI_SCOTTO_ISCHIA",
@@ -2133,7 +2145,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 178
+    "pos": 179
   },
   {
     "team_id": "SCUOLA_CICL_TUGLIESE_V_NIBALI",
@@ -2145,7 +2157,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 179
+    "pos": 180
   },
   {
     "team_id": "SKOLA_BCKLIZMA_ZAGREB",
@@ -2157,7 +2169,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 1,
-    "pos": 180
+    "pos": 181
   },
   {
     "team_id": "A_S_D_ORANGE_BIKE_TEAM",
@@ -2169,7 +2181,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 181
+    "pos": 182
   },
   {
     "team_id": "BIKE_DO",
@@ -2181,7 +2193,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 182
+    "pos": 183
   },
   {
     "team_id": "KK_NOVO_MESTO",
@@ -2193,7 +2205,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 183
+    "pos": 184
   },
   {
     "team_id": "TEAM_SWORD",
@@ -2205,7 +2217,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 184
+    "pos": 185
   },
   {
     "team_id": "GI_ESSE_PRO_CYCLING",
@@ -2217,7 +2229,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 185
+    "pos": 186
   },
   {
     "team_id": "ASD_GAGABIKE_TEAM",
@@ -2229,7 +2241,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 186
+    "pos": 187
   },
   {
     "team_id": "ETHICA_ZERO24_CYCLING_TEAM_ECOTEK_TEAM_B",
@@ -2241,7 +2253,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 0,
-    "pos": 187
+    "pos": 188
   },
   {
     "team_id": "1050_BIKE_TEAM",
@@ -2253,7 +2265,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 188
+    "pos": 189
   },
   {
     "team_id": "CICLI_PERACCHI_SOVERE_A_S_D",
@@ -2265,7 +2277,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 189
+    "pos": 190
   },
   {
     "team_id": "OFF_ALBERTI_U_C_VAL_D_ILLASI",
@@ -2277,7 +2289,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 190
+    "pos": 191
   },
   {
     "team_id": "FLESSOFAB",
@@ -2289,7 +2301,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 191
+    "pos": 192
   },
   {
     "team_id": "AXION_FUTURE_TEAM",
@@ -2301,7 +2313,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 192
+    "pos": 193
   },
   {
     "team_id": "ASD_TEAM_BIKES_RAGUSA",
@@ -2313,7 +2325,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 193
+    "pos": 194
   },
   {
     "team_id": "A_S_D_CICLO_TEAM_VALNOCE",
@@ -2325,7 +2337,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 194
+    "pos": 195
   },
   {
     "team_id": "GS_CICLI_FIORIN_ASD",
@@ -2337,7 +2349,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 195
+    "pos": 196
   },
   {
     "team_id": "SPEED_BIKE_ROCKS",
@@ -2349,7 +2361,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 196
+    "pos": 197
   },
   {
     "team_id": "ACS_OLIMPIC_ZARNESTI",
@@ -2361,7 +2373,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 197
+    "pos": 198
   },
   {
     "team_id": "LEO_CONSTRUCTIONS_SSD",
@@ -2373,7 +2385,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 198
+    "pos": 199
   },
   {
     "team_id": "ALGHERO_BIKE_A_S_D",
@@ -2385,7 +2397,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 199
+    "pos": 200
   },
   {
     "team_id": "LAZIO",
@@ -2397,7 +2409,7 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 200
+    "pos": 201
   },
   {
     "team_id": "LIGURIA",
@@ -2409,7 +2421,7 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 201
+    "pos": 202
   },
   {
     "team_id": "PIEMONTE",
@@ -2421,18 +2433,6 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 202
-  },
-  {
-    "team_id": "BANNIA_ASS_SPORT_DILETT",
-    "team_nome": "BANNIA ASS.SPORT.DILETT.",
-    "punti": 0,
-    "vittorie": 0,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 2,
-    "n_atleti": 2,
     "pos": 203
   },
   {
@@ -2448,15 +2448,15 @@
     "pos": 204
   },
   {
-    "team_id": "ASD_TEAM_ALTO_BRADANO",
-    "team_nome": "ASD TEAM ALTO BRADANO",
+    "team_id": "BANNIA_ASS_SPORT_DILETT",
+    "team_nome": "BANNIA ASS.SPORT.DILETT.",
     "punti": 0,
     "vittorie": 0,
     "p1": 0,
     "p2": 0,
     "p3": 0,
-    "pout": 0,
-    "n_atleti": 1,
+    "pout": 2,
+    "n_atleti": 2,
     "pos": 205
   }
 ]

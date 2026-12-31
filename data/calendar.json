@@ -21929,19 +21929,6 @@
     "luogo": "PONSACCO - PISA"
   },
   {
-    "id": "74_COPPA_DEL_MOBILIO_CLASSIFICA_GENERALE_2026-10-13",
-    "nome": "74^  COPPA DEL MOBILIO CLASSIFICA GENERALE",
-    "data": "2026-10-13",
-    "tipo": "nazionale",
-    "moltiplicatore": 3,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "TOSCANA",
-    "categoria": "Elite e Under 23",
-    "luogo": "PONSACCO - PISA",
-    "fci_id": "179002"
-  },
-  {
     "id": "GIRO_DEL_VENETO_2026-10-14",
     "nome": "GIRO DEL VENETO",
     "data": "2026-10-14",

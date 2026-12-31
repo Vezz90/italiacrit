@@ -38,12 +38,12 @@
   {
     "team_id": "UAE_TEAM_ADQ",
     "team_nome": "UAE TEAM ADQ",
-    "punti": 400,
+    "punti": 348,
     "vittorie": 4,
     "p1": 4,
     "p2": 1,
-    "p3": 4,
-    "pout": 7,
+    "p3": 3,
+    "pout": 6,
     "n_atleti": 8,
     "pos": 4
   },
@@ -72,18 +72,6 @@
     "pos": 6
   },
   {
-    "team_id": "PAESI_BASSI",
-    "team_nome": "PAESI BASSI",
-    "punti": 236,
-    "vittorie": 2,
-    "p1": 2,
-    "p2": 2,
-    "p3": 0,
-    "pout": 3,
-    "n_atleti": 7,
-    "pos": 7
-  },
-  {
     "team_id": "TEAM_MENDELSPECK_E_WORK",
     "team_nome": "TEAM MENDELSPECK E-WORK",
     "punti": 219,
@@ -93,7 +81,7 @@
     "p3": 5,
     "pout": 10,
     "n_atleti": 6,
-    "pos": 8
+    "pos": 7
   },
   {
     "team_id": "COFIDIS_WOMEN_TEAM",
@@ -105,7 +93,7 @@
     "p3": 1,
     "pout": 4,
     "n_atleti": 4,
-    "pos": 9
+    "pos": 8
   },
   {
     "team_id": "VOLKERWESSELS_CYCLING_TEAM",
@@ -116,6 +104,18 @@
     "p2": 3,
     "p3": 1,
     "pout": 6,
+    "n_atleti": 5,
+    "pos": 9
+  },
+  {
+    "team_id": "PAESI_BASSI",
+    "team_nome": "PAESI BASSI",
+    "punti": 156,
+    "vittorie": 1,
+    "p1": 1,
+    "p2": 2,
+    "p3": 0,
+    "pout": 2,
     "n_atleti": 5,
     "pos": 10
   },
@@ -216,18 +216,6 @@
     "pos": 18
   },
   {
-    "team_id": "SVIZZERA",
-    "team_nome": "SVIZZERA",
-    "punti": 86,
-    "vittorie": 1,
-    "p1": 1,
-    "p2": 0,
-    "p3": 0,
-    "pout": 2,
-    "n_atleti": 5,
-    "pos": 19
-  },
-  {
     "team_id": "LIDL_TREK",
     "team_nome": "LIDL - TREK",
     "punti": 83,
@@ -237,7 +225,7 @@
     "p3": 1,
     "pout": 2,
     "n_atleti": 3,
-    "pos": 20
+    "pos": 19
   },
   {
     "team_id": "A_R_MONEX_PRO_CYCLING_TEAM",
@@ -249,7 +237,7 @@
     "p3": 2,
     "pout": 6,
     "n_atleti": 2,
-    "pos": 21
+    "pos": 20
   },
   {
     "team_id": "ZHIRAF",
@@ -261,7 +249,7 @@
     "p3": 2,
     "pout": 7,
     "n_atleti": 3,
-    "pos": 22
+    "pos": 21
   },
   {
     "team_id": "UAE_DEVELOPMENT_TEAM",
@@ -273,7 +261,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 2,
-    "pos": 23
+    "pos": 22
   },
   {
     "team_id": "TEAM_SD_WORX_PROTIME",
@@ -285,7 +273,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 2,
-    "pos": 24
+    "pos": 23
   },
   {
     "team_id": "SLOVACCHIA",
@@ -297,19 +285,19 @@
     "p3": 2,
     "pout": 0,
     "n_atleti": 3,
-    "pos": 25
+    "pos": 24
   },
   {
-    "team_id": "FDJ_UNITED_SUEZ",
-    "team_nome": "FDJ UNITED - SUEZ",
-    "punti": 55,
-    "vittorie": 0,
-    "p1": 0,
+    "team_id": "SVIZZERA",
+    "team_nome": "SVIZZERA",
+    "punti": 54,
+    "vittorie": 1,
+    "p1": 1,
     "p2": 0,
     "p3": 0,
-    "pout": 4,
+    "pout": 1,
     "n_atleti": 3,
-    "pos": 26
+    "pos": 25
   },
   {
     "team_id": "TEAM_VISMA_LEASE_A_BIKE",
@@ -321,31 +309,7 @@
     "p3": 1,
     "pout": 2,
     "n_atleti": 3,
-    "pos": 27
-  },
-  {
-    "team_id": "POLONIA",
-    "team_nome": "POLONIA",
-    "punti": 48,
-    "vittorie": 0,
-    "p1": 0,
-    "p2": 1,
-    "p3": 0,
-    "pout": 0,
-    "n_atleti": 6,
-    "pos": 28
-  },
-  {
-    "team_id": "GERMANIA",
-    "team_nome": "GERMANIA",
-    "punti": 46,
-    "vittorie": 0,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 3,
-    "n_atleti": 5,
-    "pos": 29
+    "pos": 26
   },
   {
     "team_id": "FANINI_PRO_CYCLING",
@@ -357,7 +321,19 @@
     "p3": 1,
     "pout": 4,
     "n_atleti": 3,
-    "pos": 30
+    "pos": 27
+  },
+  {
+    "team_id": "GERMANIA",
+    "team_nome": "GERMANIA",
+    "punti": 42,
+    "vittorie": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 2,
+    "n_atleti": 4,
+    "pos": 28
   },
   {
     "team_id": "TIROL_WOMEN_CYCLING",
@@ -369,7 +345,19 @@
     "p3": 1,
     "pout": 6,
     "n_atleti": 5,
-    "pos": 31
+    "pos": 29
+  },
+  {
+    "team_id": "FDJ_UNITED_SUEZ",
+    "team_nome": "FDJ UNITED - SUEZ",
+    "punti": 39,
+    "vittorie": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 3,
+    "n_atleti": 3,
+    "pos": 30
   },
   {
     "team_id": "TORELLI_CYCLING_TEAM",
@@ -381,7 +369,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 1,
-    "pos": 32
+    "pos": 31
   },
   {
     "team_id": "EF_EDUCATION_OATLY",
@@ -393,7 +381,7 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 33
+    "pos": 32
   },
   {
     "team_id": "UNO_X_MOBILITY",
@@ -405,19 +393,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 2,
-    "pos": 34
-  },
-  {
-    "team_id": "FRANCIA",
-    "team_nome": "FRANCIA",
-    "punti": 32,
-    "vittorie": 0,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 2,
-    "n_atleti": 2,
-    "pos": 35
+    "pos": 33
   },
   {
     "team_id": "ENEICAT_BE_CALL",
@@ -429,7 +405,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 2,
-    "pos": 36
+    "pos": 34
   },
   {
     "team_id": "CANYON_SRAM_ZONDACRYPTO",
@@ -441,7 +417,7 @@
     "p3": 0,
     "pout": 4,
     "n_atleti": 3,
-    "pos": 37
+    "pos": 35
   },
   {
     "team_id": "BELGIO",
@@ -453,7 +429,7 @@
     "p3": 0,
     "pout": 3,
     "n_atleti": 5,
-    "pos": 38
+    "pos": 36
   },
   {
     "team_id": "U_C_CONSCIO_PEDALE_DEL_SILE",
@@ -465,7 +441,7 @@
     "p3": 0,
     "pout": 6,
     "n_atleti": 3,
-    "pos": 39
+    "pos": 37
   },
   {
     "team_id": "SPAGNA",
@@ -477,7 +453,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 4,
-    "pos": 40
+    "pos": 38
   },
   {
     "team_id": "TEAM_ESSERE",
@@ -489,7 +465,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 41
+    "pos": 39
   },
   {
     "team_id": "BRESCIA_F_MAGNI_FLANDRES_LOVE",
@@ -501,7 +477,7 @@
     "p3": 1,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 42
+    "pos": 40
   },
   {
     "team_id": "POL_FIUMICINESE_FA_I_T_ADRIATICA",
@@ -513,7 +489,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 43
+    "pos": 41
   },
   {
     "team_id": "AG_INSURANCE_SOUDAL",
@@ -525,7 +501,7 @@
     "p3": 1,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 44
+    "pos": 42
   },
   {
     "team_id": "STATI_UNITI",
@@ -537,7 +513,7 @@
     "p3": 0,
     "pout": 4,
     "n_atleti": 2,
-    "pos": 45
+    "pos": 43
   },
   {
     "team_id": "CARBONBIKE_GIORDANA_SOFRE_BY_GEN_Z",
@@ -549,7 +525,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 2,
-    "pos": 46
+    "pos": 44
   },
   {
     "team_id": "LOTTO_INTERNARCHE_LADIES",
@@ -561,7 +537,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 47
+    "pos": 45
   },
   {
     "team_id": "ASD_GS_SORGENTE_PRADIPOZZO",
@@ -573,7 +549,7 @@
     "p3": 1,
     "pout": 2,
     "n_atleti": 2,
-    "pos": 48
+    "pos": 46
   },
   {
     "team_id": "CICLISTICA_PIERIS",
@@ -585,7 +561,7 @@
     "p3": 1,
     "pout": 2,
     "n_atleti": 2,
-    "pos": 49
+    "pos": 47
   },
   {
     "team_id": "FIAMME_ORO",
@@ -597,7 +573,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 50
+    "pos": 48
   },
   {
     "team_id": "BMX_CLUB_SARRIANS",
@@ -609,7 +585,19 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 51
+    "pos": 49
+  },
+  {
+    "team_id": "PAPAO_RACING",
+    "team_nome": "PAPAO RACING",
+    "punti": 15,
+    "vittorie": 1,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "n_atleti": 1,
+    "pos": 50
   },
   {
     "team_id": "HANDSLING_ALBA_DEVELOPMENT_ROAD_TEAM",
@@ -621,7 +609,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 52
+    "pos": 51
   },
   {
     "team_id": "EF_EDUCATION_AEVOLO",
@@ -633,7 +621,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 53
+    "pos": 52
   },
   {
     "team_id": "ITALIA",
@@ -645,7 +633,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 54
+    "pos": 53
   },
   {
     "team_id": "AUSTRIA",
@@ -657,7 +645,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 55
+    "pos": 54
   },
   {
     "team_id": "UNNO_FACTORY_RACING",
@@ -669,7 +657,7 @@
     "p3": 1,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 56
+    "pos": 55
   },
   {
     "team_id": "GS_FIAMME_AZZURRE",
@@ -681,7 +669,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 57
+    "pos": 56
   },
   {
     "team_id": "DUKLA_WOMEN_CYCLING",
@@ -693,7 +681,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 58
+    "pos": 57
   },
   {
     "team_id": "LABORAL_KUTXA_FUNDACION_EUSKADI",
@@ -705,7 +693,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 59
+    "pos": 58
   },
   {
     "team_id": "UNIONE_CICLISTICA_OSSANESGA",
@@ -717,7 +705,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 2,
-    "pos": 60
+    "pos": 59
   },
   {
     "team_id": "ASS_NE_CICLISTICA_DILETT_VALVASONE",
@@ -729,7 +717,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 2,
-    "pos": 61
+    "pos": 60
   },
   {
     "team_id": "ASD_PEDALE_CASALESE_ARMOFER",
@@ -741,7 +729,7 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 62
+    "pos": 61
   },
   {
     "team_id": "NAZIONALE_UCRAINA",
@@ -753,7 +741,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 1,
-    "pos": 63
+    "pos": 62
   },
   {
     "team_id": "S_C_CESANO_MADERNO",
@@ -765,7 +753,7 @@
     "p3": 1,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 64
+    "pos": 63
   },
   {
     "team_id": "TEAM_COMOBIKE_ASD",
@@ -777,7 +765,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 65
+    "pos": 64
   },
   {
     "team_id": "TEAM_CINGOLANI_SPECIALIZED",
@@ -789,7 +777,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 66
+    "pos": 65
   },
   {
     "team_id": "A_S_D_CLUB_CORRIDONIA_S_C",
@@ -801,7 +789,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 2,
-    "pos": 67
+    "pos": 66
   },
   {
     "team_id": "ST_KILDA_CYCLING_CLUB",
@@ -813,7 +801,7 @@
     "p3": 0,
     "pout": 2,
     "n_atleti": 2,
-    "pos": 68
+    "pos": 67
   },
   {
     "team_id": "DANIMARCA",
@@ -825,7 +813,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 5,
-    "pos": 69
+    "pos": 68
   },
   {
     "team_id": "SPAR_CTO_WOMEN",
@@ -837,7 +825,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 70
+    "pos": 69
   },
   {
     "team_id": "MASSI_BAIX_TER",
@@ -849,7 +837,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 71
+    "pos": 70
   },
   {
     "team_id": "MOVISTAR_TEAM",
@@ -861,7 +849,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 72
+    "pos": 71
   },
   {
     "team_id": "U_C_GIORGIONE",
@@ -873,7 +861,7 @@
     "p3": 0,
     "pout": 1,
     "n_atleti": 1,
-    "pos": 73
+    "pos": 72
   },
   {
     "team_id": "NORVEGIA",
@@ -885,7 +873,7 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 2,
-    "pos": 74
+    "pos": 73
   },
   {
     "team_id": "LUSSEMBURGO",
@@ -897,7 +885,7 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 2,
-    "pos": 75
+    "pos": 74
   },
   {
     "team_id": "SVEZIA",
@@ -909,7 +897,7 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 1,
-    "pos": 76
+    "pos": 75
   },
   {
     "team_id": "FINLANDIA",
@@ -921,6 +909,18 @@
     "p3": 0,
     "pout": 0,
     "n_atleti": 1,
+    "pos": 76
+  },
+  {
+    "team_id": "POLONIA",
+    "team_nome": "POLONIA",
+    "punti": 0,
+    "vittorie": 0,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "n_atleti": 5,
     "pos": 77
   },
   {
@@ -1018,17 +1018,5 @@
     "pout": 0,
     "n_atleti": 1,
     "pos": 85
-  },
-  {
-    "team_id": "GRAN_BRETAGNA",
-    "team_nome": "GRAN BRETAGNA",
-    "punti": 0,
-    "vittorie": 0,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 0,
-    "n_atleti": 1,
-    "pos": 86
   }
 ]

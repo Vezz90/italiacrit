@@ -400,6 +400,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "DE_GREGORIO_ELISA",
+    "cognome": "DE",
+    "nome": "GREGORIO ELISA",
+    "team_id": "FREE_BIKE_LT_LOGISTICA_AMBIENTALE",
+    "team_nome": "FREE BIKE LT - LOGISTICA AMBIENTALE",
+    "punti": 56,
+    "vittorie": 1,
+    "gare": 6,
+    "p1": 1,
+    "p2": 3,
+    "p3": 0,
+    "pout": 1,
+    "pos": 26,
+    "trend": 15
+  },
+  {
     "atleta_id": "BON_GIULIA",
     "cognome": "BON",
     "nome": "GIULIA",
@@ -412,8 +428,8 @@
     "p2": 1,
     "p3": 2,
     "pout": 7,
-    "pos": 26,
-    "trend": 0
+    "pos": 27,
+    "trend": -1
   },
   {
     "atleta_id": "PELLEGRINO_SASHA",
@@ -428,8 +444,8 @@
     "p2": 1,
     "p3": 1,
     "pout": 2,
-    "pos": 27,
-    "trend": 0
+    "pos": 28,
+    "trend": -1
   },
   {
     "atleta_id": "TASCA_NICOLE",
@@ -444,8 +460,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 4,
-    "pos": 28,
-    "trend": 0
+    "pos": 29,
+    "trend": -1
   },
   {
     "atleta_id": "PAREDES_SANCHEZ_ANDREA",
@@ -460,8 +476,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 6,
-    "pos": 29,
-    "trend": 0
+    "pos": 30,
+    "trend": -1
   },
   {
     "atleta_id": "PERSOIU_TARATU_MARA",
@@ -476,8 +492,8 @@
     "p2": 0,
     "p3": 2,
     "pout": 4,
-    "pos": 30,
-    "trend": 0
+    "pos": 31,
+    "trend": -1
   },
   {
     "atleta_id": "DEL_GROSSO_SERENA",
@@ -492,8 +508,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 31,
-    "trend": 0
+    "pos": 32,
+    "trend": -1
   },
   {
     "atleta_id": "MIGLIORANZA_ELENA",
@@ -508,8 +524,8 @@
     "p2": 2,
     "p3": 1,
     "pout": 3,
-    "pos": 32,
-    "trend": 0
+    "pos": 33,
+    "trend": -1
   },
   {
     "atleta_id": "TOAIARI_NOEMI",
@@ -524,8 +540,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 5,
-    "pos": 33,
-    "trend": 0
+    "pos": 34,
+    "trend": -1
   },
   {
     "atleta_id": "ANDREOLI_ANITA",
@@ -540,8 +556,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 34,
-    "trend": 0
+    "pos": 35,
+    "trend": -1
   },
   {
     "atleta_id": "CANU_NICOLE",
@@ -556,8 +572,8 @@
     "p2": 1,
     "p3": 1,
     "pout": 5,
-    "pos": 35,
-    "trend": 0
+    "pos": 36,
+    "trend": -1
   },
   {
     "atleta_id": "FERRETTI_SOFIA",
@@ -572,8 +588,8 @@
     "p2": 1,
     "p3": 1,
     "pout": 8,
-    "pos": 36,
-    "trend": 0
+    "pos": 37,
+    "trend": -1
   },
   {
     "atleta_id": "BATTAGLIN_SARA",
@@ -588,8 +604,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 9,
-    "pos": 37,
-    "trend": 0
+    "pos": 38,
+    "trend": -1
   },
   {
     "atleta_id": "GRASSI_MARTA",
@@ -604,8 +620,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 2,
-    "pos": 38,
-    "trend": 0
+    "pos": 39,
+    "trend": -1
   },
   {
     "atleta_id": "TRABUCCHI_BEATRICE",
@@ -620,8 +636,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 9,
-    "pos": 39,
-    "trend": 0
+    "pos": 40,
+    "trend": -1
   },
   {
     "atleta_id": "REBULI_SOFIA",
@@ -636,24 +652,8 @@
     "p2": 0,
     "p3": 2,
     "pout": 3,
-    "pos": 40,
-    "trend": 0
-  },
-  {
-    "atleta_id": "DE_GREGORIO_ELISA",
-    "cognome": "DE",
-    "nome": "GREGORIO ELISA",
-    "team_id": "FREE_BIKE_LT_LOGISTICA_AMBIENTALE",
-    "team_nome": "FREE BIKE LT - LOGISTICA AMBIENTALE",
-    "punti": 43,
-    "vittorie": 0,
-    "gare": 5,
-    "p1": 0,
-    "p2": 3,
-    "p3": 0,
-    "pout": 2,
     "pos": 41,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "BANI_GIULIA",
@@ -2078,5 +2078,69 @@
     "pout": 0,
     "pos": 130,
     "trend": 0
+  },
+  {
+    "atleta_id": "BRESSAN_VIRGINIA",
+    "cognome": "BRESSAN",
+    "nome": "VIRGINIA",
+    "team_id": "A_S_D_MONGIBELLO_MTB_TEAM",
+    "team_nome": "A.S.D. MONGIBELLO MTB TEAM",
+    "punti": 0,
+    "vittorie": 0,
+    "gare": 1,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "pos": 131,
+    "trend": null
+  },
+  {
+    "atleta_id": "SPARAGNA_ILENIA",
+    "cognome": "SPARAGNA",
+    "nome": "ILENIA",
+    "team_id": "AURUNCI_CYCLING_TEAM",
+    "team_nome": "AURUNCI CYCLING TEAM",
+    "punti": 0,
+    "vittorie": 0,
+    "gare": 1,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "pos": 132,
+    "trend": null
+  },
+  {
+    "atleta_id": "NESCI_MELISSA",
+    "cognome": "NESCI",
+    "nome": "MELISSA",
+    "team_id": "VILLAGE_BIKE",
+    "team_nome": "VILLAGE BIKE",
+    "punti": 0,
+    "vittorie": 0,
+    "gare": 1,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "pos": 133,
+    "trend": null
+  },
+  {
+    "atleta_id": "BIGNAMI_MARTINA",
+    "cognome": "BIGNAMI",
+    "nome": "MARTINA",
+    "team_id": "CICL_TERONTOLA_ATAKAMA_RACE",
+    "team_nome": "CICL. TERONTOLA ATAKAMA RACE",
+    "punti": 0,
+    "vittorie": 0,
+    "gare": 1,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "pos": 134,
+    "trend": null
   }
 ]

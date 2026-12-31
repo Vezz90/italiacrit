@@ -1715,21 +1715,6 @@
     "lat": null,
     "lng": null
   },
-  "74_COPPA_DEL_MOBILIO_CLASSIFICA_GENERALE_2026-10-13": {
-    "raceid": "179002",
-    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=179002&site=strada_it",
-    "info": [
-      "74^  COPPA DEL MOBILIO — Classifica Generale<br><b>Copre le tappe dal:</b> 2026-10-12 <b>al:</b> 2026-10-13<br><b>Numero di tappe:</b> 2"
-    ],
-    "luogo_ritrovo": "PONSACCO (PI)",
-    "indirizzo_ritrovo": "ENOTECA LE MELORIE VIALE ITALIA 10",
-    "orario_partenza": "09:00",
-    "km": "124 Servizi: PRIMI 15^ CLASSIFICATI DISPUTERANNO LA PROVA A CRONOMETRO INDIVIDUALE - A QUESTI ATLETI SARA' OFFERTO IL PRANZO C/O ENOTECA LE MELORIE 2 - 74^ COPPA DEL MOBILIO - FRAZIONE A CRONOMETRO INDIVIDUALE Tipo: Semitappa Prova: 2 Data: 13/10/2026",
-    "location_str": "ENOTECA LE MELORIE VIALE ITALIA 10, PONSACCO (PI), Italia",
-    "tappe": [],
-    "lat": 43.6252,
-    "lng": 10.616
-  },
   "VENETO_WOMEN_2026-10-14": {
     "raceid": "178709",
     "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=178709&site=strada_it",

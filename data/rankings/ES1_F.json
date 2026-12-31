@@ -1,5 +1,21 @@
 [
   {
+    "atleta_id": "DI_PARDO_BEATRICE",
+    "cognome": "DI",
+    "nome": "PARDO BEATRICE",
+    "team_id": "POL_FIUMICINESE_FA_I_T_ADRIATICA",
+    "team_nome": "POL. FIUMICINESE FA.I.T. ADRIATICA",
+    "punti": 353,
+    "vittorie": 14,
+    "gare": 22,
+    "p1": 14,
+    "p2": 7,
+    "p3": 1,
+    "pout": 0,
+    "pos": 1,
+    "trend": 1
+  },
+  {
     "atleta_id": "KUCHYNSKAYA_EVA",
     "cognome": "KUCHYNSKAYA",
     "nome": "EVA",
@@ -12,24 +28,8 @@
     "p2": 2,
     "p3": 1,
     "pout": 11,
-    "pos": 1,
-    "trend": 0
-  },
-  {
-    "atleta_id": "DI_PARDO_BEATRICE",
-    "cognome": "DI",
-    "nome": "PARDO BEATRICE",
-    "team_id": "POL_FIUMICINESE_FA_I_T_ADRIATICA",
-    "team_nome": "POL. FIUMICINESE FA.I.T. ADRIATICA",
-    "punti": 336,
-    "vittorie": 13,
-    "gare": 22,
-    "p1": 13,
-    "p2": 6,
-    "p3": 1,
-    "pout": 2,
     "pos": 2,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "MANNELLI_MATILDE",
@@ -64,6 +64,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "SOLLA_LINDA",
+    "cognome": "SOLLA",
+    "nome": "LINDA",
+    "team_id": "CRAZY_WHEELS_CYCLING_ACADEMY",
+    "team_nome": "CRAZY WHEELS - CYCLING ACADEMY",
+    "punti": 204,
+    "vittorie": 12,
+    "gare": 14,
+    "p1": 12,
+    "p2": 1,
+    "p3": 0,
+    "pout": 0,
+    "pos": 5,
+    "trend": null
+  },
+  {
     "atleta_id": "GORGA_GRETA",
     "cognome": "GORGA",
     "nome": "GRETA",
@@ -76,8 +92,8 @@
     "p2": 3,
     "p3": 4,
     "pout": 16,
-    "pos": 5,
-    "trend": 0
+    "pos": 6,
+    "trend": -1
   },
   {
     "atleta_id": "BICELLI_EMMA",
@@ -92,24 +108,8 @@
     "p2": 3,
     "p3": 4,
     "pout": 12,
-    "pos": 6,
-    "trend": 0
-  },
-  {
-    "atleta_id": "PODDA_MATILDE",
-    "cognome": "PODDA",
-    "nome": "MATILDE",
-    "team_id": "SAMABIKE",
-    "team_nome": "SAMABIKE",
-    "punti": 181,
-    "vittorie": 10,
-    "gare": 11,
-    "p1": 10,
-    "p2": 0,
-    "p3": 0,
-    "pout": 1,
     "pos": 7,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "MOCELLIN_GRETA",
@@ -160,6 +160,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "PODDA_MATILDE",
+    "cognome": "PODDA",
+    "nome": "MATILDE",
+    "team_id": "SAMABIKE",
+    "team_nome": "SAMABIKE",
+    "punti": 157,
+    "vittorie": 2,
+    "gare": 11,
+    "p1": 2,
+    "p2": 8,
+    "p3": 0,
+    "pout": 1,
+    "pos": 11,
+    "trend": -4
+  },
+  {
     "atleta_id": "NERI_SARA",
     "cognome": "NERI",
     "nome": "SARA",
@@ -172,8 +188,8 @@
     "p2": 2,
     "p3": 2,
     "pout": 16,
-    "pos": 11,
-    "trend": 0
+    "pos": 12,
+    "trend": -1
   },
   {
     "atleta_id": "SAMBI_CORINNA",
@@ -188,8 +204,8 @@
     "p2": 2,
     "p3": 3,
     "pout": 14,
-    "pos": 12,
-    "trend": 0
+    "pos": 13,
+    "trend": -1
   },
   {
     "atleta_id": "SFORZINI_SELENE",
@@ -204,8 +220,8 @@
     "p2": 3,
     "p3": 4,
     "pout": 11,
-    "pos": 13,
-    "trend": 0
+    "pos": 14,
+    "trend": -1
   },
   {
     "atleta_id": "CAMPOLI_AURORA",
@@ -220,8 +236,8 @@
     "p2": 3,
     "p3": 2,
     "pout": 11,
-    "pos": 14,
-    "trend": 0
+    "pos": 15,
+    "trend": -1
   },
   {
     "atleta_id": "GUIDOLIN_GIOIA",
@@ -236,8 +252,8 @@
     "p2": 0,
     "p3": 5,
     "pout": 13,
-    "pos": 15,
-    "trend": 0
+    "pos": 16,
+    "trend": -1
   },
   {
     "atleta_id": "PIN_MATILDE",
@@ -252,8 +268,8 @@
     "p2": 3,
     "p3": 0,
     "pout": 10,
-    "pos": 16,
-    "trend": 0
+    "pos": 17,
+    "trend": -1
   },
   {
     "atleta_id": "CINQUEGRANI_FEDERICA",
@@ -268,8 +284,8 @@
     "p2": 2,
     "p3": 0,
     "pout": 0,
-    "pos": 17,
-    "trend": 0
+    "pos": 18,
+    "trend": -1
   },
   {
     "atleta_id": "MOINO_ALESSIA",
@@ -284,7 +300,23 @@
     "p2": 1,
     "p3": 1,
     "pout": 18,
-    "pos": 18,
+    "pos": 19,
+    "trend": -1
+  },
+  {
+    "atleta_id": "VOLLERO_SUSANNA",
+    "cognome": "VOLLERO",
+    "nome": "SUSANNA",
+    "team_id": "GS_CAPANNORI",
+    "team_nome": "GS CAPANNORI",
+    "punti": 111,
+    "vittorie": 2,
+    "gare": 12,
+    "p1": 2,
+    "p2": 3,
+    "p3": 2,
+    "pout": 4,
+    "pos": 20,
     "trend": 0
   },
   {
@@ -293,47 +325,15 @@
     "nome": "GIULIA",
     "team_id": "A_S_A_C_I_EVONACICLI",
     "team_nome": "A.S.A.C.I. - EVONACICLI",
-    "punti": 111,
+    "punti": 107,
     "vittorie": 5,
     "gare": 7,
     "p1": 5,
-    "p2": 2,
-    "p3": 0,
-    "pout": 0,
-    "pos": 19,
-    "trend": 0
-  },
-  {
-    "atleta_id": "VOLLERO_SUSANNA",
-    "cognome": "VOLLERO",
-    "nome": "SUSANNA",
-    "team_id": "GS_CAPANNORI",
-    "team_nome": "GS CAPANNORI",
-    "punti": 104,
-    "vittorie": 2,
-    "gare": 12,
-    "p1": 2,
-    "p2": 2,
-    "p3": 2,
-    "pout": 5,
-    "pos": 20,
-    "trend": 0
-  },
-  {
-    "atleta_id": "ABRIONI_ALESSIA",
-    "cognome": "ABRIONI",
-    "nome": "ALESSIA",
-    "team_id": "S_C_PATTADA",
-    "team_nome": "S.C. PATTADA",
-    "punti": 98,
-    "vittorie": 4,
-    "gare": 7,
-    "p1": 4,
     "p2": 1,
     "p3": 1,
-    "pout": 1,
+    "pout": 0,
     "pos": 21,
-    "trend": 0
+    "trend": -2
   },
   {
     "atleta_id": "STELLA_AURORA",
@@ -357,31 +357,31 @@
     "nome": "SOFIA",
     "team_id": "A_S_A_C_I_EVONACICLI",
     "team_nome": "A.S.A.C.I. - EVONACICLI",
-    "punti": 92,
+    "punti": 88,
     "vittorie": 0,
     "gare": 8,
     "p1": 0,
     "p2": 5,
-    "p3": 2,
-    "pout": 1,
+    "p3": 1,
+    "pout": 2,
     "pos": 23,
     "trend": 0
   },
   {
-    "atleta_id": "ARCADU_GRETA",
-    "cognome": "ARCADU",
-    "nome": "GRETA",
+    "atleta_id": "ABRIONI_ALESSIA",
+    "cognome": "ABRIONI",
+    "nome": "ALESSIA",
     "team_id": "S_C_PATTADA",
     "team_nome": "S.C. PATTADA",
     "punti": 86,
-    "vittorie": 1,
-    "gare": 8,
-    "p1": 1,
-    "p2": 3,
-    "p3": 4,
-    "pout": 0,
+    "vittorie": 0,
+    "gare": 7,
+    "p1": 0,
+    "p2": 5,
+    "p3": 1,
+    "pout": 1,
     "pos": 24,
-    "trend": 0
+    "trend": -3
   },
   {
     "atleta_id": "POIDOMANI_ELENA",
@@ -416,20 +416,20 @@
     "trend": 0
   },
   {
-    "atleta_id": "CIANTI_NOEMI",
-    "cognome": "CIANTI",
-    "nome": "NOEMI",
-    "team_id": "GS_CAPANNORI",
-    "team_nome": "GS CAPANNORI",
+    "atleta_id": "ARCADU_GRETA",
+    "cognome": "ARCADU",
+    "nome": "GRETA",
+    "team_id": "S_C_PATTADA",
+    "team_nome": "S.C. PATTADA",
     "punti": 74,
-    "vittorie": 0,
-    "gare": 16,
-    "p1": 0,
-    "p2": 1,
-    "p3": 1,
-    "pout": 13,
+    "vittorie": 1,
+    "gare": 8,
+    "p1": 1,
+    "p2": 0,
+    "p3": 4,
+    "pout": 3,
     "pos": 27,
-    "trend": 0
+    "trend": -3
   },
   {
     "atleta_id": "CACCIA_BEATRICE",
@@ -448,20 +448,20 @@
     "trend": 0
   },
   {
-    "atleta_id": "CAPPAI_ARIANNA",
-    "cognome": "CAPPAI",
-    "nome": "ARIANNA",
-    "team_id": "VELO_CLUB_SARROCH",
-    "team_nome": "VELO CLUB SARROCH",
+    "atleta_id": "CIANTI_NOEMI",
+    "cognome": "CIANTI",
+    "nome": "NOEMI",
+    "team_id": "GS_CAPANNORI",
+    "team_nome": "GS CAPANNORI",
     "punti": 72,
     "vittorie": 0,
-    "gare": 5,
+    "gare": 16,
     "p1": 0,
-    "p2": 5,
-    "p3": 0,
-    "pout": 0,
+    "p2": 0,
+    "p3": 2,
+    "pout": 13,
     "pos": 29,
-    "trend": 0
+    "trend": -2
   },
   {
     "atleta_id": "CARLINO_MARIA_VITTORIA",
@@ -469,7 +469,7 @@
     "nome": "MARIA VITTORIA",
     "team_id": "A_S_A_C_I_EVONACICLI",
     "team_nome": "A.S.A.C.I. - EVONACICLI",
-    "punti": 68,
+    "punti": 64,
     "vittorie": 2,
     "gare": 5,
     "p1": 2,
@@ -496,6 +496,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "CAPPAI_ARIANNA",
+    "cognome": "CAPPAI",
+    "nome": "ARIANNA",
+    "team_id": "VELO_CLUB_SARROCH",
+    "team_nome": "VELO CLUB SARROCH",
+    "punti": 60,
+    "vittorie": 0,
+    "gare": 5,
+    "p1": 0,
+    "p2": 0,
+    "p3": 5,
+    "pout": 0,
+    "pos": 32,
+    "trend": -3
+  },
+  {
     "atleta_id": "LOMBARDI_ELEONORA",
     "cognome": "LOMBARDI",
     "nome": "ELEONORA",
@@ -508,8 +524,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 4,
-    "pos": 32,
-    "trend": 0
+    "pos": 33,
+    "trend": -1
   },
   {
     "atleta_id": "PASIN_GAIA",
@@ -524,24 +540,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 6,
-    "pos": 33,
-    "trend": 0
-  },
-  {
-    "atleta_id": "SANNA_ELISA",
-    "cognome": "SANNA",
-    "nome": "ELISA",
-    "team_id": "S_C_CESANO_MADERNO",
-    "team_nome": "S.C. CESANO MADERNO",
-    "punti": 58,
-    "vittorie": 0,
-    "gare": 10,
-    "p1": 0,
-    "p2": 2,
-    "p3": 1,
-    "pout": 7,
     "pos": 34,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "GIUSTI_NORA",
@@ -560,20 +560,20 @@
     "trend": 0
   },
   {
-    "atleta_id": "ALFANO_VITTORIA",
-    "cognome": "ALFANO",
-    "nome": "VITTORIA",
-    "team_id": "HG_CYCLING_TEAM",
-    "team_nome": "HG CYCLING TEAM",
-    "punti": 47,
-    "vittorie": 1,
-    "gare": 4,
-    "p1": 1,
-    "p2": 0,
-    "p3": 1,
-    "pout": 2,
+    "atleta_id": "SANNA_ELISA",
+    "cognome": "SANNA",
+    "nome": "ELISA",
+    "team_id": "S_C_CESANO_MADERNO",
+    "team_nome": "S.C. CESANO MADERNO",
+    "punti": 56,
+    "vittorie": 0,
+    "gare": 10,
+    "p1": 0,
+    "p2": 1,
+    "p3": 2,
+    "pout": 7,
     "pos": 36,
-    "trend": 0
+    "trend": -2
   },
   {
     "atleta_id": "LUNARDON_EMMA",
@@ -640,6 +640,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "ALFANO_VITTORIA",
+    "cognome": "ALFANO",
+    "nome": "VITTORIA",
+    "team_id": "HG_CYCLING_TEAM",
+    "team_nome": "HG CYCLING TEAM",
+    "punti": 41,
+    "vittorie": 0,
+    "gare": 4,
+    "p1": 0,
+    "p2": 1,
+    "p3": 1,
+    "pout": 2,
+    "pos": 41,
+    "trend": -5
+  },
+  {
     "atleta_id": "BACCI_SOFIA",
     "cognome": "BACCI",
     "nome": "SOFIA",
@@ -652,24 +668,8 @@
     "p2": 1,
     "p3": 1,
     "pout": 5,
-    "pos": 41,
-    "trend": 0
-  },
-  {
-    "atleta_id": "PUTZU_EMMA",
-    "cognome": "PUTZU",
-    "nome": "EMMA",
-    "team_id": "CRAZY_WHEELS_CYCLING_ACADEMY",
-    "team_nome": "CRAZY WHEELS - CYCLING ACADEMY",
-    "punti": 40,
-    "vittorie": 0,
-    "gare": 4,
-    "p1": 0,
-    "p2": 3,
-    "p3": 1,
-    "pout": 0,
     "pos": 42,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "BILLIATO_ARIANNA",
@@ -720,6 +720,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "PUTZU_EMMA",
+    "cognome": "PUTZU",
+    "nome": "EMMA",
+    "team_id": "CRAZY_WHEELS_CYCLING_ACADEMY",
+    "team_nome": "CRAZY WHEELS - CYCLING ACADEMY",
+    "punti": 36,
+    "vittorie": 0,
+    "gare": 4,
+    "p1": 0,
+    "p2": 2,
+    "p3": 1,
+    "pout": 1,
+    "pos": 46,
+    "trend": -4
+  },
+  {
     "atleta_id": "TERIACA_ANNA",
     "cognome": "TERIACA",
     "nome": "ANNA",
@@ -732,24 +748,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 8,
-    "pos": 46,
-    "trend": 0
-  },
-  {
-    "atleta_id": "MASSA_MARTINA",
-    "cognome": "MASSA",
-    "nome": "MARTINA",
-    "team_id": "A_S_D_AMICISUPERSKI",
-    "team_nome": "A.S.D. AMICISUPERSKI",
-    "punti": 24,
-    "vittorie": 0,
-    "gare": 3,
-    "p1": 0,
-    "p2": 0,
-    "p3": 0,
-    "pout": 3,
     "pos": 47,
-    "trend": 0
+    "trend": -1
   },
   {
     "atleta_id": "FARIAS_NICOLE",
@@ -784,6 +784,22 @@
     "trend": 0
   },
   {
+    "atleta_id": "MAZZA_CARMEN",
+    "cognome": "MAZZA",
+    "nome": "CARMEN",
+    "team_id": "A_S_D_AMICISUPERSKI",
+    "team_nome": "A.S.D. AMICISUPERSKI",
+    "punti": 23,
+    "vittorie": 0,
+    "gare": 3,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 3,
+    "pos": 50,
+    "trend": null
+  },
+  {
     "atleta_id": "PIERANGELINI_ALICE",
     "cognome": "PIERANGELINI",
     "nome": "ALICE",
@@ -796,8 +812,24 @@
     "p2": 1,
     "p3": 1,
     "pout": 0,
-    "pos": 50,
-    "trend": 0
+    "pos": 51,
+    "trend": -1
+  },
+  {
+    "atleta_id": "MASSA_MARTINA",
+    "cognome": "MASSA",
+    "nome": "MARTINA",
+    "team_id": "A_S_D_AMICISUPERSKI",
+    "team_nome": "A.S.D. AMICISUPERSKI",
+    "punti": 20,
+    "vittorie": 0,
+    "gare": 3,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 3,
+    "pos": 52,
+    "trend": -5
   },
   {
     "atleta_id": "BAUCE_MARIA_VITTORIA",
@@ -812,8 +844,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 3,
-    "pos": 51,
-    "trend": 0
+    "pos": 53,
+    "trend": -2
   },
   {
     "atleta_id": "MOTTA_LUCREZIA",
@@ -828,8 +860,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 5,
-    "pos": 52,
-    "trend": 0
+    "pos": 54,
+    "trend": -2
   },
   {
     "atleta_id": "GAZZOLI_GIULIA",
@@ -844,8 +876,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 2,
-    "pos": 53,
-    "trend": 0
+    "pos": 55,
+    "trend": -2
   },
   {
     "atleta_id": "PEDRONI_MARIA",
@@ -860,8 +892,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 54,
-    "trend": 0
+    "pos": 56,
+    "trend": -2
   },
   {
     "atleta_id": "PETRUCCI_AURORA",
@@ -876,8 +908,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 4,
-    "pos": 55,
-    "trend": 0
+    "pos": 57,
+    "trend": -2
   },
   {
     "atleta_id": "MOTTOLA_CRISTINA",
@@ -892,8 +924,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 56,
-    "trend": 0
+    "pos": 58,
+    "trend": -2
   },
   {
     "atleta_id": "SBRIGHI_EMMA",
@@ -908,8 +940,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 57,
-    "trend": 0
+    "pos": 59,
+    "trend": -2
   },
   {
     "atleta_id": "TAROLLI_SARA",
@@ -924,8 +956,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 58,
-    "trend": 0
+    "pos": 60,
+    "trend": -2
   },
   {
     "atleta_id": "STEFANI_GIULIA",
@@ -940,8 +972,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 59,
-    "trend": 0
+    "pos": 61,
+    "trend": -2
   },
   {
     "atleta_id": "BORDIGNON_NAMI_LUCE",
@@ -956,8 +988,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 60,
-    "trend": 0
+    "pos": 62,
+    "trend": -2
   },
   {
     "atleta_id": "ZAVATTERO_MARTINA",
@@ -972,8 +1004,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 61,
-    "trend": 0
+    "pos": 63,
+    "trend": -2
   },
   {
     "atleta_id": "TRICARICO_MARGHERITA",
@@ -988,8 +1020,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 62,
-    "trend": 0
+    "pos": 64,
+    "trend": -2
   },
   {
     "atleta_id": "LODI_ATENA",
@@ -1004,8 +1036,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 63,
-    "trend": 0
+    "pos": 65,
+    "trend": -2
   },
   {
     "atleta_id": "GUERRIERI_CAMILLA",
@@ -1020,8 +1052,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 5,
-    "pos": 64,
-    "trend": 0
+    "pos": 66,
+    "trend": -2
   },
   {
     "atleta_id": "STEFANONI_GIADA",
@@ -1036,8 +1068,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 4,
-    "pos": 65,
-    "trend": 0
+    "pos": 67,
+    "trend": -2
   },
   {
     "atleta_id": "SGROI_GIADA",
@@ -1052,8 +1084,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 66,
-    "trend": 0
+    "pos": 68,
+    "trend": -2
   },
   {
     "atleta_id": "GEROMETTA_GIORGIA",
@@ -1068,8 +1100,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 67,
-    "trend": 0
+    "pos": 69,
+    "trend": -2
   },
   {
     "atleta_id": "BURGER_FENNA",
@@ -1084,8 +1116,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 68,
-    "trend": 0
+    "pos": 70,
+    "trend": -2
   },
   {
     "atleta_id": "BISOGNIN_ILARIA",
@@ -1100,8 +1132,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 69,
-    "trend": 0
+    "pos": 71,
+    "trend": -2
   },
   {
     "atleta_id": "SECCHI_MARTA_MARIA",
@@ -1116,8 +1148,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 70,
-    "trend": 0
+    "pos": 72,
+    "trend": -2
   },
   {
     "atleta_id": "BASTIANELLI_CLAUDIA",
@@ -1132,8 +1164,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 71,
-    "trend": 0
+    "pos": 73,
+    "trend": -2
   },
   {
     "atleta_id": "COLOMBINO_ESTER",
@@ -1148,8 +1180,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 72,
-    "trend": 0
+    "pos": 74,
+    "trend": -2
   },
   {
     "atleta_id": "VALTULINI_SARA",
@@ -1164,8 +1196,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 73,
-    "trend": 0
+    "pos": 75,
+    "trend": -2
   },
   {
     "atleta_id": "DANELUZZI_ALICE",
@@ -1180,8 +1212,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 74,
-    "trend": 0
+    "pos": 76,
+    "trend": -2
   },
   {
     "atleta_id": "VERGANI_CAMILLA",
@@ -1196,8 +1228,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 75,
-    "trend": 0
+    "pos": 77,
+    "trend": -2
   },
   {
     "atleta_id": "TRAPASSI_SOFIA",
@@ -1212,8 +1244,24 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 76,
-    "trend": 0
+    "pos": 78,
+    "trend": -2
+  },
+  {
+    "atleta_id": "PIA_LARA",
+    "cognome": "PIA",
+    "nome": "LARA",
+    "team_id": "VELO_CLUB_SARROCH",
+    "team_nome": "VELO CLUB SARROCH",
+    "punti": 6,
+    "vittorie": 0,
+    "gare": 1,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 1,
+    "pos": 79,
+    "trend": null
   },
   {
     "atleta_id": "ANNOSCIA_ANNA",
@@ -1228,8 +1276,24 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 77,
-    "trend": 0
+    "pos": 80,
+    "trend": -3
+  },
+  {
+    "atleta_id": "VITERBO_EMMA",
+    "cognome": "VITERBO",
+    "nome": "EMMA",
+    "team_id": "VELO_CLUB_SARROCH",
+    "team_nome": "VELO CLUB SARROCH",
+    "punti": 5,
+    "vittorie": 0,
+    "gare": 1,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 1,
+    "pos": 81,
+    "trend": null
   },
   {
     "atleta_id": "MOLTENI_ELISA",
@@ -1244,8 +1308,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 78,
-    "trend": 0
+    "pos": 82,
+    "trend": -4
   },
   {
     "atleta_id": "LANFRANCHI_VITTORIA",
@@ -1260,8 +1324,24 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 79,
-    "trend": 0
+    "pos": 83,
+    "trend": -4
+  },
+  {
+    "atleta_id": "ATZORI_FRANCESCA",
+    "cognome": "ATZORI",
+    "nome": "FRANCESCA",
+    "team_id": "U_C_GUSPINI_A_S_D",
+    "team_nome": "U.C. GUSPINI A.S.D.",
+    "punti": 4,
+    "vittorie": 0,
+    "gare": 1,
+    "p1": 0,
+    "p2": 0,
+    "p3": 0,
+    "pout": 1,
+    "pos": 84,
+    "trend": null
   },
   {
     "atleta_id": "BREVIARIO_ILARIA",
@@ -1276,8 +1356,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 80,
-    "trend": 0
+    "pos": 85,
+    "trend": -5
   },
   {
     "atleta_id": "FAVARO_EMILY",
@@ -1292,8 +1372,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 81,
-    "trend": 0
+    "pos": 86,
+    "trend": -5
   },
   {
     "atleta_id": "BIANCHI_MARGHERITA",
@@ -1308,8 +1388,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 82,
-    "trend": 0
+    "pos": 87,
+    "trend": -5
   },
   {
     "atleta_id": "ANGHEL_BEATRICE_IOANA",
@@ -1324,7 +1404,7 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 83,
-    "trend": 0
+    "pos": 88,
+    "trend": -5
   }
 ]

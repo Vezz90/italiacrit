@@ -21929,19 +21929,6 @@
     "luogo": "PONSACCO - PISA"
   },
   {
-    "id": "74_COPPA_DEL_MOBILIO_CLASSIFICA_GENERALE_2026-10-13",
-    "nome": "74^  COPPA DEL MOBILIO CLASSIFICA GENERALE",
-    "data": "2026-10-13",
-    "tipo": "nazionale",
-    "moltiplicatore": 4,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "TOSCANA",
-    "categoria": "Elite e Under 23",
-    "luogo": "PONSACCO - PISA",
-    "fci_id": "179002"
-  },
-  {
     "id": "74_COPPA_DEL_MOBILIO_2026-10-13",
     "nome": "74^  COPPA DEL MOBILIO",
     "data": "2026-10-13",
@@ -22306,6 +22293,19 @@
     "luogo": "PIEVE VERGONTE VB"
   },
   {
+    "id": "GIRO_DI_CAMPANIA_2026-09-20",
+    "fci_id": "182894",
+    "nome": "GIRO DI CAMPANIA",
+    "data": "2026-09-20",
+    "tipo": "internazionale",
+    "moltiplicatore": 3,
+    "campionato_regionale": false,
+    "campionato_italiano": false,
+    "regione": "CAMPANIA",
+    "categoria": "Classe 1 pro",
+    "luogo": "VARIE LOCALITà"
+  },
+  {
     "id": "62_GIRO_DELLA_REGIONE_FRIULI_VENEZIA_GIULIA_2026-09-03",
     "fci_id": "178663",
     "nome": "62°  GIRO DELLA REGIONE FRIULI VENEZIA GIULIA",
@@ -22342,19 +22342,6 @@
     "campionato_italiano": false,
     "regione": "ABRUZZO",
     "categoria": "A tappe Classe 1 pro",
-    "luogo": "VARIE LOCALITà"
-  },
-  {
-    "id": "GIRO_DI_CAMPANIA_2026-09-20",
-    "fci_id": "182894",
-    "nome": "GIRO DI CAMPANIA",
-    "data": "2026-09-20",
-    "tipo": "internazionale",
-    "moltiplicatore": 3,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "CAMPANIA",
-    "categoria": "Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
   {
