@@ -13,7 +13,19 @@
   // ── Elenco a riquadri per squadra (stile start list) ──
   var NAT = { ITA: 'it', SUI: 'ch', SLO: 'si', NED: 'nl', GER: 'de', FRA: 'fr', ESP: 'es', GBR: 'gb', BEL: 'be', AUT: 'at', POL: 'pl', UKR: 'ua', CZE: 'cz', SVK: 'sk', CRO: 'hr', HUN: 'hu', ROU: 'ro', POR: 'pt', IRL: 'ie', NOR: 'no', LUX: 'lu', LTU: 'lt', LAT: 'lv', BLR: 'by', RUS: 'ru', GRE: 'gr', ALB: 'al', BIH: 'ba', SMR: 'sm', USA: 'us', CAN: 'ca', MEX: 'mx', COL: 'co', VEN: 've', BRA: 'br', AUS: 'au', NZL: 'nz', JPN: 'jp', KAZ: 'kz', RSA: 'za', ETH: 'et', CPV: 'cv' };
   var LOGO_SG = '<a class="sl-logo-link" href="https://www.segreteriagare.it/" target="_blank" rel="noopener" title="Vai al sito SegreteriaGare.it"><img class="sl-logo" src="/assets/logo-segreteriagare-2x.png" srcset="/assets/logo-segreteriagare-1x.png 1x, /assets/logo-segreteriagare-125.png 1.25x, /assets/logo-segreteriagare-15x.png 1.5x, /assets/logo-segreteriagare-2x.png 2x, /assets/logo-segreteriagare.png 2.9x" alt="SegreteriaGare.it" width="202" height="64"></a>';
-  // elenchi da altre fonti (data/elenchi-fonti.json): logo se c'e', altrimenti il nome; senza fonte e' SegreteriaGare
+  // striscia in cima all'elenco: chi l'ha pubblicato, col logo (solo se c'e') e il pulsante per il suo sito. Senza fonte e'
+  // SegreteriaGare; gli elenchi da altre fonti stanno in data/elenchi-fonti.json
+  var SG = { nome: 'SegreteriaGare.it', url: 'https://www.segreteriagare.it/', logo: '/assets/logo-segreteriagare-2x.png', vai: 'Vai a segreteriagare.it' };
+  function striscia(f, tipo) {
+    if (!f || f === 'segreteriagare') f = SG;
+    if (f.con) return striscia({ nome: f.nome, url: f.url, logo: f.logo }, tipo) + striscia(f.con, tipo);
+    var dentro = (f.logo ? '<img src="' + esc(f.logo) + '" alt="Logo ' + esc(f.nome) + '" height="56">' : '') +
+      '<span class="sl-chi"><b>' + (tipo === 'partenti' ? 'Partenti' : 'Iscritti') + ' da <span translate="no">' + esc(f.nome) + '</span></b><small>' + (f === SG ? 'Elenchi e servizi per le gare sul loro sito' : 'Elenco completo sul sito di chi l’ha pubblicato') + '</small></span>';
+    return /^https:\/\//.test(f.url || '')
+      ? '<a class="sl-striscia" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + dentro + '<span class="sl-vai">' + esc(f.vai || 'Elenco originale') + ' ↗</span></a>'
+      : '<div class="sl-striscia">' + dentro + '</div>';
+  }
+  // la stessa fonte in piccolo, per la scheda atleta (dove le gare possono avere fonti diverse)
   function firma(f) {
     if (!f) return LOGO_SG;
     if (f.con) return firma({ nome: f.nome, url: f.url, logo: f.logo }) + ' e ' + firma(f.con === 'segreteriagare' ? null : f.con);
@@ -61,7 +73,7 @@
     var per = {}; rows.forEach(function (r) { var c = categoria(r); (per[c] || (per[c] = [])).push(r); });
     var cat = Object.keys(per).sort(function (a, b) { return ORDINE.indexOf(a) - ORDINE.indexOf(b); });
     if (cat.length < 2) return elenco(rows, tipo, false, fonte);
-    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + ' · <strong>' + cat.length + '</strong> categorie</p><span>fonte ' + firma(fonte) + '</span></div>' + cat.map(function (c) {
+    return striscia(fonte, tipo) + '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + ' · <strong>' + cat.length + '</strong> categorie</p></div>' + cat.map(function (c) {
       return '<h3 class="sl-cat">' + esc(typeof catLabel === 'function' ? catLabel(c) : c) + '</h3>' + elenco(per[c], tipo, true);
     }).join('');
   }
@@ -122,12 +134,12 @@
       return '<section class="sl-team' + (senza ? ' sl-noteam' : '') + '" style="--sl-c:' + (senza ? '#9aa4b2' : COLORI[h % COLORI.length]) + '"><h4>' + (g.id ? '<a href="#/team/' + encodeURIComponent(g.id) + '">' + titolo + '</a>' : titolo) + '</h4><ul>' + g.atleti.map(riga).join('') + '</ul></section>';
     };
     var nota = daScheda ? '<p class="sl-nota">* L’elenco non riporta la squadra: è quella della scheda dell’atleta.</p>' : '';
-    return '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + (nSq ? ' · <strong>' + nSq + '</strong> squadre' : '') + '</p>' + (senzaFonte ? '' : '<span>fonte ' + firma(fonte) + '</span>') + '</div><div class="sl-grid">' + lista.map(card).join('') + '</div>' + nota;
+    return (senzaFonte ? '' : striscia(fonte, tipo)) + '<div class="sl-sum"><p><strong>' + rows.length + '</strong> ' + tipo + (nSq ? ' · <strong>' + nSq + '</strong> squadre' : '') + '</p></div><div class="sl-grid">' + lista.map(card).join('') + '</div>' + nota;
   }
   function stile() {
     if (document.getElementById('sl-style')) return;
     var st = document.createElement('style'); st.id = 'sl-style';
-    st.textContent = '.sl-fonte{color:var(--text-primary);font-weight:600;text-decoration:underline}.sl-cat{font-size:1rem;margin:22px 0 0;color:var(--text-primary)}.sl-nota{font-size:.75rem;color:var(--text-muted);margin:10px 0 0}.sl-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:.85rem;color:var(--text-muted);margin:10px 0 14px}.sl-sum p{margin:0}.sl-sum strong{color:var(--text-primary)}.sl-sum span{display:inline-flex;align-items:center;gap:8px;font-size:.8rem}.sl-logo-link{display:inline-block;line-height:0;border-radius:8px}.sl-logo-link:hover .sl-logo{box-shadow:0 0 0 2px #e31e24}.sl-logo{height:64px;width:auto;max-width:70vw;object-fit:contain;vertical-align:middle;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}' +
+    st.textContent = '.sl-fonte{color:var(--text-primary);font-weight:600;text-decoration:underline}.sl-striscia{display:flex;align-items:center;gap:14px;padding:10px 14px;margin:6px 0 12px;border:1px solid var(--border-subtle,#dde2ea);border-radius:12px;color:var(--text-primary);text-decoration:none}.sl-striscia img{height:56px;width:auto;max-width:40%;object-fit:contain;background:#fff;border-radius:8px;flex:none}.sl-chi{flex:1;min-width:0}.sl-chi b{display:block;font-size:1rem}.sl-chi small{color:var(--text-muted);font-size:.85rem}.sl-vai{flex:none;background:#E0115F;color:#fff;border-radius:9px;padding:9px 16px;font-weight:700;font-size:.9rem;white-space:nowrap}.sl-striscia:hover .sl-vai{text-decoration:underline}@media(max-width:760px){.sl-striscia{flex-wrap:wrap;gap:8px 10px;padding:10px 12px}.sl-striscia img{height:44px}.sl-chi small{display:none}.sl-chi b{font-size:.9rem}.sl-vai{flex:1 1 100%;text-align:center;padding:8px 12px}}.sl-cat{font-size:1rem;margin:22px 0 0;color:var(--text-primary)}.sl-nota{font-size:.75rem;color:var(--text-muted);margin:10px 0 0}.sl-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;font-size:.85rem;color:var(--text-muted);margin:10px 0 14px}.sl-sum p{margin:0}.sl-sum strong{color:var(--text-primary)}.sl-sum span{display:inline-flex;align-items:center;gap:8px;font-size:.8rem}.sl-logo-link{display:inline-block;line-height:0;border-radius:8px}.sl-logo-link:hover .sl-logo{box-shadow:0 0 0 2px #e31e24}.sl-logo{height:64px;width:auto;max-width:70vw;object-fit:contain;vertical-align:middle;background:#fff;border-radius:8px;padding:4px 8px;box-sizing:content-box}' +
       '.sl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}' +
       '.sl-team{background:var(--bg-card,#fff);border:1px solid var(--border-subtle,#dde2ea);border-top:3px solid var(--sl-c);border-radius:6px;overflow:hidden;min-width:0}' +
       '.sl-noteam{grid-column:1/-1}.sl-noteam ul{columns:3 220px;column-gap:24px}' +
