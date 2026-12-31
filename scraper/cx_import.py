@@ -577,10 +577,12 @@ def aggiungi_integrazioni(results, integrazioni, calendario=()):
                 riga.update(pos=x['pos'], cod_fci=codici.pop() if len(codici) == 1 else f'SG_{aid}', atleta_id=aid, nome=x['nome'], club=x['club'], cat_fci='', fonte=x['fonte'])
                 for r in [riga, *altre]:
                     r.pop('doppio', None)
-            continue
-        if x.get('invece_di') and not any(str(r['pos']) == x['pos'] for r in cat):
+            if riga:
+                continue
+            # nome sbagliato gia' tolto in un giro precedente (le righe con "fonte" non si riusano): il corridore giusto si rimette qui sotto
+        if x.get('invece_di') and not any(str(r['pos']) == x['pos'] and r['atleta_id'] != aid for r in cat):
             for r in cat:
-                if r['atleta_id'] == aid and str(r['pos']) == x['invece_di']:
+                if r['atleta_id'] == aid and str(r['pos']) in (x['invece_di'], x['pos']):
                     r['pos'] = x['pos']
                     r['fonte'] = x['fonte']   # la pagina gara cita chi ha dato il posto giusto
         if not (cat or (x.get('intera') and x['gara'] in date)) or any(str(r['pos']) == x['pos'] or r['atleta_id'] == aid for r in cat):
