@@ -302,6 +302,7 @@
   const vociFci = (lista, salta = []) => lista.filter(([k, v]) => !salta.includes(k) && valoreFci(k, v))
     .map(([k, v]) => `<dt>${e_(NOMI[k] || k)}</dt><dd${LUNGHI.has(k) ? ' class="testo"' : ''}>${valoreFci(k, v)}</dd>`).join('');
 
+  const linkFci = (cal, cx) => cal && cal.fci_id ? `https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=${encodeURIComponent(String(cal.fci_id).replace(/R$/, ''))}&site=${cx ? 'ciclocross_it' : 'strada_it'}` : '';
   // la gara come sta nel calendario, con la scheda della Federazione: informazioni, programma e orari, organizzatore, iscrizioni, giuria
   function dalCalendario(D) {
     const id = aperta(), cid = (globalData.garaToCalId || {})[id] || id, base = typeof toCalId === 'function' ? toCalId(id) : id;
@@ -313,7 +314,7 @@
       const rd = globalData.raceDetails || {}, dettagli = rd[cal.id] || rd[id] || rd[base];
       const cx = !dettagli && schedaCx(cal);
       sf = schedaFci(dettagli ? dettagli.info : cx);
-      fciUrl = dettagli && dettagli.fci_url || (cal.fci_id ? `https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=${encodeURIComponent(String(cal.fci_id).replace(/R$/, ''))}&site=${cx ? 'ciclocross_it' : 'strada_it'}` : '');
+      fciUrl = dettagli && dettagli.fci_url || linkFci(cal, cx);
       const r = typeof _parseRitrovo === 'function' ? _parseRitrovo(dettagli) : {};
       const giorno = cal.data ? new Date(cal.data + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
       const mult = cal.moltiplicatore || (typeof multFromType === 'function' ? multFromType(cal.tipo, cal.campionato_regionale, cal.campionato_italiano) : '');
@@ -392,13 +393,23 @@
       [/GUERCIOTTI_2026-10-31/, 'Risultato/1761/0-47-gran-premio-mamma-e-papa-guerciotti-nazionale'],
       [/CX_DEL_SUD_2026-10-18/, 'Risultato/1758/0-cx-del-sud']] },
   };
+  // risultati letti dalla Federazione (non quelli inseriti a mano ne' quelli di altri siti): logo e link alla gara nel loro
+  // calendario; se la gara non si trova, la loro pagina dei risultati
+  function strisciaFci(id, righe) {
+    if (!righe.some(r => !r.fonte && !r._manual)) return '';
+    const cx = !!globalData.meta && globalData.meta.disciplina === 'ciclocross', base = typeof toCalId === 'function' ? toCalId(id) : id;
+    const cid = (globalData.garaToCalId || {})[id], cal = (globalData.calendar || []).find(c => c.id === cid) || (globalData.calendar || []).find(c => c.id === base);
+    const rd = globalData.raceDetails || {}, d = (cal && rd[cal.id]) || rd[id] || rd[base], gara = (d && d.fci_url) || linkFci(cal, cx);
+    const url = gara || (cx ? 'https://www.federciclismo.it/ricerca-gare/?site=ciclocross_it' : 'https://risultati-strada.federciclismo.it/');
+    return `<a class="card tutta fotografo" href="${e_(url)}" target="_blank" rel="noopener"><img src="/assets/logo-fci.svg" alt="Logo Federazione Ciclistica Italiana" class="logo-fonte" style="height:28px"><span class="chi-foto"><b>Fonte: <span translate="no">FCI</span></b><small>${gara ? 'Federazione Ciclistica Italiana, scheda della gara' : 'Federazione Ciclistica Italiana, sito dei risultati'}</small></span><span class="vai-foto">Vai<span class="solo-largo-f">${gara ? ' alla gara' : ' alla FCI'}</span> ↗</span></a>`;
+  }
   const strisciaFonte = () => {
     const id = aperta(), righe = (globalData.resultsRaw || []).filter(r => r.gara_id === id);
-    return Object.keys(FONTI).map(k => {
+    return strisciaFci(id, righe) + Object.keys(FONTI).map(k => {
       const n = righe.filter(r => r.fonte === k).length, f = FONTI[k];
       if (!n) return '';
       const pagina = ((f.pagine || []).find(x => x[0].test(id)) || [])[1] || '';
-      return `<a class="card tutta fotografo" href="${e_(f.url + pagina)}" target="_blank" rel="noopener">${f.logo ? `<img src="${f.logo}" alt="Logo ${e_(f.nome)}" style="width:auto;max-width:120px">` : ''}<span class="chi-foto"><b>${n === righe.length ? 'Ordine d’arrivo da' : 'Ordine d’arrivo completato con'} <span translate="no">${e_(f.nome)}</span></b><small>${pagina ? 'Classifiche complete sulla loro pagina della gara' : 'Classifiche complete sul loro sito'}</small></span><span class="vai-foto">Vai a <span translate="no">${e_(f.nome)}</span> ↗</span></a>`;
+      return `<a class="card tutta fotografo" href="${e_(f.url + pagina)}" target="_blank" rel="noopener">${f.logo ? `<img src="${f.logo}" alt="Logo ${e_(f.nome)}" class="logo-fonte">` : ''}<span class="chi-foto"><b>${n === righe.length ? 'Ordine d’arrivo da' : 'Ordine d’arrivo completato con'} <span translate="no">${e_(f.nome)}</span></b><small>${pagina ? 'Classifiche complete sulla loro pagina della gara' : 'Classifiche complete sul loro sito'}</small></span><span class="vai-foto">Vai<span class="solo-largo-f"> a <span translate="no">${e_(f.nome)}</span></span> ↗</span></a>`;
     }).join('');
   };
   // ordine d'arrivo letto da SegreteriaGare: si dice con il loro logo, come negli elenchi iscritti e partenti
