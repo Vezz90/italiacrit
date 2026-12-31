@@ -87,3 +87,7 @@ table.squadre td.nome{width:100%}
 .tendina-cat{display:none}
 @media (max-width:760px){.filtri .gruppo:has(.tendina-cat)>.seg{display:none}.filtri .tendina-cat{display:block;width:100%;font:700 15px 'Source Sans 3',sans-serif;padding:9px 36px 9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23333' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--ink);-webkit-appearance:none;appearance:none}}
 .voci dd.testo,.informazioni p.testo{white-space:pre-line}
+/* cronaca accorciata e album lunghi */
+.leggi{margin-top:10px;padding:4px 0;color:var(--acc);font-weight:700;font-size:15px;cursor:pointer}.leggi:hover{text-decoration:underline}
+.altre-foto{text-align:center}.altre-foto button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 18px;font-weight:700;cursor:pointer}.altre-foto button:hover{border-color:var(--acc);color:var(--acc)}
+.gara-testa.conazione .azione{cursor:pointer}

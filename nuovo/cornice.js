@@ -199,6 +199,16 @@
     ${G} [slot="media"] .gara-media-half.n-vuoto{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:2px dashed #c8d0dc!important;background:#f8f9fb!important;color:#61708a;cursor:default}
     ${G} [slot="media"] .n-vuoto button{background:#e0135c;color:#fff;border:0;border-radius:9px;padding:8px 16px;font-weight:700;cursor:pointer}
     ${G} [slot="media"] .gara-hero-media.n-aggiunta{margin-top:10px}
+    /* pagina gara, scheda Foto e video: la copertina piu grande del video, sotto tutte le altre foto in griglia */
+    #n-gara-pagina [slot="media"]{border:0!important;padding:0!important;background:none!important;box-shadow:none!important}
+    #n-gara-pagina [slot="media"] .gara-hero-media{height:auto!important;margin:0}
+    @media (min-width:761px){#n-gara-pagina [slot="media"] .gara-hero-media:has(.gara-media-photo:not(.n-vuoto)){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
+    #n-gara-pagina [slot="media"] :is(.race-gallery,.profile-media-grid){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(200px,46%),1fr))!important;gap:10px;overflow:visible!important;margin-top:12px!important;padding:0}
+    #n-gara-pagina [slot="media"] :is(.race-gallery-item,.profile-media-card){width:auto!important;flex:none!important;aspect-ratio:3/2;border-radius:8px;overflow:hidden}
+    @media (max-width:760px){#n-gara-pagina [slot="media"] .gara-media-half.n-vuoto{aspect-ratio:auto!important;flex-direction:row;flex-wrap:wrap;padding:12px;box-sizing:border-box}}
+    #n-gara-pagina [slot="media"] .n-via{display:none!important}
+    /* cronaca accorciata sopra l'ordine d'arrivo */
+    #n-gara-pagina.cronaca-corta [slot="cronaca"] .card>div:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
     ${G} [slot] .section-line{display:none}`;
   document.head.appendChild(blocchi);
   const vuoto = document.createElement('style');   // il contenitore del sito non deve lasciare spazio sopra la pagina nuova

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const { e_ } = window.ICSN;
-  let ospite = null, radice = null, involucro = null, scheda = 'Panoramica', firma = '', cerca = '', scelta = 0, ultimo = Date.now(), percorso = '', vista = 'gen';
+  let ospite = null, radice = null, involucro = null, scheda = '', firma = '', cronacaIntera = false, tutteFoto = false, cerca = '', scelta = 0, ultimo = Date.now(), percorso = '', vista = 'gen';
   const testo = n => n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
   const SIGLE = new Set(['GP', 'ASD', 'MTB', 'U23', 'UC', 'GS', 'SC', 'II', 'III', 'IV']);
   const bello = s => String(s || '').toLowerCase().replace(/(^|[\s'’(\-./"“])([a-zà-ÿ0-9]+)/g, (m, x, y) => x + (SIGLE.has(y.toUpperCase()) ? y.toUpperCase() : y.charAt(0).toUpperCase() + y.slice(1))).replace(/\b(Di|Del|Della|Dei|Delle|E|Da|De|Al)\b/g, (m, _, i) => i ? m.toLowerCase() : m);
@@ -36,9 +36,9 @@
     [...ospite.children].forEach(n => {
       if (/^(albo|iscritti|partenti)$/.test(n.getAttribute('slot') || '') && n.style.display === 'none') n.style.display = 'block';
     });
-    // archivio: gli altri video stanno in un secondo riquadro
+    // gli altri video stanno in un secondo riquadro del sito
     const altri = q('#gara-results-panel > .comp-section');
-    if (altri && !ospite.querySelector('[slot="gallerie"] .gara-videos-grid')) { ospite.querySelectorAll(':scope > [slot="gallerie"]').forEach(n => n.remove()); altri.setAttribute('slot', 'gallerie'); altri.dataset.nBlocco = 'gallerie'; ospite.appendChild(altri); }
+    if (altri) { ospite.querySelectorAll(':scope > [slot="altrivideo"]').forEach(n => n.remove()); altri.setAttribute('slot', 'altrivideo'); altri.dataset.nBlocco = 'altrivideo'; ospite.appendChild(altri); }
     // elenchi iscritti/partenti con altri nomi
     involucro.querySelectorAll('[id^="sl-panel-"]').forEach(n => { n.setAttribute('slot', n.id.replace('sl-panel-', '')); n.style.display = 'block'; ospite.appendChild(n); });
     // gara in programma: i riquadri del sito per foto, video e risultati inseriti dagli iscritti
@@ -107,8 +107,35 @@
       griglia.appendChild(d);
     }
   }
+  // scheda "Foto e video": in testa la foto di copertina, poi le altre. La copertina non si ripete nella griglia e degli album
+  // lunghi si mostrano le prime 24 foto, le altre col tasto.
+  const PRIME = 24;
+  const figlio = nome => [...ospite.children].find(n => n.getAttribute('slot') === nome);
+  function ordinaFoto() {
+    const blocco = figlio('media'); let restano = 0;
+    if (blocco) {
+      const copertina = (blocco.querySelector('#gara-hero-img') || { getAttribute: () => '' }).getAttribute('src');
+      let n = 0;
+      blocco.querySelectorAll('.race-gallery-item, .profile-media-card').forEach(x => {
+        const i = x.querySelector('img'), doppia = !!copertina && !!i && i.getAttribute('src') === copertina;
+        const via = doppia || (!tutteFoto && ++n > PRIME);
+        if (via && !doppia) restano++;
+        x.classList.toggle('n-via', via);
+      });
+    }
+    return restano;
+  }
+  function quante() {
+    const foto = new Set(), blocchi = ['media', 'gallerie', 'altrivideo'].map(figlio).filter(Boolean);
+    let video = 0;
+    for (const b of blocchi) {
+      b.querySelectorAll('.gara-media-photo:not(.n-vuoto) img, .race-gallery-item img, .profile-media-card img, .media-gallery-thumb img').forEach(i => foto.add(i.getAttribute('src')));
+      video += b.querySelectorAll('.gara-media-video, .gara-video-card, .media-album-grid > *').length;
+    }
+    return foto.size + video;
+  }
   // il sito non ha preparato il riquadro (gare d'archivio per chi non e entrato): si mettono qui le due meta
-  const mediaVuoto = () => `<section class="card larga"><div class="testa"><h2>Foto e video</h2></div><div class="media-vuoto">${Object.entries(VUOTO).map(([k, v]) => `<div><span>${v[0]}</span><button data-inserisci="${k}">＋ ${v[1]}</button></div>`).join('')}</div></section>`;
+  const mediaVuoto = () => `<section class="card tutta"><div class="testa"><h2>Foto e video</h2></div><div class="media-vuoto">${Object.entries(VUOTO).map(([k, v]) => `<div><span>${v[0]}</span><button data-inserisci="${k}">＋ ${v[1]}</button></div>`).join('')}</div></section>`;
 
   // ---------- i primi tre, in orizzontale sotto la testata ----------
   function podio(D) {
@@ -135,13 +162,13 @@
       const altri = primi.slice(1);
       const righe = [a.pos === 1 ? `${chi(a)} vince ${bello(D.nome)}.` : `Il miglior piazzamento in questa classifica è di ${conPosto(a)}.`];
       if (altri.length) righe.push(`${altri.length > 1 ? 'Seguono' : 'Segue'} ${altri.map(conPosto).join(' e ')}.`);
-      return `<section class="card in-breve"><div class="testa"><h2>In breve</h2></div>${righe.map(f => `<p>${e_(f)}</p>`).join('')}</section>`;
+      return `<section class="card tutta in-breve"><div class="testa"><h2>In breve</h2></div>${righe.map(f => `<p>${e_(f)}</p>`).join('')}</section>`;
     }
     const frasi = [a.gruppo ? `${chi(a)} vince ${bello(D.nome)}${a.corridori.length ? ` con ${a.corridori.map(x => bello(x.nome)).join(', ')}` : ''}.` : `${chi(a)} vince ${bello(D.nome)}.`];
     if (b) frasi.push(c ? `Sul podio anche ${chi(b)}, seconda posizione, e ${chi(c)}, terza.` : `Al secondo posto ${chi(b)}.`);
     const dati = D.meta.filter(x => /km|media|\b(19|20)\d\d\b/i.test(x));
     if (dati.length) frasi.push(dati.join(' · ') + '.');
-    return `<section class="card in-breve"><div class="testa"><h2>In breve</h2></div>${frasi.map(f => `<p>${e_(f)}</p>`).join('')}</section>`;
+    return `<section class="card tutta in-breve"><div class="testa"><h2>In breve</h2></div>${frasi.map(f => `<p>${e_(f)}</p>`).join('')}</section>`;
   }
 
   // ---------- lettura ----------
@@ -370,17 +397,25 @@
     if (D.programma && (scheda === 'Iscritti' || scheda === 'Partenti')) return riquadro(scheda.toLowerCase(), scheda, 'tutta');
     if (D.programma) return dalCalendario(D) + (c_e('gallerieweb') ? riquadro('gallerieweb', '', 'tutta') : '') + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${conFci ? '' : informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
     const campioni = [...ospite.children].filter(n => /^campione/.test(n.getAttribute('slot') || '')).map(n => riquadro(n.getAttribute('slot'), '', 'tutta')).join('');
-    if (scheda === 'Risultati') return campioni + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria, D.relayRegionale) : tabella(filtrate, true)}</div>${D.relayRegionale && /^https:\/\/www\.trevisomtb\.it\//.test(D.relaySource) ? `<p class="fonte-sg" style="text-align:right;margin:14px 0 0;font-size:.8rem">Fonte: <a href="${e_(D.relaySource)}" target="_blank" rel="noopener">ordine d’arrivo TrevisoMTB (PDF)</a></p>` : fonteSG()}</section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}`;
+    if (scheda === 'Risultati') return campioni + cronaca(D) + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria, D.relayRegionale) : tabella(filtrate, true)}</div>${D.relayRegionale && /^https:\/\/www\.trevisomtb\.it\//.test(D.relaySource) ? `<p class="fonte-sg" style="text-align:right;margin:14px 0 0;font-size:.8rem">Fonte: <a href="${e_(D.relaySource)}" target="_blank" rel="noopener">ordine d’arrivo TrevisoMTB (PDF)</a></p>` : fonteSG()}</section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
     if (scheda === 'Info Gara') return dalCalendario(D) + (conFci ? '' : informazioni(D.schedaInfo)) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
     if (scheda === 'Albo d’oro') return riquadro('albo', '', 'tutta');
     if (scheda === 'Iscritti' || scheda === 'Partenti') return riquadro(scheda.toLowerCase(), scheda, 'tutta');
-    // panoramica: foto e video a sinistra, lo scritto a destra (i primi tre stanno gia sotto la testata)
-    const media = c_e('media') ? riquadro('media', 'Foto e video', 'larga') : mediaVuoto();
-    const scritto = c_e('cronaca') ? riquadro('cronaca', 'Cronaca') : inBreve(D) || `<section class="card in-breve"><div class="testa"><h2>Cronaca</h2></div><p class="vuoto">La cronaca arriverà con i risultati.</p></section>`;
-    return `${campioni}${media}${scritto}
-      ${c_e('gallerieweb') ? riquadro('gallerieweb', '', 'tutta') : ''}
-      ${c_e('gallerie') ? riquadro('gallerie', '', 'tutta') : ''}
-      ${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
+    // foto e video. Il posto delle gallerie dei fotografi c'e' sempre: il sito le scarica solo quando quel punto si vede
+    const restano = ordinaFoto();
+    return `${c_e('media') ? riquadro('media', '', 'tutta') : mediaVuoto()}
+      ${restano ? `<div class="tutta altre-foto"><button data-tutte-foto>Mostra tutte le foto (altre ${restano})</button></div>` : ''}
+      ${c_e('altrivideo') ? riquadro('altrivideo', '', 'tutta') : ''}
+      ${c_e('gallerie') ? riquadro('gallerie', '', 'tutta') : '<div class="tutta"><slot name="gallerie"></slot></div>'}
+      ${c_e('gallerieweb') ? riquadro('gallerieweb', '', 'tutta') : ''}`;
+  }
+
+  // la cronaca sta sopra l'ordine d'arrivo, accorciata: intera spingerebbe la classifica fuori dallo schermo
+  function cronaca(D) {
+    if (!c_e('cronaca')) return inBreve(D);
+    const lunga = testo(figlio('cronaca')).length > 420;
+    ospite.classList.toggle('cronaca-corta', lunga && !cronacaIntera);
+    return `<section class="card sito tutta"><div class="testa"><h2>Cronaca</h2></div><slot name="cronaca"></slot>${lunga ? `<button class="leggi" data-cronaca aria-expanded="${cronacaIntera}">${cronacaIntera ? 'Mostra meno' : 'Continua a leggere'}</button>` : ''}</section>`;
   }
 
   const FASCE = [['ES', 'Esordienti'], ['AL', 'Allievi'], ['JUN', 'Juniores'], ['ELI', 'Elite-U23']];
@@ -424,8 +459,9 @@
     const categoria = D.programma ? '' : D.meta[1] || '';
     const resto = D.programma ? etichette : D.meta.filter((x, i) => i !== 1).map(x => x === x.toLowerCase() ? bello(x) : x);
     const iscritti = D.extra.map(b => testo(b).replace(/[^\p{L} ]/gu, '').trim());
-    const schede = D.programma ? (iscritti.length ? ['Panoramica', ...iscritti] : []) : ['Panoramica', 'Risultati', 'Info Gara', ...iscritti, ...(D.senzaAlbo ? [] : ['Albo d’oro'])];
-    if (!schede.includes(scheda)) scheda = 'Panoramica';
+    const schede = D.programma ? (iscritti.length ? ['Panoramica', ...iscritti] : []) : ['Risultati', 'Foto e video', 'Info Gara', ...iscritti, ...(D.senzaAlbo ? [] : ['Albo d’oro'])];
+    if (!schede.includes(scheda)) scheda = schede[0] || '';
+    const nMedia = schede.includes('Foto e video') ? quante() : 0;
     radice.getElementById('corpo').innerHTML = `${window.ICSN.testata('gare')}${barra(D, id)}
       <main class="wrap">
         <section class="hero gara-testa${foto.length ? ' conazione' : ''}"><div class="sfondo" aria-hidden="true">${e_(categoria)}</div>
@@ -439,7 +475,7 @@
         ${D.programma ? '' : podio(D)}
         ${D.generale ? `<div class="anni"><a class="generale" href="${e_(D.generale.getAttribute('href'))}">← Classifica generale</a></div>` : ''}
         ${D.tappe.length ? `<div class="anni"><b>Tappe</b>${D.tappe.map((b, k) => `<button data-tappa="${k}" aria-pressed="${b.classList.contains('active-cat')}">${e_(testo(b))}</button>`).join('')}</div>` : ''}
-        ${schede.length || D.condividi ? `<div class="barra"><div class="tabs" role="tablist">${schede.map(t => `<button role="tab" aria-selected="${t === scheda}" data-s="${e_(t)}">${e_(t)}</button>`).join('')}</div><div class="azioni">${D.condividi ? '<button data-condividi><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>Condividi</span></button>' : ''}</div></div>` : ''}
+        ${schede.length || D.condividi ? `<div class="barra"><div class="tabs" role="tablist">${schede.map(t => `<button role="tab" aria-selected="${t === scheda}" data-s="${e_(t)}">${e_(t)}${t === 'Foto e video' && nMedia ? ` (${nMedia})` : ''}</button>`).join('')}</div><div class="azioni">${D.condividi ? '<button data-condividi><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>Condividi</span></button>' : ''}</div></div>` : ''}
         <div class="griglia">${corpo(D)}</div>
       </main>`;
     mostra(scelta);
@@ -455,7 +491,7 @@
   function aggiorna(forza) {
     sposta();
     const nuovo = dati();
-    const ora = JSON.stringify([nuovo.edizioni.length, nuovo.senzaAlbo, nuovo.nome, nuovo.meta, nuovo.righe.map(r => [r.nome, r.punti, r.foto]), nuovo.perCategoria.length, nuovo.foto, nuovo.extra.length, nuovo.gestione.map(testo), nuovo.tappe.length, nuovo.categorie.length, !!nuovo.schedaInfo, BLOCCHI.map(([n]) => c_e(n))]);
+    const ora = JSON.stringify([nuovo.edizioni.length, nuovo.senzaAlbo, nuovo.nome, nuovo.meta, nuovo.righe.map(r => [r.nome, r.punti, r.foto]), nuovo.perCategoria.length, nuovo.foto, nuovo.extra.length, nuovo.gestione.map(testo), nuovo.tappe.length, nuovo.categorie.length, !!nuovo.schedaInfo, nuovo.programma ? 0 : quante(), c_e('altrivideo'), testo(figlio('cronaca')).length, BLOCCHI.map(([n]) => c_e(n))]);
     D = nuovo;
     if (!forza && ora === firma) return;
     firma = ora;
@@ -476,7 +512,14 @@
     const k = c('[data-categoria]'); if (k) return D.categorie[+k.dataset.categoria].click();
     const t = c('[data-tappa]'); if (t) return D.tappe[+t.dataset.tappa].click();
     const f = c('[data-f]'); if (f) { ultimo = Date.now(); return mostra(+f.dataset.f); }
-    if (c('.hero') && !c('a,button,.rank') && D.foto[scelta]) openPhotoLightbox(D.foto[scelta]);
+    if (c('[data-cronaca]')) { cronacaIntera = !cronacaIntera; return aggiorna(true); }
+    if (c('[data-tutte-foto]')) { tutteFoto = true; return aggiorna(true); }
+    if (c('.hero') && !c('a,button,.rank') && D.foto[scelta]) {
+      // la copertina porta alla scheda con tutte le foto; nelle gare in programma quella scheda non c'e' e si apre la foto
+      const f = radice.querySelector('[data-s="Foto e video"]');
+      if (!f) return openPhotoLightbox(D.foto[scelta]);
+      scheda = 'Foto e video'; aggiorna(true); radice.querySelector('.barra').scrollIntoView({ behavior: calma.matches ? 'auto' : 'smooth', block: 'start' });
+    }
   }
 
   function chiudi() {
@@ -490,7 +533,7 @@
     if (typeof globalData === 'undefined' || !globalData) return;
     const w = document.querySelector('main .gara-wrap');
     // pagina nuova o ridisegnata dal sito (altra gara, dopo una modifica): si riparte dai blocchi nuovi
-    if (ospite && (percorso !== id || (w && w !== involucro))) { if (percorso !== id) { scheda = 'Panoramica'; cerca = ''; scelta = 0; vista = 'gen'; } chiudi(); }
+    if (ospite && (percorso !== id || (w && w !== involucro))) { if (percorso !== id) { scheda = ''; cronacaIntera = tutteFoto = false; cerca = ''; scelta = 0; vista = 'gen'; } chiudi(); }
     if (!ospite) {
       if (!w || !w.querySelector('.race-name-display')) return;
       involucro = w; percorso = id;
