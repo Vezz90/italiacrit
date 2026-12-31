@@ -226,36 +226,45 @@ async function fetchXpixCandidates(knownSlugs, maxNew = 25) {
   return valid;
 }
 
-// ── Album gia' pubblicati con la sola copertina ────────────────────────────────
-// I primi album approvati (o approvati prima che xpix caricasse tutto) hanno salvata una foto sola. Si cercano quelli, si
-// rileggono da xpix e si aggiungono le foto; copertina, corridori taggati e gara restano come sono.
-const OGNI = 3 * 864e5;   // un album che su xpix non ha altro si ricontrolla dopo tre giorni
-function albumDaCompletare(foto, ora = Date.now(), max = 12) {
-  return Object.entries(foto || {})
-    .filter(([, p]) => p && p.album_slug && (p.photos || []).length < 2 && !(ora - Date.parse(p.foto_viste || 0) < OGNI))
-    .slice(0, max).map(([gara, p]) => ({ gara, slug: p.album_slug }));
+// ── Album pubblicati ma incompleti ─────────────────────────────────────────────
+// Un album approvato puo' avere meno foto di quelle che xpix mostra oggi: i primi salvavano solo la copertina, e spesso
+// xpix ne aggiunge altre nei giorni dopo. Si confronta il numero salvato con quello di xpix e si rileggono gli album
+// rimasti indietro; copertina, corridori taggati e gara restano come sono.
+const MASSIMO = 500;   // foto lette al massimo per un album (fetchPhotosForAlbum)
+async function contaAlbum(slugs) {
+  const album = [];
+  for (let i = 0; i < slugs.length; i += 50) {
+    const l = await fetchURL(`${XPIX_API}/pixy_album?slug=${slugs.slice(i, i + 50).map(encodeURIComponent).join(',')}&per_page=100&_fields=id,name,slug,count`, 20000, true);
+    if (Array.isArray(l)) album.push(...l);
+  }
+  return album;
 }
-async function leggiAlbumMancanti(lista, leggi = { album: fetchAlbumBySlug, foto: fetchPhotosForAlbum }) {
-  const letti = await mapConcurrent(lista, async x => {
-    const album = await leggi.album(x.slug);
-    if (!album) return { ...x, foto: [] };
-    const foto = await leggi.foto(album);
-    // lettura a meta' (una pagina non ha risposto): meglio riprovare che salvare un album monco
-    return { ...x, foto: foto.length >= Math.min(album.count || 0, 500) * 0.9 ? foto : [] };
+// foto_xpix = quante ne dichiarava xpix all'ultima lettura: qualcuna puo' non essere leggibile, e senza questo numero
+// lo stesso album verrebbe riletto a ogni giro
+function albumIndietro(foto, album, max = 12) {
+  const voci = Object.values(foto || {});
+  return album.filter(a => voci.some(p => p && p.album_slug === a.slug && (p.photos || []).length < Math.min(a.count || 0, MASSIMO) && p.foto_xpix !== a.count))
+    .slice(0, max);
+}
+async function leggiAlbum(album, leggi = fetchPhotosForAlbum) {
+  const letti = await mapConcurrent(album, async a => {
+    const foto = await leggi(a);
+    // lettura a meta' (una pagina non ha risposto): meglio riprovare al prossimo giro che salvare un album monco
+    return foto.length >= Math.min(a.count, MASSIMO) * 0.9 ? { slug: a.slug, count: a.count, foto } : null;
   }, 2);
   return letti.filter(Boolean);
 }
-// restituisce l'elenco nuovo e quante gare sono state completate; non tocca le voci cambiate nel frattempo
-function unisciAlbum(foto, letti, ora = new Date().toISOString()) {
+// restituisce l'elenco nuovo e quante gare sono state completate; un album non perde mai foto
+function unisciAlbum(foto, letti) {
   const nuove = { ...foto }; let fatte = 0;
-  for (const x of letti) {
-    const p = nuove[x.gara];
-    if (!p || p.album_slug !== x.slug || (p.photos || []).length > 1) continue;
-    const meglio = x.foto.length > 1;
-    nuove[x.gara] = { ...p, ...(meglio ? { photos: x.foto } : {}), foto_viste: ora };
+  for (const [gara, p] of Object.entries(nuove)) {
+    const x = p && letti.find(l => l.slug === p.album_slug);
+    if (!x) continue;
+    const meglio = x.foto.length > (p.photos || []).length;
+    nuove[gara] = { ...p, ...(meglio ? { photos: x.foto } : {}), foto_xpix: x.count };
     if (meglio) fatte++;
   }
   return { nuove, fatte };
 }
 
-module.exports = { albumDaCompletare, leggiAlbumMancanti, unisciAlbum, fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent };
+module.exports = { contaAlbum, albumIndietro, leggiAlbum, unisciAlbum, fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent };

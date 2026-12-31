@@ -111,6 +111,20 @@
   // lunghi si mostrano le prime 24 foto, le altre col tasto.
   const PRIME = 24;
   const figlio = nome => [...ospite.children].find(n => n.getAttribute('slot') === nome);
+  // fotografi con un accordo: in cima alla scheda il logo e il rimando al loro album. Il collegamento e' quello che il sito
+  // mette sotto l'album: qui si nasconde per non ripeterlo (anche quello di ciclismo.info, che non va mostrato).
+  const FOTOGRAFI = [{ nome: 'xpix.it', casa: /^https:\/\/(www\.)?xpix\.it\//, logo: '/assets/xpix-logo.png' }];
+  function fotografi() {
+    const blocco = figlio('media'), visti = new Set();
+    if (!blocco) return '';
+    return [...blocco.querySelectorAll('a[target="_blank"]')].filter(a => /Apri album completo/.test(a.textContent)).map(a => {
+      a.parentElement.classList.add('n-via');
+      const f = FOTOGRAFI.find(x => x.casa.test(a.href));
+      if (!f || visti.has(a.href)) return '';
+      visti.add(a.href);
+      return `<a class="card tutta fotografo" href="${e_(a.href)}" target="_blank" rel="noopener"><img src="${f.logo}" alt="Logo ${e_(f.nome)}" width="56" height="56"><span class="chi-foto"><b>Foto di <span translate="no">${e_(f.nome)}</span></b><small>Album completo sul sito del fotografo</small></span><span class="vai-foto">Vai a <span translate="no">${e_(f.nome)}</span> ↗</span></a>`;
+    }).join('');
+  }
   function ordinaFoto() {
     const blocco = figlio('media'); let restano = 0;
     if (blocco) {
@@ -390,7 +404,7 @@
     if (scheda === 'Iscritti' || scheda === 'Partenti') return riquadro(scheda.toLowerCase(), scheda, 'tutta');
     // foto e video. Il posto delle gallerie dei fotografi c'e' sempre: il sito le scarica solo quando quel punto si vede
     const restano = ordinaFoto();
-    return `${c_e('media') ? riquadro('media', '', 'tutta') : mediaVuoto()}
+    return `${fotografi()}${c_e('media') ? riquadro('media', '', 'tutta') : mediaVuoto()}
       ${restano ? `<div class="tutta altre-foto"><button data-tutte-foto>Mostra tutte le foto (altre ${restano})</button></div>` : ''}
       ${c_e('altrivideo') ? riquadro('altrivideo', '', 'tutta') : ''}
       ${c_e('gallerie') ? riquadro('gallerie', '', 'tutta') : '<div class="tutta"><slot name="gallerie"></slot></div>'}

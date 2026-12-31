@@ -9454,7 +9454,7 @@ app.delete('/api/admin/youtube/queue/:id', requireAdmin, async (req, res) => {
 // ══════════════════════════════════════════════════════════════════════════════
 // XPIX AUTO-FOTO
 // ══════════════════════════════════════════════════════════════════════════════
-const { albumDaCompletare, leggiAlbumMancanti, unisciAlbum, fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent } = require('./xpix-scraper');
+const { contaAlbum, albumIndietro, leggiAlbum, unisciAlbum, fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent } = require('./xpix-scraper');
 
 const XPIX_QUEUE_PATH  = path.join(__dirname, '../data/xpix_queue.json');
 const XPIX_PHOTOS_PATH = path.join(__dirname, '../data/xpix_photos.json');
@@ -12708,20 +12708,21 @@ async function hydrateXpixPending(queue, max = 6) {
   return filled;
 }
 
-// album pubblicati con la sola copertina: a ogni giro ne completa qualcuno
-let _xpixCompletaInCorso = false;
+// album pubblicati con meno foto di quante ne ha xpix: a ogni giro ne completa qualcuno; in pari, si ricontrolla ogni 6 ore
+let _xpixCompletaInCorso = false, _xpixInPari = 0;
 async function completaAlbumXpix() {
-  if (_xpixCompletaInCorso) return;
+  if (_xpixCompletaInCorso || Date.now() - _xpixInPari < 6 * 36e5) return;
   _xpixCompletaInCorso = true;
   try {
-    const lista = albumDaCompletare(await readXpixPhotos());
-    if (!lista.length) return;
-    const letti = await leggiAlbumMancanti(lista);
+    const adesso = await readXpixPhotos();
+    const lista = albumIndietro(adesso, await contaAlbum([...new Set(Object.values(adesso).map(p => p && p.album_slug).filter(Boolean))]));
+    if (!lista.length) { _xpixInPari = Date.now(); return; }
+    const letti = await leggiAlbum(lista);
     if (!letti.length) return;
     _kvMemSvuota('xpix_photos');   // si riparte dall'elenco del momento: nel frattempo si puo' aver approvato altro
     const { nuove, fatte } = unisciAlbum(await readXpixPhotos(), letti);
     await writeXpixPhotos(nuove);
-    console.log(`[xpix-auto] album completati: ${fatte} su ${lista.length}`);
+    console.log(`[xpix-auto] album riletti: ${letti.length} su ${lista.length}, gare completate: ${fatte}`);
   } catch (e) { console.warn('[xpix-auto] completamento album:', e.message); }
   finally { _xpixCompletaInCorso = false; }
 }
