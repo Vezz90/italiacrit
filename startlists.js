@@ -16,7 +16,7 @@
   // striscia in cima all'elenco: chi l'ha pubblicato, col logo (solo se c'e') e il pulsante per il suo sito. Senza fonte e'
   // SegreteriaGare; gli elenchi da altre fonti stanno in data/elenchi-fonti.json
   var SG = { nome: 'SegreteriaGare.it', url: 'https://www.segreteriagare.it/', logo: '/assets/logo-segreteriagare-2x.png', vai: 'Vai a segreteriagare.it' };
-  var LOGHI = [[/^https:\/\/(www\.)?trevisomtb\.it\//, '/assets/logo-trevisomtb.png'], [/facebook\.com\/cyclingcaferacingteam\//, '/assets/logo-cycling-cafe.jpg']];
+  var LOGHI = [[/^https:\/\/(www\.)?trevisomtb\.it\//, '/assets/logo-trevisomtb.png'], [/^https:\/\/(www\.)?cyclocross24\.com\//, '/assets/logo-cyclocross24.svg'], [/facebook\.com\/cyclingcaferacingteam\//, '/assets/logo-cycling-cafe.jpg']];
   function striscia(f, tipo) {
     if (!f || f === 'segreteriagare') f = SG;
     if (f.con) return striscia({ nome: f.nome, url: f.url, logo: f.logo }, tipo) + striscia(f.con, tipo);
