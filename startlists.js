@@ -64,7 +64,7 @@
     return m;
   }
   function atletiSito() {   // nome (parole in qualsiasi ordine) -> scheda, solo se e' una sola
-    var m = {}, a = gd('athletes');
+    var m = {}, a = atletiTutti();
     Object.keys(a).forEach(function (id) { var k = parole(id.replace(/_/g, ' ')); m[k] = k in m ? '' : id; });
     return m;
   }
@@ -81,7 +81,7 @@
   }
   function elenco(rows, tipo, senzaFonte, fonte) {
     if (!rows.length) return '<div class="empty-state">Nessun elenco disponibile</div>';
-    var sito = squadreSito(), teams = gd('teams'), atleti = gd('athletes'), nomi = atletiSito(), gruppi = {}, daScheda = 0;
+    var sito = squadreSito(), teams = gd('teams'), atleti = atletiTutti(), nomi = atletiSito(), gruppi = {}, daScheda = 0;
     var senzaNome = [];
     // un riquadro per ogni squadra scritta nell'elenco: mai unire squadre con nomi diversi
     rows.forEach(function (r) {

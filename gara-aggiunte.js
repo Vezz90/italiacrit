@@ -61,15 +61,15 @@
 
   // aggancio dei nomi alle schede: stesse parole in qualsiasi ordine; a parita' decide la categoria. Tutto cio' che non e' sicuro si segnala.
   function indiceAtleti() {
-    const m = new Map();
-    for (const [id, a] of Object.entries(globalData?.athletes || {})) {
+    const m = new Map(); m.atleti = atletiTutti();
+    for (const [id, a] of Object.entries(m.atleti)) {
       const k = _mrWordList(`${a.cognome || ''} ${a.nome || ''}`).sort().join(' ');
       if (k) m.has(k) ? m.get(k).push(id) : m.set(k, [id]);
     }
     return m;
   }
   function aggancia(r, codice, indice) {
-    const [fascia, sesso] = codice.split('_'), atleti = globalData?.athletes || {};
+    const [fascia, sesso] = codice.split('_'), atleti = indice.atleti;
     const lontano = a => { const f = String(getRankingFileCode({ categoria: a.categoria, genere: a.genere }) || a.categoria || '').split('_')[0]; return f in FASCIA && Math.abs(FASCIA[f] - FASCIA[fascia]) > 1; };
     const dello = l => l.filter(id => !atleti[id].genere || atleti[id].genere === sesso);
     r.atleta_id = null; r.dubbio = ''; r.simile = '';
@@ -153,7 +153,7 @@
     v.querySelector('[data-chiudi2]').onclick = () => v.remove();
     const nomeCat = c => (typeof catLabel === 'function' && catLabel(c)) || c;
     const riga = (c, i, r, k) => {
-      const a = r.atleta_id && globalData.athletes[r.atleta_id];
+      const a = r.atleta_id && indice.atleti[r.atleta_id];
       const stato = r.dubbio ? `<div class="ga-stato">${a ? `Scheda trovata: ${esc(`${a.cognome || ''} ${a.nome || ''}`)}${a.team_attuale ? `, ${esc(a.team_attuale)}` : ''} · ${esc(r.dubbio)} <button type="button" data-va>Va bene</button><button type="button" data-stacca>Non è lui o lei</button>` : esc(r.dubbio[0].toUpperCase() + r.dubbio.slice(1))}</div>` : '';
       return `<div class="ga-riga${r.dubbio ? ' dubbio' : ''}" data-i="${i}" data-k="${k}"><input data-c="bib" inputmode="numeric" value="${esc(r.bib ?? '')}" aria-label="Numero"><input data-c="nome" value="${esc(r.nome)}" aria-label="Cognome e nome"><input data-c="squadra" value="${esc(r.squadra)}" aria-label="Squadra" placeholder="Squadra"><button type="button" class="ga-x" data-via aria-label="Togli ${esc(r.nome)}">✕</button>${stato}</div>`;
     };

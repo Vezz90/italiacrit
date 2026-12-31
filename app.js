@@ -25048,6 +25048,11 @@ function _mrTeamsDiffer(a, b) {
 // nella stessa categoria/team). Filtra per categoria+genere della gara come
 // l'autocomplete manuale; il team, se combacia, è solo un rinforzo di
 // fiducia — non è richiesto (l'OCR può sbagliare anche quello).
+// Nel ciclocross globalData ha solo chi vi ha gia corso in stagione: qui si aggiungono i corridori della strada (31/12/2026, Pezzo Rosola)
+function atletiTutti() {
+  const strada = window.CX?.atletiStrada?.();
+  return strada ? { ...strada, ...globalData?.athletes } : (globalData?.athletes || {});
+}
 function _mrAutoMatchAthlete(rawCognome, rawNome, rawTeam, meta, atleti = globalData?.athletes) {
   const needle = _mrWordList(`${rawCognome || ''} ${rawNome || ''}`);
   if (needle.length < 2 || !atleti) return null;
@@ -25065,6 +25070,12 @@ function _mrAutoMatchAthlete(rawCognome, rawNome, rawTeam, meta, atleti = global
     // quello davvero coerente con la riga letta dalla foto.
     const score = haystack.length + (teamMatch ? 100 : 0) + extra;
     if (!best || score > best.score) best = { id, cognome: a.cognome || '', nome: a.nome || '', team: a.team_attuale || '', score };
+  }
+  const strada = !best && atleti === globalData?.athletes && window.CX?.atletiStrada?.();
+  if (strada) {   // chi ha solo la scheda della strada: stesso sesso e categoria uguale o vicina
+    const fasce = ['ES1', 'ES2', 'AL', 'JUN', 'ELI'], f = c => fasce.indexOf(String(c || '').split('_')[0]), qui = f(meta.categoria);
+    return _mrAutoMatchAthlete(rawCognome, rawNome, rawTeam, meta, Object.fromEntries(Object.entries(strada).filter(([, a]) =>
+      (!meta.genere || !a.genere || a.genere === meta.genere) && (qui < 0 || f(a.categoria) < 0 || Math.abs(f(a.categoria) - qui) <= 1))));
   }
   return best;
 }
