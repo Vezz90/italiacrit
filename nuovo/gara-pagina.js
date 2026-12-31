@@ -137,19 +137,6 @@
   // il sito non ha preparato il riquadro (gare d'archivio per chi non e entrato): si mettono qui le due meta
   const mediaVuoto = () => `<section class="card tutta"><div class="testa"><h2>Foto e video</h2></div><div class="media-vuoto">${Object.entries(VUOTO).map(([k, v]) => `<div><span>${v[0]}</span><button data-inserisci="${k}">＋ ${v[1]}</button></div>`).join('')}</div></section>`;
 
-  // ---------- i primi tre, in orizzontale sotto la testata ----------
-  function podio(D) {
-    const primi = D.righe.filter(r => [1, 2, 3].includes(r.pos)), visti = new Set();
-    const l = primi.filter(r => !visti.has(r.pos) && visti.add(r.pos)).sort((a, b) => a.pos - b.pos).slice(0, 3);
-    if (!l.length) return '';
-    return `<div class="podio-gara">${l.map(r => {
-      const squadra = r.gruppo, href = squadra ? r.hrefSquadra : r.href, nome = bello(squadra ? r.squadra : r.nome);
-      const sotto = squadra ? r.corridori.map(x => bello(x.nome)).join(', ') : bello(r.squadra);
-      const corpo = `<span class="posto">${e_(r.pos)}°</span><span class="viso">${!squadra && r.foto ? `<img src="${e_(r.foto)}" alt="" loading="lazy">` : e_(ini(nome))}</span>
-        <span class="chi_"><b translate="no">${e_(nome)}</b><small translate="no">${e_(sotto)}</small></span><span class="quanto"><b>${e_(r.punti || '0')}</b><small>punti${r.tempo && r.tempo !== '—' ? ' · ' + e_(r.tempo) : ''}</small></span>`;
-      return href ? `<a class="p${parseInt(r.pos, 10) || ''}" href="${e_(href)}">${corpo}</a>` : `<div class="p${parseInt(r.pos, 10) || ''}">${corpo}</div>`;
-    }).join('')}</div>`;
-  }
   // quando la cronaca scritta non c'e: i fatti, presi dalla classifica
   function inBreve(D) {
     const [a, b, c] = D.righe;
@@ -472,7 +459,6 @@
           ${primo ? '' : `<div class="rank storico"><div class="tit">${D.programma ? 'In programma' : 'Risultati'}</div><div class="num">—</div><div class="pt">${D.programma ? e_(D.occhiello.split('·').pop().trim()) : 'non disponibili'}</div></div>`}
           ${foto.length > 1 ? `<div class="comandi"><div class="punti">${foto.map((_, i) => `<button data-f="${i}" aria-label="Foto ${i + 1} di ${foto.length}"></button>`).join('')}</div></div>` : ''}</section>
         ${comandiGestione(D)}
-        ${D.programma ? '' : podio(D)}
         ${D.generale ? `<div class="anni"><a class="generale" href="${e_(D.generale.getAttribute('href'))}">← Classifica generale</a></div>` : ''}
         ${D.tappe.length ? `<div class="anni"><b>Tappe</b>${D.tappe.map((b, k) => `<button data-tappa="${k}" aria-pressed="${b.classList.contains('active-cat')}">${e_(testo(b))}</button>`).join('')}</div>` : ''}
         ${schede.length || D.condividi ? `<div class="barra"><div class="tabs" role="tablist">${schede.map(t => `<button role="tab" aria-selected="${t === scheda}" data-s="${e_(t)}">${e_(t)}${t === 'Foto e video' && nMedia ? ` (${nMedia})` : ''}</button>`).join('')}</div><div class="azioni">${D.condividi ? '<button data-condividi><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span>Condividi</span></button>' : ''}</div></div>` : ''}
