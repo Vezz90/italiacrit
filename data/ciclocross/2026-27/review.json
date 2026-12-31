@@ -1,14 +1,17 @@
 {
  "gruppi_fuori_classifica": {
+  "MASTER F3": 23,
   "FASCIA 3": 21,
   "MASTER FASCIA 1": 20,
   "FASCIA 2": 19,
+  "MW": 15,
+  "MASTER F2": 13,
   "MASTER FASCIA 3": 11,
   "FASCIA 1": 10,
   "FASCIA 4": 8,
   "MASTER FASCIA 2": 8,
-  "MW": 6,
   "MASTER FASCIA 4": 5,
+  "MASTER F4": 5,
   "MASTER WOMAN FASCIA 1": 3,
   "MASTER WOMAN FASCIA 2": 1
  },
