@@ -2,10 +2,13 @@ name: Scrape FCI Results
 
 on:
   schedule:
-    # Ogni 30 minuti, marzo (3) → ottobre (10)
+    # Ogni 30 minuti, febbraio (2) → ottobre (10): le prime gare su strada sono a inizio febbraio
     # Nota: GitHub Actions può ritardare o saltare i cron su repo poco attivi.
     # Usa "Run workflow" manuale se hai bisogno di un aggiornamento immediato.
-    - cron: '*/30 * * 3-10 *'
+    - cron: '*/30 * * 2-10 *'
+    # Fuori stagione, novembre → gennaio: una volta al giorno, per il calendario
+    # dell'anno dopo. Il cambio di stagione avviene da solo coi primi risultati FCI del nuovo anno.
+    - cron: '17 5 * 11,12,1 *'
   workflow_dispatch:
     inputs:
       force:
@@ -80,6 +83,11 @@ jobs:
           if git diff --staged --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
+            # Da novembre a febbraio la notifica parte solo se ci sono risultati nuovi (il calendario cambia senza risultati)
+            case "$(date -u +%m)" in
+              11|12|01|02) if git diff --staged --quiet -- data/results_raw.json; then echo "notifica=false"; else echo "notifica=true"; fi >> "$GITHUB_OUTPUT" ;;
+              *) echo "notifica=true" >> "$GITHUB_OUTPUT" ;;
+            esac
             git commit -m "update: $(date -u '+%Y-%m-%d %H:%M') UTC"
             echo "changed=true" >> "$GITHUB_OUTPUT"
             # Push robusto: con pages/keepalive che spingono in parallelo, un push
@@ -103,7 +111,7 @@ jobs:
           curl -s -X POST "https://api.cloudflare.com/client/v4/zones/de725bcc6d7f1aaaf217172d16660535/purge_cache" -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" -H "Content-Type: application/json" --max-time 30 --data '{"purge_everything":true}'
 
       - name: Notifica push (solo se ci sono novità)
-        if: steps.commitstep.outputs.changed == 'true'
+        if: steps.commitstep.outputs.notifica == 'true'
         run: |
           curl -s -X POST https://italiacrit.onrender.com/api/internal/notify-results \
             -H "Content-Type: application/json" \

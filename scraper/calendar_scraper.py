@@ -73,7 +73,8 @@ def scrape_calendar_fci(year=2026):
                         date_div = race.find(class_='wp-race-date')
                         date_str = date_div.get_text(' ', strip=True) if date_div else ""
                         data_iso = parse_date(date_str)
-                        if not data_iso: continue
+                        # Per un anno che non ha ancora, la FCI risponde con le gare dell'anno in corso: vanno scartate
+                        if not data_iso.startswith(f"{year}-"): continue
 
                         details_span = race.find(class_='wp-race-details')
                         nome = details_span.get_text(strip=True) if details_span else ""

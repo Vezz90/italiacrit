@@ -244,6 +244,9 @@ function squadraAtleta(a, teams, nomiSquadre) {
   return { team, team_id };
 }
 
+// Anno della stagione di un elenco di risultati: quello della gara piu recente ('' se l'elenco e vuoto)
+const annoInVista = (results) => (results || []).reduce((m, r) => (String(r.data || '') > m ? String(r.data) : m), '').slice(0, 4);
+
 // Restituisce { rows, calendar, squadre }: copie, i dati letti non si toccano. In ogni riga `codice` e la classifica in cui conta.
 function risultatiStrada({ results, calendar, athletes, teams, escluse = [], correzioni = {}, correzioniRisultati = {}, nomiSquadre = {}, manuali = [], squadreAtleti = {}, roster = {} }) {
   athletes = athletes || {}; teams = teams || {};
@@ -261,7 +264,9 @@ function risultatiStrada({ results, calendar, athletes, teams, escluse = [], cor
 
   // risultati inseriti a mano: valgono se la FCI non ha ancora quello dello stesso atleta nello stesso giorno
   const gia = new Set(rows.filter(r => r.atleta_id && r.data).map(r => `${r.atleta_id}|${r.data}`));
-  const aMano = manuali.filter(r => r.tipo !== 'pista' && !(r.atleta_id && r.data && gia.has(`${r.atleta_id}|${r.data}`)));
+  // (solo quelli della stagione: a cavallo d'anno in tabella ci sono le gare di due stagioni)
+  const anno = annoInVista(results);
+  const aMano = manuali.filter(r => r.tipo !== 'pista' && (!anno || !r.data || String(r.data).startsWith(anno)) && !(r.atleta_id && r.data && gia.has(`${r.atleta_id}|${r.data}`)));
   const posti = new Set(aMano.map(r => `${r.gara_id}|${r.posizione}`));
   rows = rows.filter(r => r.tipo !== 'pista' && !posti.has(`${r.gara_id}|${r.posizione}`))
     .concat(aMano.map(r => ({ ...r, tipo: r.tipo || 'regionale', moltiplicatore: r.moltiplicatore || 1, punti_effettivi: r.punti_effettivi || 0 })));
@@ -298,6 +303,7 @@ function risultatiStrada({ results, calendar, athletes, teams, escluse = [], cor
   }
   for (const id of new Set(rows.map(r => r.atleta_id))) if (athletes[id]) squadre[id] = squadraAtleta(athletes[id], teams, nomiSquadre);
   for (const [id, ov] of Object.entries(squadreAtleti)) {
+    if (ov.passata) continue;   // scelta di una stagione passata: l'atleta ha cambiato club
     const nuovo = String(ov.team_id || '').trim();
     if (!nuovo || !squadre[id] || squadre[id].team_id === nuovo) continue;
     squadre[id] = { team_id: nuovo, team: nomiSquadre[nuovo] || teams[nuovo]?.nome || String(ov.team || '').trim() || nuovo };
@@ -346,4 +352,4 @@ function numeriStagione(dati, tipo, id) {
     corridori: new Set(perCat[codice].map(r => r.atleta_id).filter(Boolean)).size };
 }
 
-module.exports = { risultatiStrada, classifica, numeriStagione, normalizeRegion, _interni: { categorieAtleti, codiceClassifica, isSelectionTeamName, fixCompoundSurname, BASEPTS, NATION_ISO, ITALIAN_REGIONS, REGION_ALIASES, ATHLETE_GENDER_FIXES, SURNAME_PARTICLES, _FEMALE_GIVEN_NAMES, POSTI_GARE_MISTE, unisciGaraFemminile, TIPI_GARA } };
+module.exports = { annoInVista, risultatiStrada, classifica, numeriStagione, normalizeRegion, _interni: { categorieAtleti, codiceClassifica, isSelectionTeamName, fixCompoundSurname, BASEPTS, NATION_ISO, ITALIAN_REGIONS, REGION_ALIASES, ATHLETE_GENDER_FIXES, SURNAME_PARTICLES, _FEMALE_GIVEN_NAMES, POSTI_GARE_MISTE, unisciGaraFemminile, TIPI_GARA } };

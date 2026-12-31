@@ -289,13 +289,13 @@
   function yearSel() {
     const cx = window.CX && window.CX.seasonSelect ? window.CX.seasonSelect('hx-cx-year') : '';   // nel ciclocross: le sue stagioni
     if (cx) return cx;
-    const cy = curYear(), sel = hx.year || cy, ys = [];
+    const cy = Math.max(_annoInCorso(), curYear()), sel = hx.year || curYear(), ys = [];
     for (let y = cy; y >= 2007; y--) ys.push(y);
     return `<label class="hx-sel hx-yr"><span class="sr">Stagione</span><select id="hx-year" aria-label="Stagione">${ys.map(y => `<option value="${y}"${y === sel ? ' selected' : ''}>Stagione ${y}${y === cy ? ' (in corso)' : ''}</option>`).join('')}</select></label>`;
   }
   function wireYear() {
     const el = $('hx-year');
-    if (el) el.onchange = () => { const y = +el.value; hx.year = y === curYear() ? 0 : y; hx.cat = ''; hx.pcat = ''; hx.reg = ''; hx.n = 12; render(); };
+    if (el) el.onchange = () => { const y = +el.value; if (window.apriStagioneNativa(y)) { hx.year = 0; hx.cat = ''; hx.pcat = ''; hx.reg = ''; hx.n = 12; return; } hx.year = y === curYear() ? 0 : y; hx.cat = ''; hx.pcat = ''; hx.reg = ''; hx.n = 12; render(); };
   }
 
   /* ---------- stagioni passate (archivio ciclismo.info) ---------- */

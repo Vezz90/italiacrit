@@ -85,7 +85,9 @@
   const CATEGORIE = [['', 'Tutte'], ['esordient', 'Esordienti'], ['alliev', 'Allievi'], ['junior', 'Juniores'], ['elite', 'Elite-U23']];
   const SETTORI = [['', 'Tutti'], ['M', 'Uomini'], ['F', 'Donne']];
   // ciclocross: la sua stagione (2026/27); strada: l'anno caricato (non la vecchia scritta fissa «2025-2026»)
-  const stagione = () => (document.body.classList.contains('disc-cx') && window.CX && window.CX.label() ? String(window.CX.label()).replace('-', '/')
+  // strada: quando in calendario ci sono piu anni (da novembre anche il prossimo) comanda il menu del sito, qui ripetuto
+  const menuAnni = () => { const m = document.body.classList.contains('disc-cx') ? null : $('#cal-anno'); return m && m.options.length > 1 ? m : null; };
+  const stagione = () => (menuAnni() ? testo(menuAnni().selectedOptions[0]) : document.body.classList.contains('disc-cx') && window.CX && window.CX.label() ? String(window.CX.label()).replace('-', '/')
     : typeof _loadedSeasonYear === 'function' ? String(_loadedSeasonYear()) : testo($('.hx-pill')).replace(/^Stagione\s*/i, '')) || '';
   function barra() {
     const disc = [...document.querySelectorAll('main .cx-seg button[data-m]')];
@@ -101,6 +103,8 @@
   // strada: le stagioni del sito (cambia i dati come il selettore del sito); ciclocross: la sua stagione, fissa
   function sceltaStagione() {
     const anni = !document.body.classList.contains('disc-cx') && typeof _availableSeasonYears === 'function' ? _availableSeasonYears() : [];
+    const menu = menuAnni();
+    if (menu) return `<select aria-label="Stagione" data-anno>${menu.innerHTML}</select> <a class="anni-passati" href="#/gare">Anni passati →</a>`;
     // una sola stagione di calendario: niente menu finto, l'anno e il collegamento alle gare degli anni passati (archivio in Gare)
     if (document.body.classList.contains('disc-cx')) return `<span class="anno-fisso">${e_(stagione())}</span>`;
     if (anni.length < 2 || typeof _loadedSeasonYear !== 'function') return `<span class="anno-fisso">${e_(anni[0] || stagione())}</span> <a class="anni-passati" href="#/gare">Anni passati →</a>`;
@@ -137,12 +141,13 @@
     const inMappa = typeof calView === 'string' && calView === 'mappa';
     const l = $('#cal-list'), s = $('#cal-side');
     if (!l) return;
-    const ora = [l.innerHTML.length, testo(l).slice(0, 400), testo(s), testo($('#cal-count')), inMappa, calQGenere, calQCat, calOnlyFuture, typeof _loadedSeasonYear === 'function' ? _loadedSeasonYear() : '', [...document.querySelectorAll('main .cx-seg button')].map(b => b.getAttribute('aria-pressed')).join(''), l.querySelectorAll('.cal-follow-btn.active').length].join('|');
+    const ora = [l.innerHTML.length, testo(l).slice(0, 400), testo(s), testo($('#cal-count')), inMappa, calQGenere, calQCat, calOnlyFuture, typeof _loadedSeasonYear === 'function' ? _loadedSeasonYear() : '', menuAnni() ? stagione() : '', [...document.querySelectorAll('main .cx-seg button')].map(b => b.getAttribute('aria-pressed')).join(''), l.querySelectorAll('.cal-follow-btn.active').length].join('|');
     if (!forza && ora === firma) { if (inMappa && (!mappa || mappa.parentNode !== ospite)) prendiMappa(); return; }
     firma = ora;
     if (!radice.getElementById('lista')) struttura();
     radice.getElementById('filtri').innerHTML = barra();
     radice.getElementById('conta').textContent = testo($('#cal-count'));
+    const anno = radice.querySelector('[data-anno]'); if (anno) anno.value = menuAnni().value;
     radice.querySelectorAll('[data-scelta]').forEach(x => { const src = sceltaDi(x.dataset.scelta); if (src) x.innerHTML = src.innerHTML; x.value = { calSetMonth: calQMonth, calSetRegione: calQRegione, calSetTipo: calQTipo }[x.dataset.scelta] || ''; });
     radice.querySelector('[data-future]').setAttribute('aria-pressed', String(!!calOnlyFuture));
     radice.querySelectorAll('[data-vista]').forEach(b => b.setAttribute('aria-selected', String((b.dataset.vista === 'mappa') === inMappa)));
@@ -179,7 +184,7 @@
       if (!document.querySelector('main #cal-list')) return;
       ({ ospite, radice } = window.ICSN.crea('n-calendario-pagina', ['/nuovo/calendario-pagina.css'], 'Carico il calendario…'));
       radice.addEventListener('click', clic);
-      radice.addEventListener('change', ev => { if (ev.target.matches && ev.target.matches('[data-stagione]')) { const a = ev.target.value, corrente = _availableSeasonYears()[0]; restituisciMappa(); window.setSeason(a === corrente ? 'current' : a).then(() => aggiorna(true)); return; } const f = ev.target.dataset && ev.target.dataset.scelta; if (f) sito(() => window[f](ev.target.value)); });
+      radice.addEventListener('change', ev => { if (ev.target.matches && ev.target.matches('[data-anno]')) { const v = ev.target.value; return sito(() => { if (menuAnni()) menuAnni().value = v; window.calSetAnno(v); }); } if (ev.target.matches && ev.target.matches('[data-stagione]')) { const a = ev.target.value, corrente = _availableSeasonYears()[0]; restituisciMappa(); window.setSeason(a === corrente ? 'current' : a).then(() => aggiorna(true)); return; } const f = ev.target.dataset && ev.target.dataset.scelta; if (f) sito(() => window[f](ev.target.value)); });
       radice.addEventListener('input', ev => { if (ev.target.id === 'q') { restituisciMappa(); window.calSetSearch(ev.target.value); clearTimeout(attesa); attesa = setTimeout(() => aggiorna(true), 900); } });
       evidenzia = decodeURIComponent((location.pathname.match(/^\/calendario\/(?!cat\/)([^/]+)/) || [])[1] || '');
       document.documentElement.classList.add('n-pagina-calendario');

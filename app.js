@@ -1548,6 +1548,16 @@ function _addExclusionDelta(atletaId, r) {
 // caricamento iniziale per lo storico manuale, sia subito dopo ogni nuovo
 // salvataggio), applicato da loadRanking per la categoria giusta.
 let _manualRankDelta = new Map();
+const _manualiPerAnno = {};   // lo stesso per ogni stagione d'archivio preparata: anno -> { delta, contate }
+// Righe inserite a mano di TUTTI gli anni: nei dati di una stagione entrano solo le sue (vedi _manualiDi).
+let _manualiTutte = [];
+// Anno di una gara dal suo id ("..._2027-03-07_AL_M" -> "2027"); '' se l'id non ha la data (archivio CIC_, PRO_).
+const _annoDiGara = id => (String(id || '').match(/_(\d{4})-\d{2}-\d{2}/) || [])[1] || '';
+// Righe a mano di un anno, senza quelle superate dai risultati della FCI (`ufficiali`: righe con atleta_id e data)
+function _manualiDi(anno, ufficiali) {
+  const gia = new Set((ufficiali || []).filter(r => r.atleta_id && r.data).map(r => `${r.atleta_id}|${r.data}`));
+  return _manualiTutte.filter(r => String(r.data || '').slice(0, 4) === String(anno) && !(r.atleta_id && r.data && gia.has(`${r.atleta_id}|${r.data}`)));
+}
 // Id delle righe manuali che lo scraper ha GIÀ sommato nei file rankings/*.json
 // (vedi fetch_pending_extra_results / rankings_extra_included.json): sommarle
 // di nuovo qui le contava due volte in classifica (es. Arrighetti 355 invece
@@ -1566,13 +1576,13 @@ function _indexRegionalChampions(titles) {
     if (t.gara_id) (_regionalChampionByGara[t.gara_id] = _regionalChampionByGara[t.gara_id] || []).push(t);
   }
 }
-function _addManualRankDelta(row) {
+function _addManualRankDelta(row, delta = _manualRankDelta, contate = _rankingsIncludedManualIds) {
   if (!row.atleta_id || row.tipo === 'pista') return; // pista ha classifica a sé, non entra in quella stradale
-  if (row._manualId != null && _rankingsIncludedManualIds.has(row._manualId)) return;
+  if (row._manualId != null && contate.has(row._manualId)) return;
   const code = getRankingFileCode(row);
   if (!code) return;
-  let byAth = _manualRankDelta.get(code);
-  if (!byAth) { byAth = new Map(); _manualRankDelta.set(code, byAth); }
+  let byAth = delta.get(code);
+  if (!byAth) { byAth = new Map(); delta.set(code, byAth); }
   let d = byAth.get(row.atleta_id);
   if (!d) {
     d = { punti: 0, gare: 0, vittorie: 0, p1: 0, p2: 0, p3: 0, pout: 0, cognome: row.cognome, nome: row.nome, team_id: row.team_id, team_nome: row.team };
@@ -1681,8 +1691,8 @@ function _applicaTipoManifestazione(gd) {
     }
   }
 }
-function _classificaConTipoGara(data, codice, chiave) {
-  const delta = globalData?._deltaTipoGara?.get(codice)?.[chiave];
+function _classificaConTipoGara(data, codice, chiave, gd = globalData) {
+  const delta = gd?._deltaTipoGara?.get(codice)?.[chiave];
   if (!delta?.size) return data;
   return data.map(x => ({ ...x, punti: (x.punti || 0) + (delta.get(x[chiave]) || 0) }))
     .sort((a, b) => b.punti - a.punti)
@@ -2051,18 +2061,16 @@ async function loadAll() {
   // stessa data — senza questo filtro resterebbero ENTRAMBE le righe e
   // l'atleta/team risulterebbe con il risultato duplicato. Il confronto è su
   // (atleta_id, data) e non sul gara_id esatto proprio per questo motivo.
-  const _realManualKeys = new Set((resultsRaw || []).filter(r => r.atleta_id && r.data).map(r => `${r.atleta_id}|${r.data}`));
-  let activeManualResults = (manualResults || []).filter(r => !(r.atleta_id && r.data && _realManualKeys.has(`${r.atleta_id}|${r.data}`)));
-
   // tipo:'pista' (pista vera/velodromo) è ancora in lavorazione (classificatore
   // eventi/import incompleto) — visibile ovunque (risultati, profili, future
   // classifiche) SOLO per l'admin finché non è a posto, ma il database
   // continua a popolarsi normalmente per tutti: filtro solo qui, un unico
   // punto, non sul lato server, così quando sarà pronta basta togliere
   // questo blocco per renderla pubblica senza toccare altro.
-  if (authUser()?.role !== 'admin') {
-    activeManualResults = activeManualResults.filter(r => r.tipo !== 'pista');
-  }
+  _manualiTutte = (Array.isArray(manualResults) ? manualResults : []).filter(r => r.tipo !== 'pista' || authUser()?.role === 'admin');
+  // Solo le righe a mano della stagione in vista: quelle degli altri anni finirebbero nei totali e nelle classifiche di questa.
+  const _annoVista = (resultsRaw || []).reduce((m, r) => (String(r.data || '') > m ? String(r.data) : m), '').slice(0, 4);
+  const activeManualResults = _annoVista ? _manualiDi(_annoVista, resultsRaw) : _manualiTutte;
 
   // I risultati manuali vanno uniti PRIMA di processLoadedData: quella funzione
   // calcola anche il rank_dopo_gara (classifica) scorrendo resultsRaw una volta
@@ -2079,6 +2087,7 @@ async function loadAll() {
   // resterebbe agganciato al team originale nella pagina team).
   _applyManualResults(gd, activeManualResults);
   // Applica gli override manuali di team agli atleti FCI (sposta atleta + risultati nel team scelto)
+  _squadreScelte = atletaTeamOv;
   _applyAtletaTeamOverrides(gd, atletaTeamOv);
   _applicaTipoManifestazione(gd);
   return gd;
@@ -2115,13 +2124,14 @@ function _mergeManualIntoRaw(resultsRaw, manualResults) {
 // athletes.json/teams.json IN MEMORIA, che hanno risultati/punti PRE-CALCOLATI
 // dallo scraper Python — un atleta con risultati solo in resultsRaw non compare
 // nella sua scheda profilo o in quella del team senza aggiornare anche .risultati qui.
-function _applyManualResults(gd, manualResults) {
+function _applyManualResults(gd, manualResults, archivio = null) {
+  if (!archivio) _manualRankDelta = new Map();
   if (!gd || !Array.isArray(manualResults) || !manualResults.length) return;
   // Reset ad ogni caricamento completo (chiamata una sola volta da loadAll):
   // ricostruito da zero dallo storico manuale attuale, poi eventuali nuovi
   // salvataggi nella stessa sessione (_mrPatchLocal, che NON richiama questa
-  // funzione) si aggiungono sopra senza essere mai azzerati.
-  _manualRankDelta = new Map();
+  // funzione) si aggiungono sopra senza essere mai azzerati. Una stagione
+  // d'archivio (`archivio`) ha il suo delta: { delta, contate }, con gli id gia' nelle sue classifiche.
   for (const r of manualResults) {
     const row = {
       gara_id: r.gara_id, nome_gara: r.nome_gara || '', data: r.data || '',
@@ -2134,7 +2144,7 @@ function _applyManualResults(gd, manualResults) {
       punti_base: r.punti_base || 0, punti_effettivi: r.punti_effettivi || 0,
       _manual: true, _manualId: r.id,
     };
-    _patchAthleteTeamForManualRow(gd, row);
+    _patchAthleteTeamForManualRow(gd, row, archivio);
   }
 }
 
@@ -2143,13 +2153,13 @@ function _applyManualResults(gd, manualResults) {
 // caricamento iniziale (_applyManualResults) e il patch locale dopo un submit
 // dal form (_mrPatchLocal), così un atleta appena aggiunto ha subito la scheda
 // popolata senza dover ricaricare tutta la pagina.
-function _patchAthleteTeamForManualRow(gd, row) {
+function _patchAthleteTeamForManualRow(gd, row, archivio = null) {
   if (!gd) return;
   // Vedi commento su _manualRankDelta: la classifica di categoria è un file
   // precalcolato che non sa nulla dei risultati manuali, questa è l'unica
   // aggiunta necessaria per farceli comparire (sia allo storico caricamento
   // iniziale sia subito dopo ogni nuovo salvataggio in questa sessione).
-  _addManualRankDelta(row);
+  if (archivio) { if (archivio.contate) _addManualRankDelta(row, archivio.delta, archivio.contate); } else _addManualRankDelta(row);
   // Riga "solo squadra" (gara a squadre corretta a livello di posizione/team
   // prima — o senza — indicare i singoli corridori): niente atleta_id, quindi
   // nessuna scheda atleta va creata. Il risultato conta SOLO per il team,
@@ -2252,9 +2262,13 @@ function _recomputePuntiPerCat(team) {
 // Sposta un atleta (e i suoi risultati) dal vecchio team al nuovo, secondo gli override.
 // Aggiorna globalData: atleta.team_id/team_attuale, risultati (team_id/team), roster e
 // risultati dei team. Così la pagina team mostra i risultati e i punti sotto il team giusto.
-function _applyAtletaTeamOverrides(gd, overrides) {
+// `anno`: stagione d'archivio da sistemare; senza, quella in corso. Il server segna `anno` (quando e' stata fatta la scelta)
+// e `passata` (scelta di un anno prima per un atleta che la FCI ora da' in un'altra squadra: vale solo per l'archivio).
+let _squadreScelte = null;
+function _applyAtletaTeamOverrides(gd, overrides, anno = null) {
   if (!gd || !overrides) return;
   for (const [aid, ov] of Object.entries(overrides)) {
+    if (anno ? (ov.anno && Number(ov.anno) > Number(anno)) : ov.passata) continue;
     const newTeamId   = (ov.team_id || '').trim();
     const newTeamNome = (ov.team || '').trim();
     if (!newTeamId) continue;
@@ -3323,9 +3337,19 @@ const RANKING_CODES = [
 async function loadRanking(code) {
   const _rbase = activeSeason ? `data/seasons/${activeSeason}/rankings` : 'data/rankings';
   const data = await loadJson(`${_rbase}/${code}.json`) || [];
+  return _correggiClassifica(data, code, globalData, _garaExclusionAthDelta, (activeSeason ? _manualiPerAnno[activeSeason]?.delta : _manualRankDelta)?.get(code));
+}
+// La stessa per una stagione d'archivio, senza cambiare quella che si sta guardando
+async function classificaDiStagione(anno, code) {
+  const { gd, delta } = await _preparaStagione(Number(anno));
+  const data = await loadJson(`data/seasons/${anno}/rankings/${code}.json`).catch(() => null) || [];
+  return _correggiClassifica(data, code, gd, delta, _manualiPerAnno[anno]?.delta.get(code));
+}
+// Corregge la classifica precalcolata: cognomi, gare escluse (`tolti`), risultati a mano non ancora contati (`byAthDelta`), tipo di gara
+function _correggiClassifica(data, code, gd, tolti, byAthDelta) {
   // Correggi i cognomi composti spezzati dallo scraper, allineandoli ai
   // dati già normalizzati in athletes (fallback: ricostruzione particelle).
-  const athMap = globalData && globalData.athletes;
+  const athMap = gd && gd.athletes;
   for (const a of data) {
     const ath = athMap && athMap[a.atleta_id];
     if (ath) {
@@ -3343,11 +3367,11 @@ async function loadRanking(code) {
   // `data` è l'array in cache di loadJson: guardia contro doppia sottrazione
   // se loadRanking(code) viene chiamata più volte (succede normalmente,
   // es. widget classifica + pagina classifica) sullo stesso array cachato.
-  if (_garaExclusionAthDelta.size && !data._exclusionApplied) {
+  if (tolti.size && !data._exclusionApplied) {
     data._exclusionApplied = true;
     let touched = false;
     for (const a of data) {
-      const d = _garaExclusionAthDelta.get(a.atleta_id);
+      const d = tolti.get(a.atleta_id);
       if (!d) continue;
       touched = true;
       a.punti    = Math.max(0, (a.punti || 0) - d.punti);
@@ -3377,7 +3401,6 @@ async function loadRanking(code) {
   // questa categoria era già stata caricata prima. Un atleta assente dal
   // file precalcolato (mai scrapato dalla FCI, es. straniera/nuova iscritta
   // vista solo qui) viene aggiunto come riga nuova, non solo aggiornato.
-  const byAthDelta = _manualRankDelta.get(code);
   if (byAthDelta && byAthDelta.size) {
     if (!data._manualAppliedSnapshot) data._manualAppliedSnapshot = new Map();
     let manualTouched = false;
@@ -3404,10 +3427,10 @@ async function loadRanking(code) {
     }
   }
   // Protezione: filtra atleti del genere sbagliato (possibile errore scraper)
-  if (!globalData) return data;
+  if (!gd) return data;
   const isFemale = code.endsWith('_F');
-  const femaleSet = globalData._femaleIds;
-  const classifica = _classificaConTipoGara(data, code, 'atleta_id');
+  const femaleSet = gd._femaleIds;
+  const classifica = _classificaConTipoGara(data, code, 'atleta_id', gd);
   if (!femaleSet) return classifica;
   return classifica.filter(a => isFemale ? femaleSet.has(a.atleta_id) : !femaleSet.has(a.atleta_id));
 }
@@ -3627,12 +3650,21 @@ function _buildAthleteHomeCats(rows) {
   }
   _athleteHomeCat = {};
   for (const [aid, v] of Object.entries(best)) _athleteHomeCat[aid] = v.code;
+  _anniHome.set(_athleteHomeCat, new Set((rows || []).map(r => String(r.data || '').slice(0, 4))));
+}
+// La categoria di casa vale per la sua stagione: da un anno all'altro si cambia (un Allievo del 2026 e' Juniores nel 2027).
+// _anniHome dice quali anni copre una mappa, _homePerAnno tiene quelle delle stagioni d'archivio gia' preparate.
+const _anniHome = new WeakMap(), _homePerAnno = {};
+function _homeCatDi(atleta_id, gara_id) {
+  const y = (String(gara_id || '').match(/_(\d{4})-\d{2}-\d{2}/) || [])[1], anni = _anniHome.get(_athleteHomeCat);
+  if (!y || !anni || !anni.size || anni.has(y)) return _athleteHomeCat[atleta_id];
+  return (_homePerAnno[y] || {})[atleta_id];
 }
 const _CAT_INITIALS = { ELI: 'ELI', JUN: 'JUN', AL: 'ALL', ES: 'ES' };
 // Badge "estraneo" per le righe di una gara in cui l'atleta appartiene a
 // un'altra fascia d'età (gara promiscua). Stringa vuota se è della categoria.
 function _catIntruderBadge(atleta_id, gara_id) {
-  const home = _athleteHomeCat[atleta_id];
+  const home = _homeCatDi(atleta_id, gara_id);
   const m = String(gara_id || '').match(/_((?:ELI|JUN|AL|ES1|ES2)_[MF])$/);
   if (!home || !m || _catBand(home) === _catBand(m[1])) return '';
   const ini = _CAT_INITIALS[_catBand(home)] || _catBand(home);
@@ -3663,7 +3695,7 @@ function getRankingFileCode(obj) {
       // SECONDO ANNO", dove il suo gara_id (ES2_F) era già giusto.
       // Gara promiscua: il risultato vale per la categoria dell'atleta, non per
       // quella in cui la FCI ha pubblicato la gara (vedi _buildAthleteHomeCats).
-      const _home = obj.atleta_id && _athleteHomeCat[obj.atleta_id];
+      const _home = obj.atleta_id && _homeCatDi(obj.atleta_id, obj.gara_id);
       if (_home && _home.endsWith('_' + gender) && _catBand(_home) !== _catBand(`${base}_${gender}`)) return _home;
       if (gender === 'F') return `${base}_${gender}`;
       // gender è 'M': possibile gara mista non ancora ri-scrapata dopo il
@@ -4512,6 +4544,27 @@ let currentSeason   = null;   // anno della stagione live (da data/seasons/index
 let activeSeason    = null;   // anno selezionato; null = stagione corrente (live)
 let _liveGlobalData = null;   // backup del globalData live mentre si guarda il passato
 let _seasonsIndex   = null;   // { current, seasons:[...] }
+let _stagioneAuto   = false;  // true = stagione passata aperta solo per mostrare una gara: uscendo dalla gara si torna a quella in corso
+const _stagioniPronte = {};   // anno -> promessa di { gd, delta, home }: stagioni passate gia' preparate (vedi _preparaStagione)
+// Anno della stagione in corso (non quello che si sta guardando)
+const _annoInCorso = () => Number((_seasonsIndex && _seasonsIndex.current) || currentSeason) || Number(_loadedSeasonYear());
+// Stagione con dati propri (in corso o data/seasons/{anno}); le altre vengono dall'archivio di ciclismo.info
+const _stagioneNativa = y => Number(y) === _annoInCorso() || ((_seasonsIndex && _seasonsIndex.seasons) || []).map(Number).includes(Number(y));
+// Per i menu «Stagione» delle pagine: se l'anno ha dati propri lo carica e risponde true, altrimenti decide la pagina
+window.apriStagioneNativa = y => {
+  if (globalData?.meta?.disciplina === 'ciclocross' || Number(y) === Number(_loadedSeasonYear()) || !_stagioneNativa(y)) return false;
+  window.setSeason(Number(y) === _annoInCorso() ? 'current' : y);
+  return true;
+};
+function _tornaStagioneInCorso() {
+  if (_liveGlobalData) { globalData = _liveGlobalData; _liveGlobalData = null; }
+  if (_deltaEsclusioniLive) { _garaExclusionAthDelta = _deltaEsclusioniLive; _deltaEsclusioniLive = null; }
+  if (_homeLive) { _athleteHomeCat = _homeLive; _homeLive = null; }
+  activeSeason = null; _stagioneAuto = false;
+  _racesIndexCache = null;
+  invalidatePhotoCache();
+}
+let _deltaEsclusioniLive = null, _homeLive = null;   // correzioni alle classifiche e categorie di casa della stagione in corso, messe da parte mentre si guarda un altro anno
 
 async function loadSeasonsIndex() {
   if (_seasonsIndex) return _seasonsIndex;
@@ -4521,17 +4574,62 @@ async function loadSeasonsIndex() {
   return _seasonsIndex;
 }
 
+// Una stagione d'archivio (data/seasons/{anno}) sistemata come quella in corso: correzioni, righe a mano, squadre scelte.
+// Non cambia la stagione che si sta guardando. Restituisce { gd, delta, home } e la tiene pronta.
+function _preparaStagione(yNum) {
+  return _stagioniPronte[yNum] = _stagioniPronte[yNum] || _caricaStagione(yNum).catch(e => { delete _stagioniPronte[yNum]; throw e; });
+}
+async function _caricaStagione(yNum) {
+  const base = `data/seasons/${yNum}`;
+  const [calendarRaw, resultsRawRaw, athletesRaw, teams, smeta, excludedGaraIds, garaCorrections, teamNomeCorrections, risultatoCorrections] = await Promise.all([
+    loadJson(`${base}/calendar.json`),
+    loadJson(`${base}/results_raw.json`),
+    loadJson(`${base}/athletes.json`),
+    loadJson(`${base}/teams.json`),
+    loadJson(`${base}/meta.json`).catch(() => ({})),
+    getExcludedGaraIds(),
+    getGaraCorrections(),
+    getTeamNomeCorrections(),
+    getRisultatoCorrections(),
+  ]);
+  if (!Array.isArray(resultsRawRaw) || !athletesRaw) throw new Error('dati non disponibili');
+  const _deltaPrima = _garaExclusionAthDelta;   // sanitizeExcludedGare lo rifa per la stagione che prepara
+  const { calendar, resultsRaw, athletes } = sanitizeExcludedGare(calendarRaw, resultsRawRaw, athletesRaw, excludedGaraIds);
+  const delta = _garaExclusionAthDelta; _garaExclusionAthDelta = _deltaPrima;
+  applyGaraCorrections(calendar, resultsRaw, athletes, garaCorrections);
+  applyRisultatoCorrections(resultsRaw, athletes, risultatoCorrections);
+  applyTeamNomeCorrections(teams, resultsRaw, athletes, teamNomeCorrections);
+  const manuali = _manualiDi(yNum, resultsRaw);
+  const live = _liveGlobalData || globalData || {};
+  const _homeVista = _athleteHomeCat;
+  // I media (foto/video) vivono nel DB per gara_id (che contiene l'anno):
+  // restano validi per ogni stagione, quindi riusiamo quelli live.
+  const gd = processLoadedData({
+    calendar, resultsRaw: _mergeManualIntoRaw(resultsRaw, manuali), athletes, teams,
+    meta: smeta || {},
+    raceDetails: live.raceDetails || {},
+    videos: live.videos || {},
+    extraRoster: {},
+  });
+  // `manuali_contati`: righe a mano gia' sommate nelle classifiche archiviate (le altre si aggiungono qui, come per l'anno in corso)
+  _manualiPerAnno[yNum] = { delta: new Map(), contate: Array.isArray(smeta?.manuali_contati) ? new Set(smeta.manuali_contati) : null };
+  _applyManualResults(gd, manuali, _manualiPerAnno[yNum]);
+  _applyAtletaTeamOverrides(gd, _squadreScelte, yNum);
+  _applicaTipoManifestazione(gd);
+  const home = _homePerAnno[yNum] = _athleteHomeCat;
+  _athleteHomeCat = _homeVista;
+  return { gd, delta, home };
+}
+
 // Passa a una stagione: year = anno (numero/stringa) oppure null/'current' per la live.
-window.setSeason = async (year) => {
+window.setSeason = async (year, opz = {}) => {
   const idx = await loadSeasonsIndex();
   const cur = idx.current;
   const yNum = (year === 'current' || year == null) ? null : Number(year);
 
   // Tornare alla stagione corrente (live)
   if (yNum == null || yNum === cur) {
-    if (_liveGlobalData) { globalData = _liveGlobalData; _liveGlobalData = null; }
-    activeSeason = null;
-    invalidatePhotoCache();
+    _tornaStagioneInCorso();
     updateSeasonChip();
     route();
     return;
@@ -4539,41 +4637,25 @@ window.setSeason = async (year) => {
   // Stagione passata
   if (!idx.seasons.map(String).includes(String(yNum))) { showToast('Stagione non disponibile', 'error'); return; }
   try {
-    showToast('Carico la stagione ' + yNum + '…', 'info');
-    const base = `data/seasons/${yNum}`;
-    const [calendarRaw, resultsRawRaw, athletesRaw, teams, smeta, excludedGaraIds, garaCorrections, teamNomeCorrections, risultatoCorrections] = await Promise.all([
-      loadJson(`${base}/calendar.json`),
-      loadJson(`${base}/results_raw.json`),
-      loadJson(`${base}/athletes.json`),
-      loadJson(`${base}/teams.json`),
-      loadJson(`${base}/meta.json`).catch(() => ({})),
-      getExcludedGaraIds(),
-      getGaraCorrections(),
-      getTeamNomeCorrections(),
-      getRisultatoCorrections(),
-    ]);
-    const { calendar, resultsRaw, athletes } = sanitizeExcludedGare(calendarRaw, resultsRawRaw, athletesRaw, excludedGaraIds);
-    applyGaraCorrections(calendar, resultsRaw, athletes, garaCorrections);
-    applyRisultatoCorrections(resultsRaw, athletes, risultatoCorrections);
-    applyTeamNomeCorrections(teams, resultsRaw, athletes, teamNomeCorrections);
-    if (!_liveGlobalData) _liveGlobalData = globalData; // backup live una sola volta
-    const live = _liveGlobalData || globalData || {};
-    // I media (foto/video) vivono nel DB per gara_id (che contiene l'anno):
-    // restano validi per ogni stagione, quindi riusiamo quelli live.
-    globalData = processLoadedData({
-      calendar, resultsRaw, athletes, teams,
-      meta: smeta || {},
-      raceDetails: live.raceDetails || {},
-      videos: live.videos || {},
-      extraRoster: {},
-    });
+    if (!opz.auto) showToast('Carico la stagione ' + yNum + '…', 'info');
+    const _dove = location.pathname + location.hash;
+    const pronta = await _preparaStagione(yNum);
+    // apertura automatica da una gara: se intanto si e' cambiata pagina, non si tocca nulla
+    if (opz.auto && _dove !== location.pathname + location.hash) return;
+    if (!_liveGlobalData) { _liveGlobalData = globalData; _deltaEsclusioniLive = _garaExclusionAthDelta; _homeLive = _athleteHomeCat; } // backup live una sola volta
+    pronta.gd.videos = _liveGlobalData.videos || {};
+    globalData = pronta.gd;
+    _garaExclusionAthDelta = pronta.delta;
+    _athleteHomeCat = pronta.home;
     activeSeason = yNum;
-    _applicaTipoManifestazione(globalData);
+    _stagioneAuto = !!opz.auto;
+    _racesIndexCache = null;
     invalidatePhotoCache();
     updateSeasonChip();
     route();
   } catch (e) {
     showToast('Errore caricamento stagione: ' + e.message, 'error');
+    if (opz.auto) renderNotFound();
   }
 };
 
@@ -4859,7 +4941,13 @@ const _appBoot = async () => {
           if (activeSeason) {
             // Stiamo guardando una stagione passata: aggiorna SOLO il backup live,
             // senza toccare la vista storica corrente.
-            _liveGlobalData = await loadAll();
+            const nuovi = await loadAll();
+            if (activeSeason) {
+              const p = await _preparaStagione(activeSeason);
+              _liveGlobalData = nuovi;
+              _deltaEsclusioniLive = _garaExclusionAthDelta; _garaExclusionAthDelta = p.delta;
+              _homeLive = _athleteHomeCat; _athleteHomeCat = p.home;
+            } else globalData = nuovi;   // nel frattempo si e' tornati alla stagione in corso
             updateMetaUI();
           } else {
             globalData = await loadAll();
@@ -5252,6 +5340,7 @@ function route() {
   // La query (es. "#/admin?tab=video-yt", link delle notifiche) non fa parte del percorso: finiva nel confronto delle rotte e
   // mostrava la pagina 404. Resta nell'URL pulito (location.search), la rotta si decide sul solo percorso.
   const hash = _hashFull.split('?')[0];
+  if (_stagioneAuto && !hash.startsWith('#/gara/') && globalData?.meta?.disciplina !== 'ciclocross') _tornaStagioneInCorso();
 
   // Normalizza un URL con #/ nella barra indirizzi nella forma pulita
   // equivalente (es. #/gara/xxx → /gara/xxx). Un link con #/ aperto
@@ -5442,7 +5531,7 @@ function route() {
   // collisione possibile tra i due.
   const m_calCat = match('/calendario/cat/:cat');
   if (m_calCat) {
-    calQGenere = ''; calQMonth = ''; calQSearch = ''; calQTipo = ''; calQRegione = '';
+    calQGenere = ''; calQMonth = ''; calQYear = ''; calQSearch = ''; calQTipo = ''; calQRegione = '';
     calQCat = decodeURIComponent(m_calCat[1]);
     // dal menu: codici categoria (AL_M, ELI_F...) → gruppo del filtro calendario + genere
     const _cc = /^(ES1|ES2|AL|JUN|ELI)_([MF])$/.exec(calQCat);
@@ -5789,6 +5878,7 @@ function applyHubFilters(hub) {
   calQGenere = hub.gender;
   calQCat = (hub.catFilter || '').toLowerCase();
   calQMonth = '';
+  calQYear = '';
   calQSearch = '';
   calQTipo = '';
   calQRegione = '';
@@ -6446,7 +6536,7 @@ window.clearHubFilter = function() {
   atlGender = 'M'; atlCat = 'JUN_M'; atlSearch = '';
   teamGender = 'M'; teamCat = 'JUN_M'; teamSearch = '';
   risQueryGenere = ''; risQueryCat = ''; risQueryMonth = ''; risQueryRegion = ''; risQueryTipo = ''; risSearchQuery = '';
-  calQGenere = ''; calQCat = ''; calQMonth = ''; calQSearch = ''; calQTipo = ''; calQRegione = '';
+  calQGenere = ''; calQCat = ''; calQMonth = ''; calQYear = ''; calQSearch = ''; calQTipo = ''; calQRegione = '';
   // Se su hub URL, vai alla classifica generale (senza riaprire la cinematic).
   // Il controllo va fatto su location.pathname, non su location.hash: dopo il
   // passaggio agli URL puliti (history.replaceState in route()) l'hash resta
@@ -9804,7 +9894,7 @@ function _hdBuildHtml(d) {
     </div>
     <div class="hd-rivalry-meta">
       ${rivalry.directMeets
-        ? `<div class="hd-rivalry-meta-big">${rivalry.directMeets} VOLT${rivalry.directMeets===1?'A':'E'}</div><div class="hd-rivalry-meta-sub">si sono affrontati nel ${new Date().getFullYear()}</div>`
+        ? `<div class="hd-rivalry-meta-big">${rivalry.directMeets} VOLT${rivalry.directMeets===1?'A':'E'}</div><div class="hd-rivalry-meta-sub">si sono affrontati nel ${_loadedSeasonYear()}</div>`
         : `<div class="hd-rivalry-meta-sub">−${rivalry.ptsGap} pt di distacco in classifica</div>`}
     </div>
     ${rivalry.directMeets ? `
@@ -10426,7 +10516,7 @@ async function renderHubBars() {
 
   // ── Talento Emergente (Rookie Spotlight) ──────────────────────
   function buildRookieCard() {
-    const year=new Date().getFullYear().toString();
+    const year=_loadedSeasonYear();
     const allIds=new Set(hubRes.map(r=>r.atleta_id));
     const candidates=[];
     for(const aid of allIds){
@@ -11361,6 +11451,7 @@ window.setRankPanel = (p) => { rankPanel = p; renderClassifica(); };
 let _classHistoricalYear = null;
 window.classSetYear = (y) => {
   y = Number(y);
+  if (window.apriStagioneNativa(y)) { _classHistoricalYear = null; return; }
   _syncSeasonSelect('class-year-sel', y);
   if (Number(y) === Number(_loadedSeasonYear())) {
     _classHistoricalYear = null;
@@ -11551,7 +11642,7 @@ async function renderClassifica() {
 
   const _classCurYear = Number(_loadedSeasonYear());
   const _classYearPills = [];
-  for (let y = _classCurYear; y >= 2007; y--) _classYearPills.push(y);
+  for (let y = Math.max(_annoInCorso(), _classCurYear); y >= 2007; y--) _classYearPills.push(y);
   const classYearPillsHtml = _rkIsPista ? '' : `<div id="class-year-row" style="display:flex;gap:8px;overflow-x:auto;flex-wrap:nowrap;margin:12px 0 4px;padding-bottom:4px;scrollbar-width:thin">
     ${_classYearPills.map(y => `<button class="year-pill" data-year="${y}" onclick="window.classSetYear(${y})"
       style="flex:0 0 auto;padding:5px 13px;border-radius:14px;border:1px solid var(--border-subtle);cursor:pointer;font-size:.82rem;font-weight:700;
@@ -11560,7 +11651,7 @@ async function renderClassifica() {
 
   const _clsCats = currentCats.map(c => `<button type="button" onclick="setRankCat('${escJs(c)}')" aria-pressed="${rankCat === c}">${esc(catLabel(c))}</button>`).join('');
   const _clsSel = (fn, label, inner) => `<label class="hx-sel"><span class="sr">${label}</span><select aria-label="${label}" onchange="${fn}(this.value)"><option value="">${label}</option>${inner}</select></label>`;
-  const _clsYears = (() => { const o = []; for (let y = _classCurYear; y >= 2007; y--) o.push(`<option value="${y}"${y === _classCurYear ? ' selected' : ''}>Stagione ${y}</option>`); return o.join(''); })();
+  const _clsYears = (() => { const o = []; for (let y = Math.max(_annoInCorso(), _classCurYear); y >= 2007; y--) o.push(`<option value="${y}"${y === _classCurYear ? ' selected' : ''}>Stagione ${y}</option>`); return o.join(''); })();
   const _clsTab = (id, label, on) => `<button type="button" onclick="window.clsTab('${escJs(id)}')" aria-pressed="${on}">${label}</button>`;
   const _clsOnClass = rankPanel === 'classifica';
   const _clsTabs = _rkIsPista ? '' : `<div class="cls-tabs" role="group" aria-label="Vista">
@@ -12048,7 +12139,7 @@ function _alboCampioniHtml(code) {
   const all = collectChampions({ catCode: code });
   const _cxc = globalData?.meta?.disciplina === 'ciclocross';
   const years = [...new Set(all.map(c => c.anno))].sort((a, b) => String(b).localeCompare(String(a)));
-  const thisYear = _cxc && window.CX?.label ? window.CX.label() : String(new Date().getFullYear());
+  const thisYear = _cxc && window.CX?.label ? window.CX.label() : _loadedSeasonYear();
   if (!years.includes(thisYear)) years.unshift(thisYear);
   const year = years.includes(alboYear) ? alboYear : years[0];
 
@@ -12174,7 +12265,7 @@ async function updateRankTable() {
   // Titoli di campione della stagione corrente, indicizzati per atleta e per
   // team (per il team solo quelli della categoria mostrata) — le maglie
   // accanto al nome nelle classifiche.
-  const _champsNow = collectChampions({ year: String(new Date().getFullYear()) });
+  const _champsNow = collectChampions({ year: _loadedSeasonYear() });
   const _champByAth = {}, _champByTeam = {};
   for (const c of _champsNow) {
     if (c.atleta_id) (_champByAth[c.atleta_id] = _champByAth[c.atleta_id] || []).push(c);
@@ -18109,7 +18200,7 @@ const _seasonTeamCache = {};
 // Anno della stagione attualmente caricata in globalData (live o globale).
 // Selettore di stagione unico per tutte le pagine (stessa grafica e posizione della Home: in alto a destra)
 function seasonSelectHtml(id, selected, handler) {
-  const cur = Number(_loadedSeasonYear()), sel = Number(selected) || cur, o = [];
+  const cur = _annoInCorso(), sel = Number(selected) || Number(_loadedSeasonYear()), o = [];
   for (let y = cur; y >= 2007; y--) o.push(`<option value="${y}"${y === sel ? ' selected' : ''}>Stagione ${y}${y === cur ? ' (in corso)' : ''}</option>`);
   return `<label class="hx-sel hx-yr"><span class="sr">Stagione</span><select id="${id}" aria-label="Stagione" onchange="window.${handler}(this.value)">${o.join('')}</select></label>`;
 }
@@ -18122,23 +18213,38 @@ function _loadedSeasonYear() {
 async function loadSeasonAthletes(year) {
   if (String(year) === _loadedSeasonYear()) return globalData.athletes;
   if (_seasonAthCache[year]) return _seasonAthCache[year];
-  const data = await loadJson(`data/seasons/${year}/athletes.json`).catch(() => null) || {};
-  for (const id in data) { const ath = data[id]; if (ath) { const f = fixCompoundSurname(ath.cognome, ath.nome); ath.cognome = f.cognome; ath.nome = f.nome; } }
+  // come le squadre: dalla stagione preparata per intero (i file in memoria sono gli stessi, vanno corretti una volta sola)
+  const data = _stagioneNativa(year) ? await _preparaStagione(Number(year)).then(p => p.gd.athletes).catch(() => null) : null;
+  if (!data) return {};
   _seasonAthCache[year] = data;
   return data;
 }
 async function loadSeasonTeams(year) {
   if (String(year) === _loadedSeasonYear()) return globalData.teams;
   if (_seasonTeamCache[year]) return _seasonTeamCache[year];
-  const data = await loadJson(`data/seasons/${year}/teams.json`).catch(() => null) || {};
+  // le squadre si leggono dalla stagione preparata per intero: li' i risultati corsi con una selezione tornano al club, come nella stagione in corso
+  const data = _stagioneNativa(year) ? await _preparaStagione(Number(year)).then(p => p.gd.teams).catch(() => null) : null;
+  if (!data) return {};
   _seasonTeamCache[year] = data;
   return data;
+}
+// Ultima stagione d'archivio (con dati propri) in cui un atleta o una squadra ha risultati: { anno, dati } oppure null.
+// Serve a inizio anno, quando quasi nessuno ha ancora corso: la pagina si apre sull'ultima stagione disputata.
+async function _ultimaStagioneDi(tipo, id) {
+  if (globalData?.meta?.disciplina === 'ciclocross') return null;
+  await loadSeasonsIndex();
+  for (const y of _availableSeasonYears()) {
+    if (Number(y) >= Number(_loadedSeasonYear())) continue;
+    const dati = (await (tipo === 'team' ? loadSeasonTeams(y) : loadSeasonAthletes(y)))[id];
+    if (dati && (dati.risultati || []).length) return { anno: String(y), dati };
+  }
+  return null;
 }
 const _seasonResCache = {};
 async function loadSeasonResults(year) {
   if (String(year) === _loadedSeasonYear()) return globalData.resultsRaw;
   if (_seasonResCache[year]) return _seasonResCache[year];
-  const data = await loadJson(`data/seasons/${year}/results_raw.json`).catch(() => null) || [];
+  const data = await loadJson(`data/seasons/${year}/results_raw.json`).catch(() => null).then(r => _mergeManualIntoRaw(r || [], _manualiDi(year, r)));
   _seasonResCache[year] = data;
   return data;
 }
@@ -19452,6 +19558,13 @@ async function renderAtleta(atleta_id, opts = {}) {
   }
 
   let aLive = athletes[atleta_id];
+  if (!opts.year && !(aLive?.risultati || []).length) {
+    const prima = await _ultimaStagioneDi('atleta', atleta_id);
+    if (prima) {
+      opts = { ...opts, year: prima.anno };
+      if (!aLive) aLive = { ...prima.dati, punti_totali: 0, risultati: [] };
+    }
+  }
   if (!aLive) {
     // Profilo non in memoria: forse i profili PCS non si sono caricati al boot. Riprova.
     await _ensurePcsAthletesLoaded();
@@ -19558,7 +19671,7 @@ async function renderAtleta(atleta_id, opts = {}) {
   }
 
   const [currentRanking, photosMap, teamOvAtleta] = await Promise.all([
-    rCode ? (_isLoadedYear ? loadRanking(rCode) : loadJson(`data/seasons/${selYear}/rankings/${rCode}.json`).catch(() => [])) : Promise.resolve([]),
+    rCode ? (_isLoadedYear ? loadRanking(rCode) : (_stagioneNativa(selYear) ? classificaDiStagione(selYear, rCode) : loadJson(`data/seasons/${selYear}/rankings/${rCode}.json`)).catch(() => [])) : Promise.resolve([]),
     loadRisPhotos(),
     displayTeamId ? getEntityOverrides('team', displayTeamId).catch(() => ({})) : Promise.resolve({}),
   ]);
@@ -20197,6 +20310,19 @@ function _teamLineageNodes(team_id, links) {
   while (q.length) { const k = q.shift(); for (const n of adj.get(k) || []) if (!seen.has(n)) { seen.add(n); q.push(n); } }
   return [...seen].map(k => nodes.get(k));
 }
+// Classifiche finali di una stagione con dati propri (dal 2026), nella stessa forma dell'archivio di ciclismo.info
+const _CAT_ARCHIVIO = { ES1_M: 'ESORDIENTI1', ES2_M: 'ESORDIENTI2', AL_M: 'ALLIEVI', JUN_M: 'JUNIORES', ELI_M: 'ELITE_UNDER23', ES1_F: 'DONNE_ESORDIENTI', ES2_F: 'DONNE_ESORDIENTI', AL_F: 'DONNE_ALLIEVE', JUN_F: 'DONNE_JUNIORES', ELI_F: 'DONNE_ELITE' };
+const _classificheNative = {};
+async function _classificheStagione(y) {
+  if (_classificheNative[y]) return _classificheNative[y];
+  const out = { cl: {}, tcl: {} };
+  await Promise.all(Object.entries(_CAT_ARCHIVIO).map(async ([code, cat]) => {
+    const [at, sq] = await Promise.all(['rankings', 'team_rankings'].map(d => loadJson(`data/seasons/${y}/${d}/${code}.json`).catch(() => null)));
+    (out.cl[cat] = out.cl[cat] || []).push(...(at || []).map(r => ({ atleta_id: r.atleta_id, nome_completo: `${r.cognome} ${r.nome}`.trim(), team: r.team_nome, team_id: r.team_id, pos: r.pos, punti: r.punti })));
+    (out.tcl[cat] = out.tcl[cat] || []).push(...(sq || []).map(r => ({ team: r.team_nome, team_id: r.team_id, pos: r.pos, punti: r.punti })));
+  }));
+  return (_classificheNative[y] = out);
+}
 async function _injectTeamClubHistory(team_id) {
   const el = document.getElementById('team-club-history');
   if (!el) return;
@@ -20217,29 +20343,30 @@ async function _injectTeamClubHistory(team_id) {
   el.innerHTML = '<div class="hx-none" style="padding:6px 0">Carico la storia del club…</div>';
   const rows = [];
   await Promise.all(years.map(async y => {
-    let payload = _classStoricoCache[y];
+    const nativa = _availableSeasonYears().includes(String(y)) ? await _classificheStagione(y) : null;
+    let payload = nativa ? { classifica: nativa.cl } : _classStoricoCache[y];
     if (!payload) {
       payload = await loadJson(`data/ciclismo-storico/${y}/classifica.json`);
       if (payload) _classStoricoCache[y] = payload;
     }
     const cl = payload?.classifica || {};
     // classifica a squadre ufficiale (ciclismo.info): posizione e punti reali del club per categoria
-    if (_classStoricoTeamCache[y] === undefined) {
+    if (!nativa && _classStoricoTeamCache[y] === undefined) {
       const tp = await loadJson(`data/ciclismo-storico/${y}/classifica_team.json`).catch(() => null);
       _classStoricoTeamCache[y] = (tp && tp.classifica) || null;
     }
-    const tcl = _classStoricoTeamCache[y] || {};
+    const tcl = nativa ? nativa.tcl : (_classStoricoTeamCache[y] || {});
     const ids = idsByYear[y], ath = {}, cats = new Set(), tmCats = {}; let nome = '';
     for (const [cat, list] of Object.entries(tcl)) {
       for (const r of list) {
-        if (!ids.has(_teamIdFromName(r.team))) continue;
+        if (!ids.has(_teamIdFromName(r.team)) && !(r.team_id && ids.has(r.team_id))) continue;
         nome = nome || r.team; cats.add(cat);
         tmCats[cat] = { pos: r.pos, punti: r.punti || 0 };
       }
     }
     for (const [cat, list] of Object.entries(cl)) {
       for (const r of list) {
-        if (!ids.has(_teamIdFromName(r.team))) continue;
+        if (!ids.has(_teamIdFromName(r.team)) && !(r.team_id && ids.has(r.team_id))) continue;
         nome = nome || r.team; cats.add(cat);
         const k = (r.atleta_id || r.nome_completo) + '|' + cat;
         ath[k] = { id: r.atleta_id, nome: r.nome_completo, cat, pos: r.pos, punti: r.punti || 0 };
@@ -20296,7 +20423,7 @@ async function _injectTeamClubHistory(team_id) {
         if (cs.length === 1) { const a = r.bestByCat[cs[0]]; return `${nm(a)}<small>miglior atleta · ${a.pos}° in ${esc(_ciclismoCatLabel(a.cat))} · ${a.punti} pt</small>`; }
         return `<small class="bl">Migliori per categoria</small>` + cs.map(k => { const a = r.bestByCat[k]; return `<span class="bc"><small>${esc(_ciclismoCatLabel(k))}</small>${nm(a)} <i>${a.punti} pt · ${a.pos}°</i></span>`; }).join('');
       })()}</div>
-    </summary><div class="club-hist-det">${det || '<small>Nessun atleta in classifica.</small>'}<small class="src">Dati: classifica ${r.y} di ciclismo.info, atleti con la squadra indicata.</small></div></details>`;
+    </summary><div class="club-hist-det">${det || '<small>Nessun atleta in classifica.</small>'}<small class="src">Dati: classifica ${r.y} ${_stagioneNativa(r.y) ? 'di Italia Cycling Stats' : 'di ciclismo.info'}, atleti con la squadra indicata.</small></div></details>`;
     }).join('')}</div>
   </section>`;
 
@@ -20313,11 +20440,20 @@ async function _injectTeamClubHistory(team_id) {
       const garePerAnno = {};
       const gareDelClub = async (y) => {
         if (garePerAnno[y]) return garePerAnno[y];
-        const d = await loadJson(`data/ciclismo-storico/${y}/races.json`).catch(() => null);
         const ids = idsByYear[y] || new Set(), out = [];
+        if (_stagioneNativa(y)) {   // stagione con dati propri: i piazzamenti veri del club, coi link alle nostre pagine gara
+          const sq = await loadSeasonTeams(String(y));
+          for (const id of ids) for (const r of (sq[id]?.risultati || [])) {
+            if (!r.posizione) continue;
+            out.push({ data: r.data || '', nome: r.nome_gara || '', link: r.gara_id, luogo: '', cat: _CAT_ARCHIVIO[getRankingFileCode(r)] || '', pos: r.posizione, atleta: `${r.atleta_cognome || ''} ${r.atleta_nome || ''}`.trim(), aid: r.atleta_id });
+          }
+          out.sort((a, b) => b.data.localeCompare(a.data) || (a.pos - b.pos));
+          return (garePerAnno[y] = out);
+        }
+        const d = await loadJson(`data/ciclismo-storico/${y}/races.json`).catch(() => null);
         for (const g of ((d && d.races) || [])) {
           for (const [cat, res] of Object.entries(g.categorie || {})) for (const r of res) {
-            if (!ids.has(_teamIdFromName(r.team))) continue;
+            if (!ids.has(_teamIdFromName(r.team)) && !(r.team_id && ids.has(r.team_id))) continue;
             out.push({ data: g.data || '', nome: g.nome || '', gid: g.id, luogo: [g.regione, g.luogo].filter(Boolean).join(' · '), cat, pos: r.posizione, atleta: r.nome_completo, aid: r.atleta_id });
           }
         }
@@ -20340,7 +20476,7 @@ async function _injectTeamClubHistory(team_id) {
           <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.84rem">
           <thead><tr style="text-align:left;color:var(--text-muted);font-size:.72rem"><th style="padding:4px 8px 4px 0">DATA</th><th style="padding:4px 8px">POS</th><th style="padding:4px 8px">GARA</th><th style="padding:4px 8px">ATLETA</th><th style="padding:4px 8px">CATEGORIA</th></tr></thead><tbody>
           ${g.map(x => `<tr style="border-top:1px solid var(--border-subtle)"><td style="padding:5px 8px 5px 0;white-space:nowrap">${esc(fmt(x.data))}</td><td style="padding:5px 8px;font-weight:700">${esc(x.pos)}°</td>
-            <td style="padding:5px 8px"><a href="#/gara/CIC_${esc(x.gid)}${_slugify(`${x.nome} ${rows[i].y}`) ? '-' + _slugify(`${x.nome} ${rows[i].y}`) : ''}">${esc(x.nome)}</a><br><small style="color:var(--text-muted)">${esc(x.luogo)}</small></td>
+            <td style="padding:5px 8px"><a href="#/gara/${x.link ? esc(x.link) : `CIC_${esc(x.gid)}${_slugify(`${x.nome} ${rows[i].y}`) ? '-' + _slugify(`${x.nome} ${rows[i].y}`) : ''}`}">${esc(x.nome)}</a><br><small style="color:var(--text-muted)">${esc(x.luogo)}</small></td>
             <td style="padding:5px 8px">${x.aid ? `<a href="#/atleta/${esc(x.aid)}">${esc(tcs(x.atleta))}</a>` : esc(tcs(x.atleta))}</td><td style="padding:5px 8px">${esc(_ciclismoCatLabel(x.cat))}</td></tr>`).join('')}
           </tbody></table></div>`;
       };
@@ -21158,6 +21294,23 @@ async function _loadAtletaTopResultsWidget(atletaId, nativeRisultati, currentTea
   };
   if (!ciclismoRows.length && !(!_cxWidget && Array.isArray(pcsRows) && pcsRows.length) && !(nativeRisultati || []).length && !teamHistoryRows.length) { _noCareer(); return; }
 
+  // La carriera comprende tutte le stagioni con dati propri (dal 2026), non solo quella aperta
+  const _nomiGare = new Map();
+  if (!_cxWidget) {
+    await loadSeasonsIndex();
+    const anni = _availableSeasonYears();
+    if (anni.length > 1) {
+      const tutte = [];
+      for (const y of anni) {
+        const s = ((await loadSeasonAthletes(y)) || {})[atletaId];
+        for (const r of (s?.risultati || [])) tutte.push({ ...r, _team: y === _loadedSeasonYear() ? currentTeam : s.team_attuale });
+      }
+      if (tutte.length) nativeRisultati = tutte;
+      const altri = new Set((Array.isArray(pcsRows) ? pcsRows : []).filter(r => r.sito && r.gara_id).map(r => _annoDiGara(r.gara_id)).filter(y => y && y !== _loadedSeasonYear() && anni.includes(y)));
+      for (const y of altri) for (const r of await loadSeasonResults(y)) if (!_nomiGare.has(r.gara_id)) _nomiGare.set(r.gara_id, r.nome_gara);
+    }
+  }
+
   const merged = [];
   for (const r of (nativeRisultati || [])) {
     if (!r.data || !r.posizione) continue;
@@ -21171,7 +21324,7 @@ async function _loadAtletaTopResultsWidget(atletaId, nativeRisultati, currentTea
     if (!r.data || !r.posizione) continue;
     const _nostra = r.sito && r.gara_id;
     const _info = _nostra ? (globalData?.resultsRaw || []).find(x => x.gara_id === r.gara_id) : null;
-    merged.push({ data: r.data, anno: String(r.season || r.data.slice(0, 4)), posizione: r.posizione, nome_gara: _info?.nome_gara || r.gara_name, url: _nostra ? `#/gara/${r.gara_id}` : r.pcs_url, external: !_nostra, team: null, source: 'pcs' });
+    merged.push({ data: r.data, anno: String(r.season || r.data.slice(0, 4)), posizione: r.posizione, nome_gara: _info?.nome_gara || (_nostra && _nomiGare.get(r.gara_id)) || r.gara_name, url: _nostra ? `#/gara/${r.gara_id}` : r.pcs_url, external: !_nostra, team: null, source: 'pcs' });
   }
   if (!merged.length) { _noCareer(); return; }
 
@@ -23682,7 +23835,14 @@ async function renderTeam(team_id, opts = {}) {
     } catch {}
   }
 
-  const tLive = globalData.teams[team_id];
+  let tLive = globalData.teams[team_id];
+  if (!opts.year && !(tLive?.risultati || []).length) {
+    const prima = await _ultimaStagioneDi('team', team_id);
+    if (prima) {
+      opts = { ...opts, year: prima.anno };
+      if (!tLive) tLive = { ...prima.dati, atleti: [], risultati: [], punti_totali: 0 };
+    }
+  }
   if (!tLive) return renderNotFound();
 
   // ── Anno selezionato (storicità): default = stagione caricata ──
@@ -24764,6 +24924,12 @@ function _mrPatchLocal(row) {
   // la riga salvata va solo nei dati della sua disciplina: se nel frattempo si guarda l'altra, comparira al prossimo caricamento
   if (row && row.disciplina && (row.disciplina === 'ciclocross') !== (globalData?.meta?.disciplina === 'ciclocross')) return;
   if (!globalData) return;
+  if (row.disciplina !== 'ciclocross') {
+    _manualiTutte = _manualiTutte.filter(r => !(r.gara_id === row.gara_id && r.posizione === row.posizione)).concat(row);
+    // gara di un'altra stagione (es. la prima del 2027 mentre il sito mostra ancora il 2026): si vede nella sua pagina, non entra nei totali di questa
+    const anno = String(row.data || '').slice(0, 4);
+    if (anno && anno !== _loadedSeasonYear()) return;
+  }
   globalData.resultsRaw = (globalData.resultsRaw || []).filter(r => !(r.gara_id === row.gara_id && r.posizione === row.posizione));
   const newRow = {
     gara_id: row.gara_id, nome_gara: row.nome_gara || '', data: row.data || '',
@@ -24780,7 +24946,7 @@ function _mrPatchLocal(row) {
   // Aggiorna anche la scheda atleta/team, così è subito consultabile senza
   // dover ricaricare tutta la pagina (rank_dopo_gara nel resultsRaw arriverà
   // comunque al prossimo caricamento completo, quando processLoadedData lo ricalcola)
-  _patchAthleteTeamForManualRow(globalData, newRow);
+  _patchAthleteTeamForManualRow(globalData, newRow, activeSeason ? _manualiPerAnno[activeSeason] || {} : null);
 }
 
 // forceAdd: apre in modalità "aggiungi" anche se la posizione è già occupata
@@ -26864,6 +27030,11 @@ async function renderGara(gara_id) {
     const _toCalIdLocal = id => id.replace(/_[A-Z0-9]+_[MF]$/, '');
     results = resultsRaw.filter(r => r.gara_id && (_g2cLocal[r.gara_id] === gara_id || _toCalIdLocal(r.gara_id) === gara_id));
   }
+  const _annoGara = _annoDiGara(gara_id), _suStrada = globalData?.meta?.disciplina !== 'ciclocross';
+  // Gara di un anno non ancora in vista con risultati inseriti a mano (es. la prima del 2027): si vedono qui, fuori da classifiche e totali
+  if (!results.length && _suStrada && _annoGara && _annoGara !== _loadedSeasonYear() && calEntry) {
+    results = _mergeManualIntoRaw([], _manualiDi(_annoGara, [])).filter(r => r.gara_id === gara_id || toCalId(r.gara_id) === gara_id);
+  }
   results = results.sort((a,b) => a.posizione - b.posizione);
   // Esposto per il tag picker di foto/video (vedi _rpBindRiderSearch) —
   // un partecipante non ancora nel ranking FCI di stagione (registrazione
@@ -26871,7 +27042,14 @@ async function renderGara(gara_id) {
   // motivo) risultava introvabile nella ricerca corridore da taggare.
   window._currentGaraRows = results;
 
-  if (!results.length && !calEntry) return renderNotFound();
+  if (!results.length && !calEntry) {
+    // gara di un'altra stagione con dati propri (es. un link del 2026 aperto nel 2027): si carica quella stagione e la pagina e' la stessa di sempre
+    if (_suStrada && _annoGara && _annoGara !== _loadedSeasonYear()) {
+      await loadSeasonsIndex();
+      if (_stagioneNativa(_annoGara)) return window.setSeason(_annoGara, { auto: true });
+    }
+    return renderNotFound();
+  }
 
   // Gara futura: mostra scheda pre-gara dal calendario (solo per gare non ancora svolte).
   // Una gara di OGGI conta come "già svolta" per questo controllo: potrebbe già
@@ -28112,6 +28290,7 @@ let calQTipo    = '';
 let calQSearch  = '';
 let calQCat     = '';
 let calQMonth   = '';
+let calQYear    = '';   // '' = tutte le stagioni in calendario
 let calQRegione = '';
 let calView     = 'lista';   // 'lista' | 'mappa'
 let calOnlyFuture = false;   // nasconde le gare concluse
@@ -28209,6 +28388,16 @@ async function renderCalendario(highlightId) {
     { value: 'elite',     label: 'Elite / U23' },
   ];
   const allRegions = [...new Set(calendar.map(g => g.regione).filter(Boolean))].sort();
+  // Fra una stagione e l'altra il calendario ha due anni (es. 2026 concluso e 2027 in arrivo). Gli anni passati si aprono dall'archivio.
+  const _calAnni = [...new Set(calendar.map(g => String(g.data || '').slice(0, 4)).filter(Boolean))].sort().reverse();
+  const _calCx = globalData?.meta?.disciplina === 'ciclocross';
+  if (calQYear && !_calAnni.includes(calQYear)) calQYear = '';
+  const _calAltri = _availableSeasonYears().filter(y => !_calAnni.includes(y));
+  const _calAnnoHtml = _calCx || _calAnni.length + _calAltri.length < 2
+    ? `<span class="hx-pill">Stagione ${esc(_calCx && window.CX?.label ? window.CX.label() : (_calAnni[0] || _loadedSeasonYear()))}</span>`
+    : `<label class="hx-sel hx-yr"><span class="sr">Stagione</span><select id="cal-anno" aria-label="Stagione" onchange="window.calSetAnno(this.value)">${
+        _calAnni.length > 1 ? `<option value="">Stagioni ${esc([..._calAnni].reverse().join(' e '))}</option>` : ''}${
+        [..._calAnni, ..._calAltri].sort().reverse().map(y => `<option value="${esc(y)}"${y === calQYear || _calAnni.length === 1 && y === _calAnni[0] ? ' selected' : ''}>Stagione ${esc(y)}</option>`).join('')}</select></label>`;
 
   const render = () => {
     const today = new Date().toISOString().split('T')[0];
@@ -28234,6 +28423,7 @@ async function renderCalendario(highlightId) {
          return g.tipo === calQTipo;
       })
       .filter(g => !calQSearch || (g.nome||'').toLowerCase().includes(calQSearch.toLowerCase()))
+      .filter(g => !calQYear || String(g.data || '').startsWith(calQYear))
       .filter(g => {
          if (!calQMonth) return true;
          const gm = g.data ? g.data.split('-')[1] : '';
@@ -28364,7 +28554,7 @@ async function renderCalendario(highlightId) {
   setPage(`
     <div class="hx-wrap cal-wrap">
       <div class="rs-head"><h1>Calendario</h1><span class="rs-cnt" id="cal-count">${calendar.length} gare</span>
-        <div class="rs-right"><span class="hx-pill">Stagione 2025-2026</span>
+        <div class="rs-right">${_calAnnoHtml}
           <div class="hx-seg" role="group" aria-label="Vista"><button type="button" id="cal-view-lista" class="cal-view-btn ${calView==='lista'?'active':''}" onclick="window.calSetView('lista')" aria-pressed="${calView==='lista'}">Lista</button><button type="button" id="cal-view-mappa" class="cal-view-btn ${calView==='mappa'?'active':''}" onclick="window.calSetView('mappa')" aria-pressed="${calView==='mappa'}">Mappa</button></div></div></div>
       <div class="rs-bar" role="search">
         <div class="hx-seg" id="cal-seg-genere" role="group" aria-label="Genere"><button type="button" data-g="" onclick="calSetGenere('')" aria-pressed="${calQGenere===''}">Tutti</button><button type="button" data-g="M" onclick="calSetGenere('M')" aria-pressed="${calQGenere==='M'}">Uomini</button><button type="button" data-g="F" onclick="calSetGenere('F')" aria-pressed="${calQGenere==='F'}">Donne</button></div>
@@ -28382,6 +28572,7 @@ async function renderCalendario(highlightId) {
     </div>
   `);
 
+  window.calSetAnno   = (v) => { if (v && !_calAnni.includes(v)) { calQYear = ''; window.apriStagioneNativa(v); return; } calQYear = v; calPastN = 40; render(); };
   window.calSetMonth  = (v) => { calQMonth = v; calPastN = 40; render(); };
   window.calSetGenere = (v) => { calQGenere = v; calPastN = 40; render(); };
   window.calMorePast = () => { calPastN += 60; render(); };
@@ -31746,6 +31937,7 @@ window.risToggleMissing = () => {
 // entrambi (richiesta esplicita), applicati lato client per gli anni storici.
 window.risSetYear = (y) => {
   y = Number(y);
+  if (window.apriStagioneNativa(y)) { _risHistoricalYear = null; return; }
   _syncSeasonSelect('ris-year-sel', y);
   if (Number(y) === Number(_loadedSeasonYear())) {
     _risHistoricalYear = null;
@@ -32332,7 +32524,7 @@ async function renderRisultati() {
 
     const _risCurYear = Number(_loadedSeasonYear());
     const _risYearPills = [];
-    for (let y = _risCurYear; y >= 2007; y--) _risYearPills.push(y);
+    for (let y = Math.max(_annoInCorso(), _risCurYear); y >= 2007; y--) _risYearPills.push(y);
     const risYearPillsHtml = `<div id="ris-year-row" style="display:flex;gap:8px;overflow-x:auto;flex-wrap:nowrap;margin:12px 0 4px;padding-bottom:4px;scrollbar-width:thin">
       ${_risYearPills.map(y => `<button class="year-pill" data-year="${y}" onclick="window.risSetYear(${y})"
         style="flex:0 0 auto;padding:5px 13px;border-radius:14px;border:1px solid var(--border-subtle);cursor:pointer;font-size:.82rem;font-weight:700;

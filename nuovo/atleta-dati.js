@@ -45,6 +45,9 @@
       if (donne) out = out.filter(a => (c.endsWith('_F') ? donne.has(a.atleta_id) : !donne.has(a.atleta_id)));
       return out;
     };
+    return conGare(G, classifica);
+  }
+  function conGare(G, classifica) {
     const gare = {};
     for (const r of G.resultsRaw) {
       const g = gare[r.gara_id] || (gare[r.gara_id] = {});
@@ -52,6 +55,27 @@
     }
     const cal = {}; for (const g of G.calendar || []) cal[g.id] = g;
     return { G, classifica, gare, cal, raw: G.resultsRaw.filter(r => r.tipo !== 'pista') };
+  }
+
+  // stagioni su strada concluse con i dati del sito (dal 2026): stanno in data/seasons, non nell'archivio di ciclismo.info
+  const datiDi = new WeakMap();   // stagione conclusa dell'atleta -> dati di quell'anno, per i grafici
+  async function stagioniChiuse(S) {
+    await loadSeasonsIndex();
+    const inVista = S.G.resultsRaw.reduce((m, r) => (String(r.data || '') > m ? String(r.data) : m), '').slice(0, 4);
+    return _availableSeasonYears().filter(y => y < inVista);
+  }
+  async function stagioneChiusa(i, anno) {
+    const G = (await _preparaStagione(Number(anno))).gd, a = G.athletes[i];
+    if (!(a?.risultati || []).some(r => r.tipo !== 'pista')) return null;
+    const S = conGare(G), righe = x => (G.athletes[x]?.risultati || []).filter(r => r.tipo !== 'pista').map(r => rigaStrada(S, r));
+    const codice = valida((_homePerAnno[anno] || {})[i]) || valida(getRankingFileCode(a.categoria)) || '';
+    const lista = codice ? await prova(classificaDiStagione(anno, codice), []) : [];
+    const ris = righe(i).sort(inverso(x => x[0]));
+    const s = blocco(i, lista, righe) || { team: '', team_id: '', pos: 0, punti: ris.reduce((t, r) => t + r[3], 0), vicini: [], ris };
+    if (a.team_attuale) { s.team = a.team_attuale; s.team_id = a.team_id || slug(a.team_attuale); }
+    Object.assign(s, { codice, categoria: CATEGORIE[codice.split('_')[0]] || '', finale: true, extra: await altreGare(S, i, anno, s.ris).catch(() => []) });
+    datiDi.set(s, S);
+    return s;
   }
 
   // riga risultato: [data, gara, posizione, punti, moltiplicatore, tipo, km, media, id gara, regione, più primi nella categoria?]
@@ -211,11 +235,15 @@
       secondo: tutti.length > 1 ? tutti[1].punti : 0, vicini: tutti.slice(da, da + 5), rivale: { ...q, ris: [] } };
   }
   const piuComune = (l, k) => { const n = new Map(); for (const r of l) if (r[k]) n.set(r[k], (n.get(r[k]) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] || ''; };
-  async function anniPassati(i, corrente) {   // stagioni precedenti: ciclismo.info e ProCyclingStats, classifica finale dall'archivio
+  async function anniPassati(S, i, corrente) {   // stagioni precedenti: ciclismo.info e ProCyclingStats, classifica finale dall'archivio
     const [p, info, C] = await Promise.all([pcs(i), ciclismo(i), carriere()]);
     const anni = new Set([...(info.risultati || []).map(r => String(r.stagione)), ...p.filter(x => x.data).map(x => String(x.season || x.data.slice(0, 4))), ...((C.a[i]?.s || []).map(x => String(x[0])))]);
+    const chiuse = await stagioniChiuse(S);
+    for (const y of chiuse) anni.add(y);
     const out = new Map();
     const voci = await Promise.all([...anni].filter(a => /^\d{4}$/.test(a) && a < corrente).sort().reverse().map(async anno => {
+      const nostra = chiuse.includes(anno) ? await stagioneChiusa(i, anno).catch(e => { console.warn('[atleta] stagione', anno, e); return null; }) : null;
+      if (nostra) return [anno, nostra];
       const righe = await righeCiclismo(i, anno), visti = new Set(righe.map(x => x[0] + '|' + x[2])), dalSito = righe.slice();
       p.forEach((x, n) => {
         const d = x.data || '', pos = x.posizione || 0;
@@ -238,6 +266,10 @@
   async function persona(S, i) {
     const a = S.G.athletes[i];
     if (a) return a;
+    for (const y of await stagioniChiuse(S)) {   // non ha ancora corso quest'anno: la persona e quella dell'ultima stagione disputata
+      const x = (await loadSeasonAthletes(y))[i];
+      if ((x?.risultati || []).length) return { ...x, punti_totali: 0, risultati: [] };
+    }
     let scheda = null;
     try { scheda = await api('pcs-athlete/' + encodeURIComponent(i)); } catch (_) { /* non e un profilo ProCyclingStats */ }
     if (scheda && !scheda.atleta_id) scheda = null;
@@ -378,6 +410,7 @@
   }
   const nomeDi = r => `${r.cognome || ''} ${r.nome || ''}`.trim();
   async function andamento(S, i, codiceCat, disciplina, etichetta, s) {
+    if (datiDi.has(s)) { S = datiDi.get(s); codiceCat = s.codice; }
     let righe = [], piazzati = [], esatta = 0, pari = {};
     if (disciplina === 'ciclocross') {
       const st = (await cross())[etichetta.replace('/', '-')], mia = st.voci.find(x => x.id === i).cat;
@@ -407,7 +440,7 @@
     }
     s.andamento = righe.length ? dopoOgniGara(i, righe, esatta ? pari : {}) : [];
     const fine = righe.reduce((m, r) => (r[0] > m ? r[0] : m), '');
-    if (s.andamento.length && s.pos) s.andamento.push([fine, s.pos, 0, 0, s.storico ? 'Classifica finale' : 'Classifica attuale']);
+    if (s.andamento.length && s.pos) s.andamento.push([fine, s.pos, 0, 0, s.storico || s.finale ? 'Classifica finale' : 'Classifica attuale']);
     s.rivali = rivali(i, piazzati);
     if (!s.storico) { const giorni = righe.map(r => r[0]); s.serie = [serie(s.ris, giorni, 1), serie(s.ris, giorni, 3)]; }
   }
@@ -527,9 +560,9 @@
       s.codice = codiceCat;
       s.extra = [];
       gareExtra = altreGare(S, i, anno, s.ris).catch(() => []);
-      anniStrada = new Map([[anno, s], ...await anniPassati(i, anno)]);
+      anniStrada = new Map([[anno, s], ...await anniPassati(S, i, anno)]);
     } else {   // fuori classifica quest'anno: tutte le stagioni che ha, compresi i risultati di quest'anno
-      anniStrada = await anniPassati(i, '9999');
+      anniStrada = await anniPassati(S, i, '9999');
       for (const r of (a.risultati || []).filter(r => r.tipo !== 'pista')) {
         const anno = String(r.data || '').slice(0, 4);
         if (!anno) continue;

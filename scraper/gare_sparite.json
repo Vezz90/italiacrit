@@ -1,0 +1,13 @@
+{
+ "_nota": "Gare tolte dalla FCI dopo la pubblicazione: lo scraper le leva dal calendario a ogni giro. Si indica l'id del sito, non il numero FCI, che puo' essere condiviso.",
+ "ids": {
+  "2_MEMORIAL_GIOVANNI_COLETTA_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": "pagina FCI sparita, controllo del 2026-12-31",
+  "MEMORIAL_FILOMENA_CESARO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": "pagina FCI sparita, controllo del 2026-12-31",
+  "TROFEO_CITTA_DI_CEPRANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": "pagina FCI sparita, controllo del 2026-12-31",
+  "TROFEO_CITTA_DI_CEPRANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ALLIEVI": "pagina FCI sparita, controllo del 2026-12-31",
+  "TROFEO_CITTA_DI_CEPRANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ESORDIENTI_1_2_ANNO": "pagina FCI sparita, controllo del 2026-12-31",
+  "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": "pagina FCI sparita, controllo del 2026-12-31",
+  "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ALLIEVI": "pagina FCI sparita, controllo del 2026-12-31",
+  "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ESORDIENTI_1_2_ANNO": "pagina FCI sparita, controllo del 2026-12-31"
+ }
+}

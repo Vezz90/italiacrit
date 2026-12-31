@@ -10,11 +10,47 @@ except (ImportError, ValueError):
     from calendar_scraper import scrape_calendar_fci
     from _regions import extract_region, extract_region_from_location, is_foreign_location
 
-# La stagione coincide con l'anno solare (finisce il 31/12): il rollover è
-# automatico a Capodanno. Si può forzare un anno specifico con ITC_SEASON
-# (utile per fare il backfill di stagioni passate dalla FCI).
-CURRENT_YEAR = int(os.environ.get("ITC_SEASON") or datetime.now().year)
+# CURRENT_YEAR = stagione mostrata dal sito (classifiche, atleti, squadre). NON cambia a Capodanno: resta l'ultima
+# stagione con risultati finche' la FCI non pubblica i primi del nuovo anno, poi run_cycle passa da solo alla nuova.
+# Il calendario invece segue l'anno solare. ITC_SEASON fa finta che l'anno solare sia un altro (per le prove).
+def _oggi():
+    return datetime.now()
+
+def anno_solare():
+    return int(os.environ.get("ITC_SEASON") or _oggi().year)
+
+CURRENT_YEAR = anno_solare()
 DATA_DIR = Path(__file__).parent.parent / "data"
+
+def _leggi_json(path, vuoto):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return vuoto
+
+def stagioni_con_risultati() -> set:
+    """Anni che hanno risultati: quelli in data/results_raw.json e quelli archiviati in data/seasons/."""
+    anni = {int(str(r.get("data"))[:4]) for r in _leggi_json(DATA_DIR / "results_raw.json", []) if str(r.get("data") or "")[:4].isdigit()}
+    for m in (DATA_DIR / "seasons").glob("*/meta.json"):
+        if m.parent.name.isdigit() and (_leggi_json(m, {}).get("n_results") or 0) > 0:
+            anni.add(int(m.parent.name))
+    return anni
+
+def stagione_in_vista() -> int:
+    """L'ultima stagione con risultati (l'anno solare se non ce n'e' nessuna)."""
+    return max(stagioni_con_risultati(), default=anno_solare())
+
+def gare_escluse() -> tuple:
+    """(id, fci_id) da togliere dal calendario: data/calendar_exclude.json (solo sul PC, scritto da
+    members_calendar_sync.py) e scraper/gare_sparite.json (nel repository, vale anche su GitHub)."""
+    elenchi = [_leggi_json(p, {}) for p in (DATA_DIR / "calendar_exclude.json", Path(__file__).parent / "gare_sparite.json")]
+    return ({i for e in elenchi for i in (e.get("ids") or {})}, {i for e in elenchi for i in (e.get("fci_ids") or {})})
+
+def anni_calendario() -> list:
+    """Anni da scaricare dal calendario FCI: quello solare e, da novembre, anche il prossimo."""
+    anno = anno_solare()
+    return [anno, anno + 1] if _oggi().month >= 11 else [anno]
 
 # ═══════════════════════════════════════════════════════════════
 # UTILITY
@@ -794,7 +830,7 @@ def fetch_pending_extra_results(races_map: dict) -> list[dict]:
                           params={"select": "id,gara_id,posizione,cognome,nome,atleta_id,team,team_id,"
                                              "data,categoria,genere,tipo,moltiplicatore,punti_effettivi,"
                                              "regione,km,media,nome_gara",
-                                  "data": f"gte.{CURRENT_YEAR}-01-01"},
+                                  "and": f"(data.gte.{CURRENT_YEAR}-01-01,data.lte.{CURRENT_YEAR}-12-31)"},
                           headers=headers, timeout=30)
         r.raise_for_status()
         for row in senza_righe_superate(r.json()):
@@ -1101,6 +1137,40 @@ def aggregate(results: list[dict]) -> tuple[dict, dict, dict, dict]:
 # MAIN / CYCLE
 # ═══════════════════════════════════════════════════════════════
 async def run_cycle():
+    """Un giro completo sulla stagione in vista. Se la FCI ha pubblicato i primi risultati del nuovo anno, chiude
+    l'archivio della stagione vecchia (appena riscritto dal giro) e ne fa un secondo sulla nuova."""
+    global CURRENT_YEAR
+    CURRENT_YEAR = stagione_in_vista()
+    if anno_solare() < CURRENT_YEAR:
+        raise SystemExit(f"ITC_SEASON={anno_solare()} viene prima della stagione in vista ({CURRENT_YEAR}): mi fermo per non cancellarla.")
+    if not await _giro(anno_solare()):
+        return
+    archivio = _leggi_json(DATA_DIR / "seasons" / str(CURRENT_YEAR) / "results_raw.json", [])
+    in_vista = _leggi_json(DATA_DIR / "results_raw.json", [])
+    if len(archivio) < max(1, len(in_vista)):
+        raise SystemExit(f"Archivio {CURRENT_YEAR} incompleto ({len(archivio)} risultati su {len(in_vista)}): resto sulla stagione {CURRENT_YEAR}.")
+    print(f"\n=== PRIMI RISULTATI {anno_solare()}: la stagione {CURRENT_YEAR} e' archiviata, si passa alla {anno_solare()} ===")
+    CURRENT_YEAR = anno_solare()
+    await _giro(CURRENT_YEAR, cambio=True)
+
+def primi_risultati(soup, cal_by_date, anno) -> bool:
+    """La pagina dei risultati contiene gia' gare valide e disputate di `anno`?"""
+    global CURRENT_YEAR
+    in_vista, vuoti = CURRENT_YEAR, dict(POSIZIONI_MANCANTI)
+    CURRENT_YEAR = anno
+    try:
+        righe, _ = parse_risultati_page(soup, cal_by_date, set())
+    finally:
+        CURRENT_YEAR = in_vista
+        POSIZIONI_MANCANTI.clear()
+        POSIZIONI_MANCANTI.update(vuoti)
+    return any(r["data"] <= _oggi().strftime("%Y-%m-%d") for r in righe)
+
+PAGINE_LETTE = {}   # indirizzo -> pagina dei risultati letta nell'ultimo giro
+
+async def _giro(anno: int, cambio: bool = False) -> bool:
+    """Aggiorna la stagione CURRENT_YEAR. Ritorna True se ci sono i primi risultati di `anno`, successivo a quello in vista."""
+    nuovo_anno = False
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "rankings").mkdir(exist_ok=True)
     (DATA_DIR / "team_rankings").mkdir(exist_ok=True)
@@ -1125,6 +1195,19 @@ async def run_cycle():
     if calendar_file.exists():
         with open(calendar_file, "r", encoding="utf-8") as f:
             calendar = json.load(f)
+    # Le gare delle stagioni chiuse stanno in data/seasons/{anno}/calendar.json
+    _tutte = len(calendar)
+    calendar = [g for g in calendar if g["data"][:4] >= str(CURRENT_YEAR)]
+    if not cambio and not any(g["data"].startswith(f"{CURRENT_YEAR}-") for g in calendar):
+        calendar = _leggi_json(DATA_DIR / "seasons" / str(CURRENT_YEAR) / "calendar.json", []) + calendar
+    # Gare annullate o sparite dalla FCI/Members: si tolgono a ogni giro e non vanno riaggiunte
+    _ex_ids, _ex_fci = gare_escluse()
+    def _valida(g): return g["id"] not in _ex_ids and str(g.get("fci_id") or "") not in _ex_fci
+    calendar = [g for g in calendar if _valida(g)]
+    if len(calendar) != _tutte:
+        print(f"Calendario: tolte {_tutte - len(calendar)} gare (annullate, sparite o di stagioni chiuse)." if len(calendar) < _tutte else "Calendario ripreso dall'archivio della stagione.")
+        with open(calendar_file, "w", encoding="utf-8") as f:
+            json.dump(calendar, f, indent=4, ensure_ascii=False)
 
     should_rescrape = True
     if calendar and calendar_meta_file.exists():
@@ -1132,24 +1215,22 @@ async def run_cycle():
             with open(calendar_meta_file, "r", encoding="utf-8") as f:
                 last_scrape = datetime.fromisoformat(json.load(f)["last_scrape"])
             should_rescrape = (datetime.utcnow() - last_scrape).total_seconds() > 20 * 3600
+            # un anno da mostrare che non c'e' ancora si scarica subito, senza aspettare le 20 ore
+            if any(not any(g["data"].startswith(f"{y}-") for g in calendar) for y in anni_calendario()):
+                should_rescrape = True
         except Exception:
             should_rescrape = True
 
     if should_rescrape:
         print("Calendario da FCI: caricamento gare nuove..." if calendar else "Scaricamento calendario automatico dalla FCI...")
-        fresh_calendar = scrape_calendar_fci(CURRENT_YEAR)
-        # Gare annullate o sparite dalla FCI/Members (data/calendar_exclude.json): non vanno riaggiunte e, se presenti, si tolgono
-        try:
-            with open(DATA_DIR / "calendar_exclude.json", "r", encoding="utf-8") as f:
-                _ex = json.load(f)
-        except Exception:
-            _ex = {}
-        _ex_ids, _ex_fci = set((_ex.get("ids") or {}).keys()), set((_ex.get("fci_ids") or {}).keys())
-        if _ex_ids or _ex_fci:
-            _n0 = len(calendar)
-            calendar = [g for g in calendar if g["id"] not in _ex_ids and str(g.get("fci_id") or "") not in _ex_fci]
-            fresh_calendar = [g for g in fresh_calendar if g["id"] not in _ex_ids and str(g.get("fci_id") or "") not in _ex_fci]
-            if _n0 != len(calendar): print(f"Calendario: {_n0 - len(calendar)} gare escluse (annullate/sparite) tolte.")
+        fresh_calendar = []
+        for y in anni_calendario():
+            try:
+                fresh_calendar += scrape_calendar_fci(y)
+            except RuntimeError as e:
+                if y <= CURRENT_YEAR: raise
+                print(f"Calendario {y} non letto, si riprova al prossimo giro: {e}")   # la stagione in vista va aggiornata lo stesso
+        fresh_calendar = [g for g in fresh_calendar if _valida(g)]
         existing_ids = {g["id"] for g in calendar}
         existing_by_fci = {g["fci_id"]: g for g in calendar if g.get("fci_id")}
         added = renamed = 0
@@ -1227,10 +1308,10 @@ async def run_cycle():
         try:
             with open(results_path, "r", encoding="utf-8") as f:
                 all_results = json.load(f)
-            # La stagione live contiene SOLO l'anno corrente. Al rollover (1° gennaio)
-            # i risultati dell'anno precedente vengono esclusi dal set live: restano
-            # comunque congelati in data/seasons/{anno}/. Così live = stagione in corso
-            # e ogni archivio resta monostagione.
+            if not all_results and not cambio:   # data/ svuotata per errore: si riparte dall'archivio della stagione
+                all_results = _leggi_json(DATA_DIR / "seasons" / str(CURRENT_YEAR) / "results_raw.json", [])
+            # In data/ sta SOLO la stagione in vista: al cambio (primi risultati del nuovo anno) quelli
+            # dell'anno prima restano congelati in data/seasons/{anno}/ e ogni archivio resta monostagione.
             _before = len(all_results)
             all_results = [r for r in all_results if str(r.get("data", "")).startswith(str(CURRENT_YEAR))]
             if len(all_results) != _before:
@@ -1289,11 +1370,15 @@ async def run_cycle():
 
     for label, url in RISULTATI_URLS.items():
         print(f"Scraping [{label}]...")
-        soup, _ = get_page(url, SESSION)
+        # Al cambio di stagione si usa la pagina che l'ha fatto scattare: rileggerla potrebbe dare una pagina vuota
+        soup = PAGINE_LETTE.get(url) if cambio else get_page(url, SESSION)[0]
         if not soup: continue
+        PAGINE_LETTE[url] = soup
 
         POSIZIONI_MANCANTI.clear()
         new_results, excluded_gara_ids = parse_risultati_page(soup, cal_by_date, existing_ids)
+        if anno > CURRENT_YEAR:
+            nuovo_anno = primi_risultati(soup, cal_by_date, anno) or nuovo_anno
         with open(DATA_DIR / "posizioni_mancanti.json", "w", encoding="utf-8") as f:
             json.dump(sorted(POSIZIONI_MANCANTI.values(), key=lambda x: (x["data"], x["gara_id"]), reverse=True), f, ensure_ascii=False, indent=1)
 
@@ -1328,6 +1413,9 @@ async def run_cycle():
                     "tipo": res["tipo"], "moltiplicatore": res["moltiplicatore"],
                     "km": res.get("km", ""), "media": res.get("media", ""),
                 }
+
+    if cambio and not all_results:
+        raise SystemExit(f"Nessun risultato {CURRENT_YEAR} da mostrare: il cambio di stagione si riprova al prossimo giro.")
 
     for g in calendar:
         if g["id"] not in races_map:
@@ -1372,7 +1460,7 @@ async def run_cycle():
     for code, rows in a_rank.items():
         old_path = DATA_DIR/f"rankings/{code}.json"
         old_map = {}
-        if old_path.exists():
+        if old_path.exists() and not cambio:   # al cambio di stagione il file vecchio e' dell'anno prima
             try:
                 with open(old_path, "r", encoding="utf-8") as f:
                     old_data = json.load(f)
@@ -1408,7 +1496,7 @@ async def run_cycle():
         wj(season_dir / "results_raw.json", clean_results)
         wj(season_dir / "athletes.json", athletes)
         wj(season_dir / "teams.json", teams)
-        wj(season_dir / "calendar.json", calendar)
+        wj(season_dir / "calendar.json", [g for g in calendar if g["data"].startswith(f"{CURRENT_YEAR}-")])
         for code, rows in a_rank.items(): wj(season_dir / f"rankings/{code}.json", rows)
         for code, rows in t_rank.items(): wj(season_dir / f"team_rankings/{code}.json", rows)
         n_races = len({r.get("gara_id") for r in clean_results if r.get("gara_id")})
@@ -1419,10 +1507,11 @@ async def run_cycle():
             "n_athletes": len(athletes),
             "n_teams": len(teams),
             "n_races": n_races,
+            "manuali_contati": sorted(set(EXTRA_MANUAL_IDS)),   # il sito aggiunge da solo le altre, anche ad anno chiuso
         })
         # Indice delle stagioni disponibili (per il selettore stagione nel frontend)
         seasons_root = DATA_DIR / "seasons"
-        available = sorted([p.name for p in seasons_root.iterdir() if p.is_dir() and p.name.isdigit()])
+        available = sorted([p.name for p in seasons_root.iterdir() if p.is_dir() and p.name.isdigit() and int(p.name) <= CURRENT_YEAR])
         wj(seasons_root / "index.json", {
             "current": CURRENT_YEAR,
             "seasons": available,
@@ -1433,6 +1522,7 @@ async def run_cycle():
         print(f"[ARCHIVIO] Errore salvataggio snapshot stagionale: {e}")
 
     print(f"\nCiclo completato: {len(all_results)} risultati totali.")
+    return nuovo_anno
 
 async def main():
     parser = argparse.ArgumentParser(description="Scraper Italiacrit Continuo")

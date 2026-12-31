@@ -14,7 +14,7 @@ test('le regole copiate sono uguali a quelle di app.js', () => {
   const cost = (nome) => { const i = app.search(new RegExp(`^ *const ${nome} = `, 'm')); assert.ok(i >= 0, nome); return app.slice(i, app.indexOf(';\n', i) + 1); };
   const fn = (nome) => { const i = app.indexOf(`\nfunction ${nome}(`); assert.ok(i >= 0, nome); return app.slice(i, app.indexOf('\n}\n', i) + 3); };
   const nomi = ['BASEPTS', 'NATION_ISO', 'ITALIAN_REGIONS', 'REGION_ALIASES', 'ATHLETE_GENDER_FIXES', 'SURNAME_PARTICLES', '_FEMALE_GIVEN_NAMES', 'POSTI_GARE_MISTE', 'TIPI_GARA'];
-  const pagina = vm.runInNewContext(`let globalData = null, _athleteHomeCat = {};${nomi.map(cost).join('\n')}${['multFromType', '_catBand', '_buildAthleteHomeCats', 'getRankingFileCode'].map(fn).join('')}
+  const pagina = vm.runInNewContext(`let globalData = null, _athleteHomeCat = {}; const _anniHome = new WeakMap(), _homePerAnno = {};${nomi.map(cost).join('\n')}${['multFromType', '_catBand', '_buildAthleteHomeCats', '_homeCatDi', 'getRankingFileCode'].map(fn).join('')}
     ;({ ${nomi.join(', ')}, multFromType, codici: rows => { _buildAthleteHomeCats(rows); return rows.map(r => getRankingFileCode(r)); } })`);
   const piatto = (x) => JSON.stringify(Object.prototype.toString.call(x) === '[object Set]' ? [...x] : x);
   for (const n of nomi.slice(0, -1)) assert.strictEqual(piatto(_interni[n]), piatto(pagina[n]), n);

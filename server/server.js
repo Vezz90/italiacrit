@@ -606,10 +606,12 @@ async function _cicSitemapAthletes() {
     omoFetchAll('manual_athletes', 'atleta_id', 'atleta_id', conId),
     readDataJsonFromGH('athletes.json'),
   ]);
+  const passati = new Set();   // atleti delle stagioni archiviate: sono gia' nella sitemap delle pagine
+  for (const y of await _stagioniPassate()) for (const [id, a] of Object.entries((await readDataJsonFromGH(`seasons/${y}/athletes.json`).catch(() => null)) || {})) if (a?.risultati?.length) passati.add(id);
   const conScheda = new Set(manuali.map(r => r.atleta_id));
   const aliases = readDataJson('atleti_alias.json') || {};
   const ids = [...new Set(storici.map(r => r.atleta_id))]
-    .filter(id => id && !Object.hasOwn(aliases, id) && conScheda.has(id) && !(athletes?.[id]?.risultati || []).length).sort();
+    .filter(id => id && !Object.hasOwn(aliases, id) && conScheda.has(id) && !(athletes?.[id]?.risultati || []).length && !passati.has(id)).sort();
   if (ids.length) _cicSmAth = { ts: Date.now(), ids };
   return ids;
 }
@@ -835,23 +837,36 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
       urls.push({ loc: `${CANONICAL}/atleta/${encodeURIComponent(id)}`, priority: '0.7', changefreq: 'weekly', lastmod: lastOf(a.risultati) });
     }
     const garaDate = new Map();
-    for (const r of (resultsRaw || [])) {
+    const _metti = righe => { for (const r of (righe || [])) {
       if (!r.gara_id) continue;
       const d = r.data || '';
       if (!garaDate.has(r.gara_id) || d > garaDate.get(r.gara_id)) garaDate.set(r.gara_id, d);
+    } };
+    _metti(resultsRaw);
+    // stagioni archiviate con dati propri (dal 2026): gare, atleti e squadre restano in elenco anche dopo il cambio di stagione
+    const passate = { cal: [], teams: {} }, giaAtleti = new Set(Object.keys(athletes || {}).filter(id => athletes[id]?.risultati?.length));
+    for (const y of await _stagioniPassate(stradaLib.annoInVista(resultsRaw))) {
+      const [c, r, at, sq] = await Promise.all(['calendar', 'results_raw', 'athletes', 'teams'].map(f => readDataJsonFromGH(`seasons/${y}/${f}.json`).catch(() => null)));
+      _metti(r);
+      passate.cal.push(...(c || []));
+      for (const [id, a] of Object.entries(at || {})) if (!giaAtleti.has(id) && !Object.hasOwn(aliases, id) && a?.risultati?.length) {
+        giaAtleti.add(id);
+        urls.push({ loc: `${CANONICAL}/atleta/${encodeURIComponent(id)}`, priority: '0.6', changefreq: 'monthly', lastmod: lastOf(a.risultati) });
+      }
+      for (const [id, t] of Object.entries(sq || {})) if (t?.risultati?.length && !(teams?.[id]?.risultati || []).length && !passate.teams[id]) passate.teams[id] = t;
     }
     // ciclocross: gare di tutte le stagioni e corridori che non sono gia' in elenco
     try {
       const gareCx = new Map(), atletiCx = new Map();
       for (const r of await _cxTutte()) {
         if (!gareCx.has(r.gara_id)) gareCx.set(r.gara_id, r.data);
-        if (r.atleta_id && !Object.hasOwn(aliases, r.atleta_id) && !(athletes?.[r.atleta_id]?.risultati || []).length && !(atletiCx.get(r.atleta_id) > r.data)) atletiCx.set(r.atleta_id, r.data);
+        if (r.atleta_id && !Object.hasOwn(aliases, r.atleta_id) && !giaAtleti.has(r.atleta_id) && !(atletiCx.get(r.atleta_id) > r.data)) atletiCx.set(r.atleta_id, r.data);
       }
       for (const [gid, d] of gareCx) urls.push({ loc: `${CANONICAL}/gara/${encodeURIComponent(gid)}`, priority: '0.5', changefreq: 'monthly', lastmod: d });
       for (const [id, d] of atletiCx) urls.push({ loc: `${CANONICAL}/atleta/${encodeURIComponent(id)}`, priority: '0.5', changefreq: 'weekly', lastmod: d });
     } catch (_) { /* senza ciclocross: resta il resto */ }
     // foto e video delle gare (sitemap immagini/video): Google non li vede nel codice della pagina, che li disegna con JavaScript
-    const calRaw = await readDataJsonFromGH('calendar.json').catch(() => null);
+    const calRaw = [...((await readDataJsonFromGH('calendar.json').catch(() => null)) || []), ...passate.cal];
     const mix = await _mediaIndex();
     const X = _ogHtmlEsc;
     const mediaXml = (ids, titleBase, pageLoc) => {
@@ -879,7 +894,7 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
       }
     } catch (_) { /* senza gare pro: resta il resto */ }
     try { for (const a of ((app.locals.redazionePub && await app.locals.redazionePub.pubblicati()) || [])) urls.push({ loc: `${CANONICAL}/articolo/${a.slug}`, priority: '0.7', changefreq: 'monthly', lastmod: String(a.pubblicata_il).slice(0, 10) }); } catch (_) { /* senza articoli */ }
-    for (const [id, tm] of Object.entries(teams || {})) {
+    for (const [id, tm] of [...Object.entries(teams || {}), ...Object.entries(passate.teams)]) {
       if (!id || _isNotRealTeam(id) || !(tm && tm.risultati && tm.risultati.length)) continue;
       urls.push({ loc: `${CANONICAL}/team/${encodeURIComponent(id)}`, priority: '0.6', changefreq: 'weekly', lastmod: lastOf(tm.risultati) });
     }
@@ -1499,6 +1514,32 @@ async function _relDati(id) {
   }
   return null;
 }
+// Calendario e risultati della stagione di un anno: quella in vista oppure il suo archivio (data/seasons/{anno}).
+// Dopo il cambio di stagione le gare dell'anno prima non sono piu' in calendar.json e results_raw.json.
+async function _datiAnno(anno, { fresh = false } = {}) {
+  const [calendar, resultsRaw] = await Promise.all([readDataJsonFromGH('calendar.json', { fresh }), readDataJsonFromGH('results_raw.json', { fresh })]);
+  const vista = stradaLib.annoInVista(resultsRaw);
+  if (anno && vista && String(anno) < vista && (await _stagioniPassate(vista)).includes(String(anno))) {
+    const [c, r] = await Promise.all([readDataJsonFromGH(`seasons/${anno}/calendar.json`), readDataJsonFromGH(`seasons/${anno}/results_raw.json`)]);
+    if (Array.isArray(r) && r.length) return [c || [], r];
+  }
+  return [calendar, resultsRaw];
+}
+const _datiStagioneGara = (id, opz) => _datiAnno((String(id || '').match(/_(\d{4})-\d{2}-\d{2}/) || [])[1], opz);
+// Anni archiviati prima di quello in vista, dal piu' recente
+async function _stagioniPassate(vista) {
+  if (!vista) vista = stradaLib.annoInVista(await readDataJsonFromGH('results_raw.json'));
+  const idx = await readDataJsonFromGH('seasons/index.json').catch(() => null);
+  return vista ? (idx?.seasons || []).map(String).filter(y => y < vista).sort().reverse() : [];
+}
+// Scheda di un atleta ('athletes') o di una squadra ('teams') che nella stagione in vista non ha ancora risultati: l'ultima d'archivio
+async function _schedaPassata(file, id) {
+  for (const y of await _stagioniPassate()) {
+    const dati = await readDataJsonFromGH(`seasons/${y}/${file}.json`).catch(() => null);
+    if (dati && Object.hasOwn(dati, id)) return { anno: y, scheda: dati[id], dati };
+  }
+  return null;
+}
 async function _datiGara(id, calendar, resultsRaw) {
   const strada = { cal: _findCalEntryForNativeGaraId(calendar, id), resultsRaw, calendar };
   if (/^REL_/.test(id)) return (await _relDati(id).catch(() => null)) || strada;
@@ -1563,7 +1604,7 @@ async function _disciplinaParallela(atletaId, genere, data, garaCx) {
     }
     const anno = Number(data.slice(0, 4)) - (Number(data.slice(5, 7)) < 7 ? 1 : 0);   // a gennaio la strada e' quella dell'anno prima
     const corr = await _getResultCorrections().catch(() => ({ garaCorrections: {}, risultatoCorrections: {}, excludedIds: new Set() }));
-    const raw = await _mergeManualResultsIntoRaw(_applyResultCorrections(await readDataJsonFromGH('results_raw.json'), corr));
+    const raw = await _mergeManualResultsIntoRaw(_applyResultCorrections((await _datiAnno(anno))[1], corr));
     const righe = raw.filter(r => suo(r) && String(r.data).startsWith(String(anno))).map(riga);
     const { data: pcs } = await supabase.from('pcs_results').select('data, posizione, gara_name, country, pcs_race_slug').eq('atleta_id', atletaId).eq('season', anno).lte('data', data);
     for (const r of _pcsSoloStrada(pcs)) if (!(r.gara_name || '').includes('(NAT)')) righe.push({ data: r.data, posizione: Number(r.posizione) || 0, gara: r.gara_name, campionato: null });
@@ -1783,10 +1824,7 @@ app.get('/og/gara/:id', async (req, res) => {
   if (!OG_BOT_RE.test(req.headers['user-agent'] || '')) {
     return res.redirect(302, `${SITE_URL}/gara/${encodeURIComponent(id)}`);
   }
-  const [calRaw, resultsRaw] = await Promise.all([
-    readDataJsonFromGH('calendar.json'),
-    readDataJsonFromGH('results_raw.json'),
-  ]);
+  const [calRaw, resultsRaw] = await _datiStagioneGara(id);
   // Il calendario usa l'id SENZA suffisso categoria/genere (es. "..._2026-07-05"),
   // mentre il gara_id reale scrapato di solito ce l'ha ("..._2026-07-05_ELI_M");
   // condividendo dalla pagina di una gara già scrapata l'id nell'URL è quello
@@ -2416,10 +2454,7 @@ function _stripSocialExtrasForPage(text) {
 }
 
 async function _fetchCalAndResultsFor(id, { fresh = false } = {}) {
-  const [calRaw, resultsRaw] = await Promise.all([
-    readDataJsonFromGH('calendar.json', { fresh }),
-    readDataJsonFromGH('results_raw.json', { fresh }),
-  ]);
+  const [calRaw, resultsRaw] = await _datiStagioneGara(id, { fresh });
   return _datiGara(id, calRaw, resultsRaw);
 }
 
@@ -2602,7 +2637,7 @@ app.get('/og/atleta/:id', async (req, res) => {
     readDataJsonFromGH('athletes.json'),
     readDataJsonFromGH('results_raw.json'),
   ]);
-  const ath      = (athletes || {})[id] || {};
+  const ath      = (athletes || {})[id] || (await _schedaPassata('athletes', id))?.scheda || {};
   const title    = `${ath.cognome||''} ${ath.nome||''}`.trim() || id;
   const cat      = _OG_CAT_MAP[ath.categoria] || ath.categoria || '';
   const parts    = [cat, ath.team_attuale].filter(Boolean);
@@ -2641,7 +2676,7 @@ app.get('/og/team/:id', async (req, res) => {
     readDataJsonFromGH('teams.json'),
     readDataJsonFromGH('athletes.json'),
   ]);
-  const team  = (teams || {})[id] || {};
+  const team  = (teams || {})[id] || (await _schedaPassata('teams', id))?.scheda || {};
   const title = team.nome || id.replace(/_/g,' ');
   const roster = Object.values(athletes || {}).filter(a => a.team_id === id)
     .sort((a, b) => (b.punti_totali || 0) - (a.punti_totali || 0));
@@ -5411,10 +5446,10 @@ function triggerScrapeWorkflow(file = 'scrape.yml') {   // scrape.yml (strada) o
   req.end();
 }
 
-// Un giro ogni 30 minuti nella stagione: strada marzo-ottobre, ciclocross settembre-febbraio (FCI e SegreteriaGare)
+// Un giro ogni 30 minuti nella stagione: strada febbraio-ottobre, ciclocross settembre-febbraio (FCI e SegreteriaGare)
 function avviaScrapeDiStagione() {
   const now = Date.now(), month = new Date().getMonth() + 1, MEZZORA = 30 * 60 * 1000;
-  if (month >= 3 && month <= 10 && now - _lastScrapeTrigger >= MEZZORA) { _lastScrapeTrigger = now; triggerScrapeWorkflow(); }
+  if (month >= 2 && month <= 10 && now - _lastScrapeTrigger >= MEZZORA) { _lastScrapeTrigger = now; triggerScrapeWorkflow(); }
   if ((month >= 9 || month <= 2) && now - _lastCxTrigger >= MEZZORA) { _lastCxTrigger = now; triggerScrapeWorkflow('cx-import.yml'); }
 }
 
@@ -6658,6 +6693,8 @@ async function _fetchAllPcsResultRiders() {
   if (!supabase) return [];
   const all = [];
   const PAGE = 1000;
+  // stagione in vista, non l'anno solare: a gennaio il sito mostra ancora quella appena finita
+  const _cy = Number(stradaLib.annoInVista(await readDataJsonFromGH('results_raw.json').catch(() => null))) || new Date().getFullYear();
   for (let from = 0; ; from += PAGE) {
     // Il roster "extra" descrive gli atleti di OGGI: le gare dell'archivio storico (CIC_*) e quelle di stagioni passate (data nel gara_id)
     // sono state importate da PCS con tutti i partecipanti, ma non devono far comparire corridori di anni fa nel roster della squadra di allora.
@@ -6666,7 +6703,6 @@ async function _fetchAllPcsResultRiders() {
       .not('atleta_id', 'is', null).not('gara_id', 'like', 'CIC\\_%').range(from, from + PAGE - 1);
     if (error) throw error;
     if (!data || !data.length) break;
-    const _cy = new Date().getFullYear();
     for (const r of data) {
       const yr = parseInt(((String(r.gara_id || '')).match(/(\d{4})-\d{2}-\d{2}/) || [])[1] || '0', 10);
       if (yr && yr < _cy) continue;
@@ -6684,13 +6720,29 @@ async function _fetchAllAtletaTeamOverrides() {
   const PAGE = 1000;
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
-      .from('entity_overrides').select('entity_id, field, new_value')
+      .from('entity_overrides').select('entity_id, field, new_value, created_at')
       .eq('entity_type', 'atleta').in('field', ['team', 'team_id']).range(from, from + PAGE - 1);
     if (error) throw error;
     if (!data || !data.length) break;
-    for (const o of data) { (map[o.entity_id] ||= {})[o.field] = o.new_value; }
+    for (const o of data) {
+      const v = (map[o.entity_id] ||= {});
+      v[o.field] = o.new_value;
+      const anno = Number(String(o.created_at || '').slice(0, 4));
+      if (anno) v.anno = Math.max(v.anno || 0, anno);
+    }
     if (data.length < PAGE) break;
   }
+  return _segnaSquadrePassate(map);
+}
+// Una squadra scelta a mano in una stagione passata non deve coprire il nuovo club: se la FCI ora da' l'atleta in una squadra
+// diversa da quella dell'anno prima, la scelta e' `passata` e vale solo per l'archivio.
+async function _segnaSquadrePassate(map) {
+  const vista = Number(stradaLib.annoInVista(await readDataJsonFromGH('results_raw.json').catch(() => null)));
+  const vecchie = Object.entries(map).filter(([, v]) => vista && v.anno && v.anno < vista);
+  if (!vecchie.length) return map;
+  const [y] = await _stagioniPassate(String(vista));
+  const [ora, prima] = await Promise.all([readDataJsonFromGH('athletes.json').catch(() => null), y ? readDataJsonFromGH(`seasons/${y}/athletes.json`).catch(() => null) : null]);
+  for (const [id, v] of vecchie) if (ora?.[id]?.risultati?.length && prima?.[id] && ora[id].team_id !== prima[id].team_id) v.passata = true;
   return map;
 }
 
@@ -14381,7 +14433,7 @@ async function _generateGaraOgBuffer(garaId, adjust) {
   // Prima i dati completi (con gli arrivi inseriti a mano e le correzioni). Se il database e' lento, una categoria di
   // ciclocross con ordine d'arrivo ufficiale resta condivisibile, ma la grafica si rifa dopo poco.
   const completi = (async () => {
-    const [calendar, results] = await Promise.all([readDataJsonFromGH('calendar.json'), readDataJsonFromGH('results_raw.json')]);
+    const [calendar, results] = await _datiStagioneGara(garaId);
     return _datiGara(garaId, calendar || [], results || []);
   })();
   completi.catch(() => {});
@@ -14570,7 +14622,7 @@ app.get('/api/gara-photo-focus/:id', _garaFocusLimiter, async (req, res) => {
     let cached = _garaFocusCache.get(id);
     if (!cached || cached.expires <= Date.now()) {
       cached = { expires: Date.now() + 120000, pending: (async () => {
-        const calendar = (await readDataJsonFromGH('calendar.json')) || [];
+        const calendar = (await _datiStagioneGara(id))[0] || [];
         const cal = _findCalEntryForNativeGaraId(calendar, id);
         const photo = await _findGaraPhotoSource(id, cal, false);
         const focus = photo ? await _trovaSoggettoGara(await _fetchRawImageBuffer(photo.source, { tries: 1, timeout: 4200 })) : null;
@@ -14593,10 +14645,11 @@ app.get('/api/gara-photo-focus/:id', _garaFocusLimiter, async (req, res) => {
 async function _generateGaraIgBuffer(garaId, fmt, adjust) {
   const sharp = require('sharp');
   const { W, H, photoH } = IG_FORMATS[fmt];
-  const calendar = (await readDataJsonFromGH('calendar.json')) || [];
+  const [calG, resG] = await _datiStagioneGara(garaId);
+  const calendar = calG || [];
   const cal = _findCalEntryForNativeGaraId(calendar, garaId);
   const title = cal?.nome || garaId.replace(/_\d{4}-\d{2}-\d{2}.*$/, '').replace(/_/g, ' ');
-  let resultsRaw = (await readDataJsonFromGH('results_raw.json')) || [];
+  let resultsRaw = resG || [];
   resultsRaw = await _mergeManualResultsIntoRaw(resultsRaw);
   const results = await _resolveGaraResults(garaId, cal, resultsRaw, calendar);
   const first = results[0];
@@ -15298,9 +15351,7 @@ async function _getHeadMetaFor(type, id) {
           list ? `<h2>Ordine d’arrivo</h2><ol style="padding-inline-start:2rem">${list}</ol>` : ''),
       };
     }
-    const [calRaw, resultsRaw] = await Promise.all([
-      readDataJsonFromGH('calendar.json'), readDataJsonFromGH('results_raw.json'),
-    ]);
+    const [calRaw, resultsRaw] = await _datiStagioneGara(id);
     const cal = _findCalEntryForNativeGaraId(calRaw, id);
     const { results, title, desc, raceName, raceDate, luogo } = await _buildGaraNarrative(id, cal, resultsRaw, calRaw);
     if (!results.length && !cal) return _metaCxGara(id).catch(() => null);
@@ -15323,6 +15374,7 @@ async function _getHeadMetaFor(type, id) {
   if (type === 'atleta') {
     const athletes = await readDataJsonFromGH('athletes.json');
     let ath = (athletes || {})[id];
+    if (!ath?.risultati?.length) ath = (await _schedaPassata('athletes', id))?.scheda || ath;
     if (!ath && supabase) {
       // profilo creato dagli import PCS (professionisti, stranieri, storici): ha comunque la sua pagina vera
       const { data: pr } = await supabase.from('entity_overrides').select('new_value').eq('entity_type', 'pcs_atleta').eq('entity_id', id).eq('field', 'profile').maybeSingle();
@@ -15380,10 +15432,14 @@ async function _getHeadMetaFor(type, id) {
     };
   }
   if (type === 'team') {
-    const [teams, athletes] = await Promise.all([
+    let [teams, athletes] = await Promise.all([
       readDataJsonFromGH('teams.json'), readDataJsonFromGH('athletes.json'),
     ]);
     let team = (teams || {})[id];
+    if (!team?.risultati?.length) {
+      const prima = await _schedaPassata('teams', id);
+      if (prima) { team = prima.scheda; athletes = await readDataJsonFromGH(`seasons/${prima.anno}/athletes.json`); }
+    }
     let arch = null;
     if (!team) {
       // squadra dell'archivio (anni passati): non e' in teams.json ma la sua pagina c'e'. Il testo viene dall'indice delle classifiche storiche.

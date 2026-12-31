@@ -63,7 +63,6 @@ if hasattr(signal, 'SIGALRM'):
 DATA_DIR = Path(__file__).parent.parent / "data"
 CALENDAR_FILE = DATA_DIR / "calendar.json"
 DETAILS_FILE = DATA_DIR / "race_details.json"
-YEAR = 2026
 
 # Disabilita verifica SSL
 ctx = ssl.create_default_context()
@@ -463,18 +462,16 @@ def scrape_all_details():
     with open(CALENDAR_FILE, 'r', encoding='utf-8') as f:
         calendar = json.load(f)
 
-    # 1. Estrarre tutti i mesi presenti nel calendario
-    mesi_da_cercare = set()
-    for c in calendar:
-        mesi_da_cercare.add(int(c["data"].split("-")[1]))
+    # 1. Estrarre tutti i mesi presenti nel calendario (che a cavallo d'anno contiene due stagioni)
+    mesi_da_cercare = {(int(c["data"][:4]), int(c["data"][5:7])) for c in calendar}
 
     # 2. Mappare race_id per ogni mese
     fci_races_map = {} # (data_iso, norm_name) -> raceid
     print("Cerco raceid sul sito FCI...")
-    for mese in sorted(mesi_da_cercare):
-        print(f"  -> Mese {mese:02d}...")
+    for anno, mese in sorted(mesi_da_cercare):
+        print(f"  -> Mese {mese:02d}/{anno}...")
         for pagina in range(1, 50):
-            url = f"https://www.federciclismo.it/ricerca-gare/?site=strada_it&mese={mese:02d}&anno2={YEAR}&pagina={pagina}"
+            url = f"https://www.federciclismo.it/ricerca-gare/?site=strada_it&mese={mese:02d}&anno2={anno}&pagina={pagina}"
             html = fetch_html(url)
             if not html: break
             
@@ -632,6 +629,14 @@ def scrape_all_details():
     with open(DETAILS_FILE, 'w', encoding='utf-8') as f:
         json.dump(details_map, f, indent=2, ensure_ascii=False)
     print(f"Calendario finale (post-divisione tappe): {len(calendar)} gare in {CALENDAR_FILE}")
+    # Anche l'archivio della stagione in vista prende le tappe divise: dopo il cambio di stagione vale quello
+    try:
+        with open(DATA_DIR / "seasons" / "index.json", 'r', encoding='utf-8') as f:
+            stagione = str(json.load(f)["current"])
+        with open(DATA_DIR / "seasons" / stagione / "calendar.json", 'w', encoding='utf-8') as f:
+            json.dump([c for c in calendar if c["data"].startswith(stagione + "-")], f, indent=2, ensure_ascii=False)
+    except (OSError, ValueError, KeyError) as e:
+        print(f"Archivio calendario non aggiornato: {e}")
 
     # Salva file per categoria (subset del principale)
     cat_key_map = {

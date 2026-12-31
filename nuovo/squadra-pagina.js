@@ -42,12 +42,16 @@
 
   // ---------- stagioni in cui la squadra c'e', per specialita ----------
   let annoStrada = '';
+  // stagioni concluse con i dati del sito (dal 2026): stanno in data/seasons, non nell'archivio di ciclismo.info
+  const stagioniChiuse = async () => { await loadSeasonsIndex(); return _availableSeasonYears().filter(y => Number(y) < Number(annoStrada)); };
   async function stagioni() {
     const s = { strada: new Set(), ciclocross: {} };
     const G = stradaGd(), t = G && G.teams[id];
     if (!document.body.classList.contains('disc-cx')) annoStrada = String(_loadedSeasonYear());
     if (t && ((t.risultati || []).length || (t.atleti || []).length) && annoStrada) s.strada.add(annoStrada);
+    if (t && !(t.risultati || []).length) s.senzaGare = annoStrada;   // solo la rosa: la pagina si apre sull'ultima stagione corsa
     if (!document.body.classList.contains('disc-cx')) (await _histClubYears(id).catch(() => [])).forEach(y => s.strada.add(String(y)));
+    if (!document.body.classList.contains('disc-cx')) for (const y of await stagioniChiuse()) if ((((await loadSeasonTeams(y))[id] || {}).risultati || []).length) s.strada.add(y);
     Object.keys((window._ciclismoTeamStoricoCache || {})[id] || {}).forEach(y => s.strada.add(String(y)));
     if (window.CX) (await window.CX.storia().catch(() => [])).forEach(x => { const q = x.gd.teams[id]; if (q && (q.risultati || []).length) s.ciclocross[String(x.anno)] = x; });
     return s;
@@ -65,6 +69,10 @@
       const t = G.teams[id]; if (!t) return null;
       const rank = Object.fromEntries(RANKING_CODES.map(c => [c, classificaSquadre(G, c)]));   // gli stessi punti della pagina Classifica
       return { team: t, atleti: G.athletes, righe: t.risultati || [], rank, corrente: true, tutti: G.resultsRaw };
+    }
+    if (annoStrada && (await stagioniChiuse()).includes(y)) {
+      const { gd } = await _preparaStagione(Number(y)), t = gd.teams[id]; if (!t) return null;
+      return { team: t, atleti: gd.athletes, righe: t.risultati || [], rank: Object.fromEntries(RANKING_CODES.map(c => [c, classificaSquadre(gd, c)])), tutti: gd.resultsRaw };
     }
     if (!document.body.classList.contains('disc-cx') && (await _histClubYears(id).catch(() => [])).includes(Number(y))) {
       const h = await _histSeason(id, y);
@@ -322,7 +330,7 @@
     const vicini = i < 0 ? [] : q.lista.slice(Math.max(0, i - 2), Math.max(0, i - 2) + 5);
     const classifica = card(`Classifica ${e_(catLabel(cat))}`, vicini.length ? `<table><tr><th>#</th><th>Squadra</th><th class="dx">Punti</th></tr>${vicini.map(r => `<tr class="${r.team_id === id ? 'io' : ''}"><td>${e_(r.pos)}</td><td class="gara"><a href="#/team/${e_(encodeURIComponent(r.team_id))}"><b>${e_(bello(r.team_nome || r.team_id))}</b></a></td><td class="dx"><b>${num(r.punti)}</b></td></tr>`).join('')}</table>` : '<p class="vuoto">Non risulta in classifica in questa stagione.</p>', '', vicini.length ? `<a class="link" href="#/classifica/${e_(cat)}/team">Completa →</a>` : '');
     const andamento = q.andamento.length >= 2
-      ? `<section class="card conchart"><div class="testa"><h2>Andamento in classifica</h2>${nota('dopo ogni gara')}</div><div class="tela" id="classchart"></div><div class="sintesi"><span>${q.storico ? 'finale' : 'oggi'} <b>${q.andamento.at(-1).y}°</b></span><span>migliore <b>${Math.min(...q.andamento.map(x => x.y))}°</b></span><span>peggiore <b>${Math.max(...q.andamento.map(x => x.y))}°</b></span></div><div class="dettaglio nota">Tocca un punto per vedere la gara</div></section>`
+      ? `<section class="card conchart"><div class="testa"><h2>Andamento in classifica</h2>${nota('dopo ogni gara')}</div><div class="tela" id="classchart"></div><div class="sintesi"><span>${q.storico || (disc === 'strada' && !q.corrente) ? 'finale' : 'oggi'} <b>${q.andamento.at(-1).y}°</b></span><span>migliore <b>${Math.min(...q.andamento.map(x => x.y))}°</b></span><span>peggiore <b>${Math.max(...q.andamento.map(x => x.y))}°</b></span></div><div class="dettaglio nota">Tocca un punto per vedere la gara</div></section>`
       : card('Andamento in classifica', '<p class="vuoto">Dati insufficienti per questa stagione.</p>');
     const P = V.prima;
     const confronto = P ? card(`Rispetto al ${chiaveDi(disc, P.anno)}`, `<table><tr><th></th><th class="dx">${et}</th><th class="dx">${chiaveDi(disc, P.anno)}</th><th class="dx">Diff.</th></tr>${[['Vittorie', q.v, P.q.v], ['Podi', q.v + q.s + q.t, P.q.v + P.q.s + P.q.t], ['Nei primi 10', q.v + q.s + q.t + q.dieci, P.q.v + P.q.s + P.q.t + P.q.dieci], ...(!!q.storico === !!P.q.storico ? [['Punti', q.punti, P.q.punti]] : [])].map(([n, u, v]) => `<tr><td><b>${n}</b></td><td class="dx"><b>${num(u)}</b></td><td class="dx">${num(v)}</td><td class="dx ${u > v ? 'su' : u < v ? 'giu' : ''}">${u === v ? '=' : (u > v ? '+' : '−') + num(Math.abs(u - v))}</td></tr>`).join('')}</table>`, 'tutta', nota(e_(catLabel(cat)) + ', tutte le gare')) : '';
@@ -479,7 +487,7 @@
     const S = await unaVolta('s|' + mio + '|' + (stradaGd() ? 1 : 0), stagioni);
     const anni = [...new Set([...S.strada, ...Object.keys(S.ciclocross)])].sort().reverse();
     if (!anni.length) anni.push(String(new Date().getFullYear()));
-    if (anno === null) { anno = anni[0]; disc = S.strada.has(anno) ? 'strada' : S.ciclocross[anno] ? 'ciclocross' : 'strada'; }
+    if (anno === null) { anno = anni.find(y => y !== S.senzaGare) || anni[0]; disc = S.strada.has(anno) ? 'strada' : S.ciclocross[anno] ? 'ciclocross' : 'strada'; }
     if (!anni.includes(anno)) anno = anni[0];
     const due = {};
     for (const k of Object.keys(NOMI)) {

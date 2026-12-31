@@ -182,7 +182,7 @@ function schedaAndamento(p,d,a){
   const gare=(d.andamento||[]).length>=2;
   if(!gare)return `<section class="card"><div class="testa"><h2>Andamento in classifica</h2></div><p class="vuoto">${d.pos?'Dati insufficienti per questa stagione.':'Non risulta in classifica in questa stagione.'}</p></section>`;
   let sotto='';
-  if(gare){const r=d.andamento.map(x=>x[1]);sotto=`<div class="sintesi"><span>${d.storico?'finale':'oggi'} <b>${r.at(-1)}°</b></span><span>migliore <b>${Math.min(...r)}°</b></span><span>peggiore <b>${Math.max(...r)}°</b></span></div><div class="dettaglio nota">Tocca un punto per vedere la gara</div>`}
+  if(gare){const r=d.andamento.map(x=>x[1]);sotto=`<div class="sintesi"><span>${d.storico||d.finale?'finale':'oggi'} <b>${r.at(-1)}°</b></span><span>migliore <b>${Math.min(...r)}°</b></span><span>peggiore <b>${Math.max(...r)}°</b></span></div><div class="dettaglio nota">Tocca un punto per vedere la gara</div>`}
   return `<section class="card conchart"><div class="testa"><h2>Andamento in classifica</h2><span class="nota">${d.storico&&disciplina==='strada'?'ricostruito':'dopo ogni gara'}</span></div><div class="tela" id="classchart" data-tipo="gare"></div>${sotto}</section>`;
 }
 function graficoClassifica(){
