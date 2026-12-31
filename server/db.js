@@ -1,4 +1,5 @@
 const { Pool } = require('pg');
+const { senzaSuperate } = require('./manuali-superati');
 const bcrypt    = require('bcryptjs');
 
 const DB_AVAILABLE = !!process.env.DATABASE_URL;
@@ -1209,9 +1210,9 @@ const queries = {
     all(`SELECT * FROM manual_results WHERE gara_id = $1 ORDER BY posizione`, [gara_id]),
 
   // solo strada; se la colonna disciplina mancasse (migrazione non riuscita) si legge come prima, tutto strada
-  getAllManualResults: () =>
+  getAllManualResults: async () => senzaSuperate(await
     all(`SELECT * FROM manual_results WHERE COALESCE(disciplina, 'strada') <> 'ciclocross' ORDER BY gara_id, posizione`)
-      .catch(e => { if (/disciplina/.test(e.message || '')) return all(`SELECT * FROM manual_results ORDER BY gara_id, posizione`); throw e; }),
+      .catch(e => { if (/disciplina/.test(e.message || '')) return all(`SELECT * FROM manual_results ORDER BY gara_id, posizione`); throw e; })),
 
   // solo i campi che servono per unire le righe ai dati del ciclocross (la rotta e pubblica)
   getCxManualResults: () =>

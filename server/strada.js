@@ -47,6 +47,34 @@ const ATHLETE_GENDER_FIXES = {
   'GEROLI_MAIRA':         { genere:'F', categoria:'ES2_F' },
   'VOLLERO_SUSANNA':      { genere:'F', categoria:'ES1_F' },
   'CANCEDDA_SORAYA':      { genere:'F', categoria:'AL_F' },
+  'SOLLA_LINDA':          { genere:'F', categoria:'ES1_F' },
+  'RANDAZZO_ERICA':       { genere:'F', categoria:'ES2_F' },
+};
+const POSTI_GARE_MISTE = {
+  '2_TROFEO_MASTANTUONI_SPORT_CITTA_DI_ROTONDI_GARA_UNICA_2026-09-27_ES1_F|SFERRAGATTA_EMANUELA': 2,
+  '10_COPPA_CITTA_DI_SILIQUA_GARA_UNICA_2026-09-20_ES1_F|SOLLA_LINDA': 1,
+  'TROFEO_UNIONE_DEI_COMUNI_PARTE_MONTIS_GARA_UNICA_2026-09-06_ES1_F|SOLLA_LINDA': 1,
+  'TROFEO_FOLK_FESTA_2026_GARA_UNICA_2026-07-19_ES1_F|SOLLA_LINDA': 1,
+  '1_TROFEO_CITTA_DI_SAN_SALVATORE_TELESINO_2026-07-12_ES1_F|SFERRAGATTA_EMANUELA': 1,
+  '1_TROFEO_CITTA_DI_SAN_SALVATORE_TELESINO_2026-07-12_ES1_F|MAZZA_CARMEN': 6,
+  'TROFEO_OZIERESE_GARA_UNICA_2026-07-12_ES1_F|SOLLA_LINDA': 1,
+  '2_COPPA_CITTA_DI_VILLANOVA_MONTELEONE_GARA_UNICA_2026-06-28_ES1_F|SOLLA_LINDA': 1,
+  'COPPA_BARORE_GIAGU_GARA_UNICA_CAMPIONATO_REGIONALE_STRADA_2026-06-14_ES1_F|SOLLA_LINDA': 2,
+  '10_TROFEO_ILARIO_ORMEZZANO_SAI_2026-06-14_ES1_F|GEROLI_MAIRA': 2,
+  'MEMORIAL_GUGLIELMO_BONATI_2026-06-02_ES1_F|VOLLERO_SUSANNA': 2,
+  '72_COPPA_MONTORO_GARA_UNICA_2026-05-31_ES1_F|SFERRAGATTA_EMANUELA': 2,
+  'COPPA_CITTA_DI_SERRAMANNA_GARA_UNICA_2026-05-31_ES1_F|SOLLA_LINDA': 1,
+  'COPPA_CITTA_DI_SERRAMANNA_GARA_UNICA_2026-05-31_ES2_F|CANCEDDA_SORAYA': 1,
+  'COPPA_COMUNE_DI_LOIRI_PORTO_SAN_PAOLO_GARA_UNICA_2026-05-17_ES1_F|SOLLA_LINDA': 1,
+  'MEMORIAL_QUIRINO_FARRIS_GARA_UNICA_2026-05-10_ES1_F|SOLLA_LINDA': 1,
+  '25_MEMORIAL_DIRIGENTI_DEL_PEDALE_RIMINESE_2026-05-10_ES1_F|DI_PARDO_BEATRICE': 2,
+  '1_COPPA_DELLE_BORGATE_GARA_UNICA_2026-05-03_ES1_F|SOLLA_LINDA': 1,
+  '19_TROFEO_MG_TUNING_GARA_UNICA_2026-04-26_ES1_F|SOLLA_LINDA': 1,
+  '19_TROFEO_MG_TUNING_GARA_UNICA_2026-04-26_ES2_F|CANCEDDA_SORAYA': 1,
+  'TROFEO_CITTA_DI_GUSPINI_GARA_UNICA_2026-04-12_ES1_F|SOLLA_LINDA': 1,
+  'TROFEO_DI_PASQUA_GARA_UNICA_2026-04-04_ES2_F|RANDAZZO_ERICA': 2,
+  'COPPA_CITTA_DI_OLBIA_GARA_UNICA_2026-03-29_ES1_F|SOLLA_LINDA': 1,
+  'COPPA_CITTA_DI_OLBIA_GARA_UNICA_2026-03-29_ES2_F|CANCEDDA_SORAYA': 1,
 };
 const SURNAME_PARTICLES = new Set([
   'DI','DE','DA','DEL','DELL','DELLA','DELLE','DELLO','DELLI','DEI','DEGLI',
@@ -65,6 +93,7 @@ const _FEMALE_GIVEN_NAMES = new Set([
   'LETIZIA','LIVIA','MANUELA','MARGHERITA','MARIKA','MIA','NADIA','OTTAVIA','PRISCILLA','RAFFAELLA',
   'ROSA','ROSSELLA','SABINA','SELENE','TANIA','TIZIANA','ZOE','CARMEN','EMANUELA','SORAYA','GIADA',
   'SONIA','MILENA','LOREDANA','GIOIA','LAVINIA','ANITA','EVA','ALMA',
+  'LINDA','ERICA','MAIRA','SUSANNA',
 ]);
 const _GARA_FIELD_ALIASES = { nome: ['nome_gara', 'gara'], cat: ['categoria', 'cat'] };
 const TIPI_GARA = { regionale: 1, nazionale: 2, internazionale: 3, campionato_regionale: 2, campionato_italiano: 3 };   // tipo -> moltiplicatore (multFromType)
@@ -177,20 +206,29 @@ function codiceClassifica(r, casa) {
   return /^[A-Z0-9]+_[MF]$/.test(r.categoria || '') ? r.categoria : null;
 }
 
+// Rifa posizioni e punti della gara femminile unendo chi c'era gia (`gia`) e chi arriva dalla gara mista (`arrivate`, in ordine)
+function unisciGaraFemminile(gia, arrivate) {
+  const ordine = [...gia].sort((a, b) => a.posizione - b.posizione);
+  for (const r of arrivate) {
+    const posto = gia.length ? POSTI_GARE_MISTE[r.gara_id + '|' + r.atleta_id] : 0;
+    if (posto) ordine.splice(posto - 1, 0, r); else ordine.push(r);
+  }
+  ordine.forEach((r, i) => { r.posizione = i + 1; r.punti_effettivi = (BASEPTS[i + 1] || 0) * (r.moltiplicatore || 1); });
+}
+
 // Gare miste pubblicate tutte al maschile: le ragazze passano nella loro gara e posizioni e punti si rifanno per genere
 function dividiGareMiste(rows) {
   const perGara = new Map();
-  for (const r of rows) if (/_M$/.test(r.gara_id || '')) (perGara.get(r.gara_id) || perGara.set(r.gara_id, []).get(r.gara_id)).push(r);
+  for (const r of rows) if (r.gara_id) (perGara.get(r.gara_id) || perGara.set(r.gara_id, []).get(r.gara_id)).push(r);
   const donna = r => r.genere === 'F' || fixCompoundSurname(r.cognome, r.nome).nome.toUpperCase().split(/\s+/).some(t => _FEMALE_GIVEN_NAMES.has(t));
   for (const [gid, righe] of perGara) {
+    if (!/_M$/.test(gid)) continue;
     const f = new Set(righe.filter(donna));
     if (!f.size || f.size === righe.length) continue;
     for (const r of f) { r.genere = 'F'; r.gara_id = gid.replace(/_M$/, '_F'); }
-    let posM = 0, posF = 0;
-    for (const r of righe.filter(x => Number.isFinite(x.posizione)).sort((a, b) => a.posizione - b.posizione)) {
-      r.posizione = r.genere === 'F' ? ++posF : ++posM;
-      r.punti_effettivi = (BASEPTS[r.posizione] || 0) * (r.moltiplicatore || 1);
-    }
+    const ranked = righe.filter(x => Number.isFinite(x.posizione)).sort((a, b) => a.posizione - b.posizione);
+    ranked.filter(r => r.genere !== 'F').forEach((r, i) => { r.posizione = i + 1; r.punti_effettivi = (BASEPTS[i + 1] || 0) * (r.moltiplicatore || 1); });
+    unisciGaraFemminile((perGara.get(gid.replace(/_M$/, '_F')) || []).filter(r => Number.isFinite(r.posizione)), ranked.filter(r => r.genere === 'F'));
   }
 }
 
@@ -308,4 +346,4 @@ function numeriStagione(dati, tipo, id) {
     corridori: new Set(perCat[codice].map(r => r.atleta_id).filter(Boolean)).size };
 }
 
-module.exports = { risultatiStrada, classifica, numeriStagione, normalizeRegion, _interni: { categorieAtleti, codiceClassifica, isSelectionTeamName, fixCompoundSurname, BASEPTS, NATION_ISO, ITALIAN_REGIONS, REGION_ALIASES, ATHLETE_GENDER_FIXES, SURNAME_PARTICLES, _FEMALE_GIVEN_NAMES, TIPI_GARA } };
+module.exports = { risultatiStrada, classifica, numeriStagione, normalizeRegion, _interni: { categorieAtleti, codiceClassifica, isSelectionTeamName, fixCompoundSurname, BASEPTS, NATION_ISO, ITALIAN_REGIONS, REGION_ALIASES, ATHLETE_GENDER_FIXES, SURNAME_PARTICLES, _FEMALE_GIVEN_NAMES, POSTI_GARE_MISTE, unisciGaraFemminile, TIPI_GARA } };

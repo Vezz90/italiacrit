@@ -101,14 +101,24 @@ FEMALE_FIRST_NAMES = {
     "MICHELA","MANUELA","SAMANTHA","JESSICA","VANESSA","DENISE","ERIKA","MELANIA",
     "GIADA","REGINA","VALERIA","VIRGINIA","CINZIA","TATIANA","KATIA","ILENIA",
     "SABRINA","TIZIANA","WILMA","ZAIRA","YLENIA","NADIA","MIRIAM","ELISABETTA","FIORELLA",
+    # 31/12/2026: stesse voci dell'elenco del sito (_FEMALE_GIVEN_NAMES in app.js). Chi mancava qui restava tra gli uomini,
+    # il sito la spostava dopo e la gara femminile finiva con due prime
+    "ALESSANDRA","ALMA","AMBRA","ANITA","AZZURRA","CARLOTTA","CARMEN","CELESTE","DEBORA","DILETTA","EMANUELA","EVA",
+    "GIOIA","IRIS","ISABEL","ISABELLA","LAVINIA","LUDOVICA","MARGHERITA","MARIKA","MARTA","MIA","MILENA","NINA",
+    "OTTAVIA","PERLA","PRISCILLA","RACHELE","RAFFAELLA","ROSSELLA","SABINA","SAMUELA","SELENE","SONIA","SORAYA",
+    "STELLA","TANIA","ZOE","LINDA","ERICA","MAIRA","SUSANNA",
 }
+PARTICELLE_COGNOME = {"DI","DE","DA","DEL","DELL","DELLA","DELLE","DELLO","DELLI","DEI","DEGLI"}
 
-def is_female_name(nome: str) -> bool:
+def is_female_name(nome: str, cognome: str = "") -> bool:
     """True se il nome di battesimo (primo termine, gestisce anche nomi
     composti tipo 'ALESSIO FORTUNATO' o 'MARIA GRAZIA') è inequivocabilmente
     femminile secondo FEMALE_FIRST_NAMES. Falso se sconosciuto — nessun
     cambiamento rispetto al comportamento precedente per i nomi non elencati."""
     n = (nome or "").strip().upper()
+    # cognome composto spezzato dalla fonte: "DI" + "PARDO BEATRICE" -> il nome e' BEATRICE (e in "DI" + "LUCIA NICCOLO'" e' NICCOLO')
+    if (cognome or "").strip().upper() in PARTICELLE_COGNOME and " " in n:
+        n = n.split(" ", 1)[1].strip()
     if not n:
         return False
     if n in FEMALE_FIRST_NAMES:
@@ -679,8 +689,8 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
                                     {"gara_id": gara_id, "nome": race_name_raw, "data": race_date, "cat": cat_code,
                                      "mancanti": posti_vuoti(posti_fci), "ultimo": max(posti_fci)}))
         if race_gender == "M":
-            male_rows   = [r for r in section_rows if not is_female_name(r["nome"])]
-            female_rows = [r for r in section_rows if is_female_name(r["nome"])]
+            male_rows   = [r for r in section_rows if not is_female_name(r["nome"], r["cognome"])]
+            female_rows = [r for r in section_rows if is_female_name(r["nome"], r["cognome"])]
         else:
             male_rows, female_rows = [], section_rows
 
@@ -751,6 +761,20 @@ def parse_risultati_page(soup: BeautifulSoup, calendar_map: dict, existing_ids: 
 # per non contarle due volte.
 EXTRA_MANUAL_IDS: list = []
 
+def senza_righe_superate(righe: list) -> list:
+    """Ordine d'arrivo corretto e reinserito: lo stesso corridore non puo' stare due volte nella stessa gara (anche tra
+    1° e 2° anno), vale l'ultima riga inserita. Escluse le prove a squadre. Uguale a server/manuali-superati.js."""
+    ultima = {}
+    def chiave(r):
+        gara = r.get("gara_id") or ""
+        if not r.get("atleta_id") or r.get("id") is None or "SQUADRE" in gara:
+            return None
+        return re.sub(r"_(ELI|JUN|AL|ES1|ES2)_[MF]$", "", gara) + "|" + r["atleta_id"]
+    for r in righe:
+        k = chiave(r)
+        if k: ultima[k] = max(ultima.get(k, 0), int(r["id"]))
+    return [r for r in righe if not chiave(r) or int(r["id"]) == ultima[chiave(r)]]
+
 def fetch_pending_extra_results(races_map: dict) -> list[dict]:
     url = os.environ.get("SUPABASE_URL")
     key = os.environ.get("SUPABASE_SECRET")
@@ -773,7 +797,7 @@ def fetch_pending_extra_results(races_map: dict) -> list[dict]:
                                   "data": f"gte.{CURRENT_YEAR}-01-01"},
                           headers=headers, timeout=30)
         r.raise_for_status()
-        for row in r.json():
+        for row in senza_righe_superate(r.json()):
             if not row.get("atleta_id"):
                 continue  # riga "solo team" (gara a squadre) senza corridore
             cat_code = row.get("categoria") or ""

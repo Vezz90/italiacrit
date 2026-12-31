@@ -6,6 +6,7 @@
 // Regole di metodo (vedi REGOLE): nomi/numeri solo dai DATI calcolati qui; il web serve per il contesto e viene riscritto con parole proprie,
 // con le fonti elencate; cio che non e sicuro finisce in "da_verificare".
 const crypto = require('crypto');
+const { senzaSuperate } = require('./manuali-superati');
 const { scarica: scaricaSicuro } = require('./rete-sicura');
 const D = require('./redazione-dati');
 const { creaArchivio } = require('./redazione-archivio');
@@ -81,7 +82,7 @@ module.exports = function registerRedazione(app, deps) {
         man.push(...(data || [])); if (!data || data.length < 1000) break;
       }
     } catch (e) { console.warn('[redazione] risultati inseriti a mano non letti (si usa solo lo scraper):', e.message); }
-    const v = D.uniscRisultati(raw, man);
+    const v = D.uniscRisultati(raw, senzaSuperate(man));
     _ruCache.set(chiave, { t: Date.now(), v }); if (_ruCache.size > 12) _ruCache.delete(_ruCache.keys().next().value);
     return v;
   }
@@ -144,7 +145,7 @@ module.exports = function registerRedazione(app, deps) {
     try {                                                                    // righe inserite a mano (ordine d'arrivo completo): si aggiungono se mancano
       const { data: man } = await sb().from('manual_results').select('*').eq('data', c.data);
       const have = new Set(rows.map(r => r.gara_id + '|' + r.posizione));
-      (man || []).filter(same).forEach(r => { if (!have.has(r.gara_id + '|' + r.posizione)) rows.push(r); });
+      senzaSuperate(man || []).filter(same).forEach(r => { if (!have.has(r.gara_id + '|' + r.posizione)) rows.push(r); });
     } catch (_) { /* solo i dati dello scraper */ }
     rows = rows.map(D.normalizzaRiga);                                       // posizioni e punti sempre numeri
     let proclamati = [];
@@ -258,11 +259,13 @@ module.exports = function registerRedazione(app, deps) {
     let rows = (raw || []).filter(r => catOf(r) === cat && String(r.data).startsWith(y));
     try {
       const have = new Set(rows.map(r => r.gara_id + '|' + r.posizione));
+      const man = [];
       for (let from = 0; ; from += 1000) {
         const { data } = await sb().from('manual_results').select('*').gte('data', y + '-01-01').order('id').range(from, from + 999);
-        (data || []).filter(r => catOf(r) === cat).forEach(r => { if (!have.has(r.gara_id + '|' + r.posizione)) { have.add(r.gara_id + '|' + r.posizione); rows.push(r); } });
+        man.push(...(data || []));
         if (!data || data.length < 1000) break;
       }
+      senzaSuperate(man).filter(r => catOf(r) === cat).forEach(r => { if (!have.has(r.gara_id + '|' + r.posizione)) { have.add(r.gara_id + '|' + r.posizione); rows.push(r); } });
     } catch (_) { /* solo scraper */ }
     rows = rows.map(D.normalizzaRiga);
     if (!rows.length) throw new Error(`nessun risultato ${y} per ${CAT_NOME[cat] || cat}`);

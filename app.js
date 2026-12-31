@@ -1828,7 +1828,47 @@ const ATHLETE_GENDER_FIXES = {
   'GEROLI_MAIRA':         { genere:'F', categoria:'ES2_F' },
   'VOLLERO_SUSANNA':      { genere:'F', categoria:'ES1_F' },
   'CANCEDDA_SORAYA':      { genere:'F', categoria:'AL_F' },
+  'SOLLA_LINDA':          { genere:'F', categoria:'ES1_F' },
+  'RANDAZZO_ERICA':       { genere:'F', categoria:'ES2_F' },
 };
+
+// Posto tra le ragazze, dalla pagina FCI, di chi era stata pubblicata tra gli uomini quando altre ragazze della stessa gara
+// erano gia divise: senza, la gara femminile aveva due prime. Dal 31/12/2026 le divide gia lo scraper: serve ai dati di prima.
+const POSTI_GARE_MISTE = {
+  '2_TROFEO_MASTANTUONI_SPORT_CITTA_DI_ROTONDI_GARA_UNICA_2026-09-27_ES1_F|SFERRAGATTA_EMANUELA': 2,
+  '10_COPPA_CITTA_DI_SILIQUA_GARA_UNICA_2026-09-20_ES1_F|SOLLA_LINDA': 1,
+  'TROFEO_UNIONE_DEI_COMUNI_PARTE_MONTIS_GARA_UNICA_2026-09-06_ES1_F|SOLLA_LINDA': 1,
+  'TROFEO_FOLK_FESTA_2026_GARA_UNICA_2026-07-19_ES1_F|SOLLA_LINDA': 1,
+  '1_TROFEO_CITTA_DI_SAN_SALVATORE_TELESINO_2026-07-12_ES1_F|SFERRAGATTA_EMANUELA': 1,
+  '1_TROFEO_CITTA_DI_SAN_SALVATORE_TELESINO_2026-07-12_ES1_F|MAZZA_CARMEN': 6,
+  'TROFEO_OZIERESE_GARA_UNICA_2026-07-12_ES1_F|SOLLA_LINDA': 1,
+  '2_COPPA_CITTA_DI_VILLANOVA_MONTELEONE_GARA_UNICA_2026-06-28_ES1_F|SOLLA_LINDA': 1,
+  'COPPA_BARORE_GIAGU_GARA_UNICA_CAMPIONATO_REGIONALE_STRADA_2026-06-14_ES1_F|SOLLA_LINDA': 2,
+  '10_TROFEO_ILARIO_ORMEZZANO_SAI_2026-06-14_ES1_F|GEROLI_MAIRA': 2,
+  'MEMORIAL_GUGLIELMO_BONATI_2026-06-02_ES1_F|VOLLERO_SUSANNA': 2,
+  '72_COPPA_MONTORO_GARA_UNICA_2026-05-31_ES1_F|SFERRAGATTA_EMANUELA': 2,
+  'COPPA_CITTA_DI_SERRAMANNA_GARA_UNICA_2026-05-31_ES1_F|SOLLA_LINDA': 1,
+  'COPPA_CITTA_DI_SERRAMANNA_GARA_UNICA_2026-05-31_ES2_F|CANCEDDA_SORAYA': 1,
+  'COPPA_COMUNE_DI_LOIRI_PORTO_SAN_PAOLO_GARA_UNICA_2026-05-17_ES1_F|SOLLA_LINDA': 1,
+  'MEMORIAL_QUIRINO_FARRIS_GARA_UNICA_2026-05-10_ES1_F|SOLLA_LINDA': 1,
+  '25_MEMORIAL_DIRIGENTI_DEL_PEDALE_RIMINESE_2026-05-10_ES1_F|DI_PARDO_BEATRICE': 2,
+  '1_COPPA_DELLE_BORGATE_GARA_UNICA_2026-05-03_ES1_F|SOLLA_LINDA': 1,
+  '19_TROFEO_MG_TUNING_GARA_UNICA_2026-04-26_ES1_F|SOLLA_LINDA': 1,
+  '19_TROFEO_MG_TUNING_GARA_UNICA_2026-04-26_ES2_F|CANCEDDA_SORAYA': 1,
+  'TROFEO_CITTA_DI_GUSPINI_GARA_UNICA_2026-04-12_ES1_F|SOLLA_LINDA': 1,
+  'TROFEO_DI_PASQUA_GARA_UNICA_2026-04-04_ES2_F|RANDAZZO_ERICA': 2,
+  'COPPA_CITTA_DI_OLBIA_GARA_UNICA_2026-03-29_ES1_F|SOLLA_LINDA': 1,
+  'COPPA_CITTA_DI_OLBIA_GARA_UNICA_2026-03-29_ES2_F|CANCEDDA_SORAYA': 1,
+};
+// Rifa posizioni e punti della gara femminile unendo chi c'era gia (`gia`) e chi arriva dalla gara mista (`arrivate`, in ordine)
+function unisciGaraFemminile(gia, arrivate) {
+  const ordine = [...gia].sort((a, b) => a.posizione - b.posizione);
+  for (const r of arrivate) {
+    const posto = gia.length ? POSTI_GARE_MISTE[r.gara_id + '|' + r.atleta_id] : 0;
+    if (posto) ordine.splice(posto - 1, 0, r); else ordine.push(r);
+  }
+  ordine.forEach((r, i) => { r.posizione = i + 1; r.punti_effettivi = (BASEPTS[i + 1] || 0) * (r.moltiplicatore || 1); });
+}
 
 // ── Cognomi composti ──────────────────────────────────────────────
 // Lo scraper FCI a volte spezza i cognomi composti mettendo solo la
@@ -2319,6 +2359,7 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
     'LETIZIA','LIVIA','MANUELA','MARGHERITA','MARIKA','MIA','NADIA','OTTAVIA','PRISCILLA','RAFFAELLA',
     'ROSA','ROSSELLA','SABINA','SELENE','TANIA','TIZIANA','ZOE','CARMEN','EMANUELA','SORAYA','GIADA',
     'SONIA','MILENA','LOREDANA','GIOIA','LAVINIA','ANITA','EVA','ALMA',
+    'LINDA','ERICA','MAIRA','SUSANNA',
   ]);
   // "MARIA" da sola NON è nell'elenco (usata anche come secondo nome
   // devozionale maschile, es. "GIAN MARIA") — basta che comparse insieme a un
@@ -2356,16 +2397,20 @@ function processLoadedData({ calendar, resultsRaw, athletes, teams, meta, raceDe
       if (!/_M$/.test(gid)) continue; // solo gruppi col suffisso maschile condiviso
       if (!rows.some(r => _effGenere(r) === 'F') || !rows.some(r => _effGenere(r) === 'M')) continue; // non misto
       const fGaraId = gid.replace(/_M$/, '_F');
+      const prima = [...rows, ...(_byGara[fGaraId] || [])].map(r => [r, r.gara_id]);
       for (const r of rows) if (_effGenere(r) === 'F') { r.genere = 'F'; r.gara_id = fGaraId; }
       // Riassegna posizione/punti SOLO alle righe con una posizione originale
       // valida (non tocca DNF/DNS o righe senza piazzamento), preservando
       // l'ordine di arrivo relativo originale.
       const ranked = rows.filter(r => Number.isFinite(r.posizione)).sort((a, b) => a.posizione - b.posizione);
-      let posM = 0, posF = 0;
-      for (const r of ranked) {
-        const mult = r.moltiplicatore || 1;
-        if (r.genere === 'F') { posF++; r.posizione = posF; r.punti_effettivi = (BASEPTS[posF] || 0) * mult; }
-        else                  { posM++; r.posizione = posM; r.punti_effettivi = (BASEPTS[posM] || 0) * mult; }
+      ranked.filter(r => r.genere !== 'F').forEach((r, i) => { r.posizione = i + 1; r.punti_effettivi = (BASEPTS[i + 1] || 0) * (r.moltiplicatore || 1); });
+      unisciGaraFemminile((_byGara[fGaraId] || []).filter(r => Number.isFinite(r.posizione)), ranked.filter(r => r.genere === 'F'));
+      // la scheda dell'atleta ha una sua copia dei risultati (athletes.json): stessi posti e punti della pagina gara
+      for (const [r, eraIn] of prima) {
+        const ath = athletes?.[r.atleta_id], x = ath?.risultati?.find(y => y.gara_id === eraIn);
+        if (!x || x === r || (x.gara_id === r.gara_id && x.posizione === r.posizione)) continue;
+        ath.punti_totali = (ath.punti_totali || 0) + (r.punti_effettivi || 0) - (x.punti_effettivi || 0);
+        Object.assign(x, { gara_id: r.gara_id, posizione: r.posizione, punti_effettivi: r.punti_effettivi, genere: r.genere });
       }
     }
   }

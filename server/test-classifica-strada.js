@@ -13,7 +13,7 @@ const top = (dati, opz = {}) => { const s = risultatiStrada(dati); return classi
 test('le regole copiate sono uguali a quelle di app.js', () => {
   const cost = (nome) => { const i = app.search(new RegExp(`^ *const ${nome} = `, 'm')); assert.ok(i >= 0, nome); return app.slice(i, app.indexOf(';\n', i) + 1); };
   const fn = (nome) => { const i = app.indexOf(`\nfunction ${nome}(`); assert.ok(i >= 0, nome); return app.slice(i, app.indexOf('\n}\n', i) + 3); };
-  const nomi = ['BASEPTS', 'NATION_ISO', 'ITALIAN_REGIONS', 'REGION_ALIASES', 'ATHLETE_GENDER_FIXES', 'SURNAME_PARTICLES', '_FEMALE_GIVEN_NAMES', 'TIPI_GARA'];
+  const nomi = ['BASEPTS', 'NATION_ISO', 'ITALIAN_REGIONS', 'REGION_ALIASES', 'ATHLETE_GENDER_FIXES', 'SURNAME_PARTICLES', '_FEMALE_GIVEN_NAMES', 'POSTI_GARE_MISTE', 'TIPI_GARA'];
   const pagina = vm.runInNewContext(`let globalData = null, _athleteHomeCat = {};${nomi.map(cost).join('\n')}${['multFromType', '_catBand', '_buildAthleteHomeCats', 'getRankingFileCode'].map(fn).join('')}
     ;({ ${nomi.join(', ')}, multFromType, codici: rows => { _buildAthleteHomeCats(rows); return rows.map(r => getRankingFileCode(r)); } })`);
   const piatto = (x) => JSON.stringify(Object.prototype.toString.call(x) === '[object Set]' ? [...x] : x);
@@ -23,6 +23,18 @@ test('le regole copiate sono uguali a quelle di app.js', () => {
     riga({ atleta_id: 'DELOGU_GIULIA', gara_id: 'X_2026-05-03_ES2_M' }), riga({ atleta_id: 'VERDI_ANNA', genere: 'F', gara_id: 'X_2026-05-03_ES1_F' }), riga({ atleta_id: 'SENZA', genere: '', gara_id: 'Y_2026-05-03', categoria: 'ELI_M' })];
   const casa = _interni.categorieAtleti(rows);
   assert.deepStrictEqual(rows.map(r => _interni.codiceClassifica(r, casa)), [...pagina.codici(rows)]);
+});
+
+test('gara mista: le ragazze arrivate dagli uomini si uniscono a quelle gia divise, una sola prima', () => {
+  const m = '72_COPPA_MONTORO_GARA_UNICA_2026-05-31_ES1_M', f = m.replace(/M$/, 'F'), x = (atleta_id, posizione, gara_id, genere) => riga({ atleta_id, posizione, gara_id, genere, cognome: atleta_id.split('_')[0], nome: atleta_id.split('_')[1] });
+  const { rows } = risultatiStrada({ results: [x('CINQUEGRANI_FEDERICA', 1, f, 'F'), x('PITEO_FRANCESCO', 4, m, 'M'), x('SFERRAGATTA_EMANUELA', 5, m, 'M'), x('MANCUSO_ALESSIO', 6, m, 'M')] });
+  assert.deepStrictEqual(rows.map(r => [r.atleta_id, r.gara_id.slice(-1), r.posizione, r.punti_effettivi]),
+    [['CINQUEGRANI_FEDERICA', 'F', 1, 15], ['PITEO_FRANCESCO', 'M', 1, 15], ['SFERRAGATTA_EMANUELA', 'F', 2, 12], ['MANCUSO_ALESSIO', 'M', 2, 12]]);
+  const gia = [{ id: 'a', posizione: 1 }, { id: 'b', posizione: 2 }], linda = { id: 'l', atleta_id: 'SOLLA_LINDA', gara_id: '10_COPPA_CITTA_DI_SILIQUA_GARA_UNICA_2026-09-20_ES1_F' };
+  _interni.unisciGaraFemminile(gia, [linda]);
+  assert.deepStrictEqual([linda, ...gia].map(r => r.posizione), [1, 2, 3]);
+  const pagina = app.slice(app.indexOf('function unisciGaraFemminile('));
+  assert.strictEqual(pagina.slice(0, pagina.indexOf('\n}\n') + 2), _interni.unisciGaraFemminile.toString().replace(/\r/g, ''), 'uguale a app.js');
 });
 
 test('risultati a mano, gare escluse e doppioni', () => {
