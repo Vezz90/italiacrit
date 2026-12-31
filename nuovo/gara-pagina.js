@@ -385,12 +385,13 @@
   const c_e = nome => { const n = [...ospite.children].find(x => x.getAttribute('slot') === nome); return !!n && (n.children.length > 0 || testo(n).length > 0); };
 
   const comandiGestione = D => D.gestione.length ? `<section class="card gestione-alta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
-  // ordine d'arrivo preso, tutto o in parte, da un altro sito: striscia sotto la classifica col nome, il logo (se c'e') e il link alla loro pagina della gara
+  // ordine d'arrivo preso per intero da un altro sito: striscia sotto la classifica col logo e il link alla loro pagina della gara.
+  // Se da li' vengono solo alcuni nomi niente logo (scelta del proprietario); "cita": il sito chiede sempre fonte e link, basta una riga piccola
   const FONTI = {
     'cyclocross24.com': { nome: 'Cyclocross24.com', logo: '/assets/logo-cyclocross24.svg', url: 'https://cyclocross24.com/it/' },
     segreteriagare: { nome: 'SegreteriaGare.it', logo: '/assets/logo-segreteriagare-2x.png', url: 'https://www.segreteriagare.it/' },
     'trevisomtb.it': { nome: 'Treviso MTB', logo: '/assets/logo-trevisomtb.png', url: 'https://www.trevisomtb.it/' },
-    'mtbonline.it': { nome: 'MTBonline.it', logo: '/assets/logo-mtbonline.png', url: 'https://www.mtbonline.it/', pagine: [
+    'mtbonline.it': { nome: 'MTBonline.it', logo: '/assets/logo-mtbonline.png', cita: true, url: 'https://www.mtbonline.it/', pagine: [
       [/^47_?GRAN_PREMIO_GUERCIOTTI_2026-10-30/, 'Risultato/1759/0-47-gran-premio-mamma-e-papa-guerciotti-internazionale'],
       [/GUERCIOTTI_2026-10-31/, 'Risultato/1761/0-47-gran-premio-mamma-e-papa-guerciotti-nazionale'],
       [/CX_DEL_SUD_2026-10-18/, 'Risultato/1758/0-cx-del-sud']] },
@@ -428,9 +429,10 @@
     const id = aperta(), righe = (globalData.resultsRaw || []).filter(r => r.gara_id === id);
     return strisciaFci(id, righe) + Object.keys(FONTI).map(k => {
       const n = righe.filter(r => r.fonte === k).length, f = FONTI[k];
-      if (!n) return '';
+      if (!n || (n < righe.length && !f.cita)) return '';
       const pagina = ((f.pagine || []).find(x => x[0].test(id)) || [])[1] || '';
-      return `<a class="card tutta fotografo" href="${e_(f.url + pagina)}" target="_blank" rel="noopener">${f.logo ? `<img src="${f.logo}" alt="Logo ${e_(f.nome)}" class="logo-fonte">` : ''}<span class="chi-foto"><b>${n === righe.length ? 'Ordine d’arrivo da' : 'Ordine d’arrivo completato con'} <span translate="no">${e_(f.nome)}</span></b><small>${pagina ? 'Classifiche complete sulla loro pagina della gara' : 'Classifiche complete sul loro sito'}</small></span><span class="vai-foto">Vai<span class="solo-largo-f"> a <span translate="no">${e_(f.nome)}</span></span> ↗</span></a>`;
+      if (n < righe.length) return `<p class="tutta cita-fonte" style="margin:0;padding:0 4px;font-size:.8rem;color:#5b6a80">${n === 1 ? 'Un piazzamento' : n + ' piazzamenti'} da <a href="${e_(f.url + pagina)}" target="_blank" rel="noopener" translate="no" style="color:inherit;text-decoration:underline">${e_(f.nome)}</a></p>`;
+      return `<a class="card tutta fotografo" href="${e_(f.url + pagina)}" target="_blank" rel="noopener">${f.logo ? `<img src="${f.logo}" alt="Logo ${e_(f.nome)}" class="logo-fonte">` : ''}<span class="chi-foto"><b>Ordine d’arrivo da <span translate="no">${e_(f.nome)}</span></b><small>${pagina ? 'Classifiche complete sulla loro pagina della gara' : 'Classifiche complete sul loro sito'}</small></span><span class="vai-foto">Vai<span class="solo-largo-f"> a <span translate="no">${e_(f.nome)}</span></span> ↗</span></a>`;
     }).join('');
   };
   function corpo(D) {
