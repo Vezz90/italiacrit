@@ -582,6 +582,7 @@ def aggiungi_integrazioni(results, integrazioni, calendario=()):
             for r in cat:
                 if r['atleta_id'] == aid and str(r['pos']) == x['invece_di']:
                     r['pos'] = x['pos']
+                    r['fonte'] = x['fonte']   # la pagina gara cita chi ha dato il posto giusto
         if not (cat or (x.get('intera') and x['gara'] in date)) or any(str(r['pos']) == x['pos'] or r['atleta_id'] == aid for r in cat):
             continue
         codici = {r['cod_fci'] for r in results if r['atleta_id'] == aid}

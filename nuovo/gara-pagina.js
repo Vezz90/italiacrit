@@ -403,7 +403,26 @@
     const url = gara || (cx ? 'https://www.federciclismo.it/ricerca-gare/?site=ciclocross_it' : 'https://risultati-strada.federciclismo.it/');
     return `<a class="card tutta fotografo" href="${e_(url)}" target="_blank" rel="noopener"><img src="/assets/logo-fci.svg" alt="Logo Federazione Ciclistica Italiana" class="logo-fonte" style="height:28px"><span class="chi-foto"><b>Fonte: <span translate="no">FCI</span></b><small>${gara ? 'Federazione Ciclistica Italiana, scheda della gara' : 'Federazione Ciclistica Italiana, sito dei risultati'}</small></span><span class="vai-foto">Vai<span class="solo-largo-f">${gara ? ' alla gara' : ' alla FCI'}</span> ↗</span></a>`;
   }
-  const strisciaFonte = () => {
+  // chi ha pubblicato gli elenchi (la striscia sta gia' dentro Iscritti e Partenti): si cita anche accanto ai risultati, una volta sola
+  function strisciaElenchi(gia) {
+    const fonti = new Map();
+    for (const [nome, cosa] of [['iscritti', 'Iscritti'], ['partenti', 'Partenti']]) {
+      const b = figlio(nome);
+      if (b) b.querySelectorAll('.sl-striscia').forEach(x => {
+        const n = x.querySelector('[translate="no"]'), logo = x.querySelector('img'), chi = /trevisomtb\.it\//.test(x.getAttribute('href') || '') ? 'Treviso MTB' : n ? testo(n) : '';
+        if (!chi) return;
+        const f = fonti.get(chi) || { chi, url: x.getAttribute('href') || '', logo: logo ? logo.getAttribute('src') : '', cosa: [] };
+        if (!f.cosa.includes(cosa)) f.cosa.push(cosa);
+        fonti.set(chi, f);
+      });
+    }
+    return [...fonti.values()].filter(f => !(f.logo && gia.includes(f.logo))).map(f => {
+      const dentro = `${f.logo ? `<img src="${e_(f.logo)}" alt="Logo ${e_(f.chi)}" class="logo-fonte">` : ''}<span class="chi-foto"><b>${f.cosa.length > 1 ? 'Iscritti e partenti' : f.cosa[0]} da <span translate="no">${e_(f.chi)}</span></b><small>Elenco sul sito di chi l’ha pubblicato</small></span>`;
+      return /^https:\/\//.test(f.url) ? `<a class="card tutta fotografo" href="${e_(f.url)}" target="_blank" rel="noopener">${dentro}<span class="vai-foto">Vai<span class="solo-largo-f"> all’elenco</span> ↗</span></a>` : `<div class="card tutta fotografo">${dentro}</div>`;
+    }).join('');
+  }
+  const strisciaFonte = () => { const s = strisciaRisultati(); return s + strisciaElenchi(s); };
+  const strisciaRisultati = () => {
     const id = aperta(), righe = (globalData.resultsRaw || []).filter(r => r.gara_id === id);
     return strisciaFci(id, righe) + Object.keys(FONTI).map(k => {
       const n = righe.filter(r => r.fonte === k).length, f = FONTI[k];
