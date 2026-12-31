@@ -16,10 +16,12 @@
   // striscia in cima all'elenco: chi l'ha pubblicato, col logo (solo se c'e') e il pulsante per il suo sito. Senza fonte e'
   // SegreteriaGare; gli elenchi da altre fonti stanno in data/elenchi-fonti.json
   var SG = { nome: 'SegreteriaGare.it', url: 'https://www.segreteriagare.it/', logo: '/assets/logo-segreteriagare-2x.png', vai: 'Vai a segreteriagare.it' };
+  var LOGHI = [[/^https:\/\/(www\.)?trevisomtb\.it\//, '/assets/logo-trevisomtb.png'], [/facebook\.com\/cyclingcaferacingteam\//, '/assets/logo-cycling-cafe.jpg']];
   function striscia(f, tipo) {
     if (!f || f === 'segreteriagare') f = SG;
     if (f.con) return striscia({ nome: f.nome, url: f.url, logo: f.logo }, tipo) + striscia(f.con, tipo);
-    var dentro = (f.logo ? '<img src="' + esc(f.logo) + '" alt="Logo ' + esc(f.nome) + '" height="56">' : '') +
+    var logo = f.logo || (LOGHI.filter(function (l) { return l[0].test(f.url || ''); })[0] || [])[1];
+    var dentro = (logo ? '<img src="' + esc(logo) + '" alt="Logo ' + esc(f.nome) + '" height="56">' : '') +
       '<span class="sl-chi"><b>' + (tipo === 'partenti' ? 'Partenti' : 'Iscritti') + ' da <span translate="no">' + esc(f.nome) + '</span></b><small>' + (f === SG ? 'Elenchi e servizi per le gare sul loro sito' : 'Elenco completo sul sito di chi l’ha pubblicato') + '</small></span>';
     return /^https:\/\//.test(f.url || '')
       ? '<a class="sl-striscia" href="' + esc(f.url) + '" target="_blank" rel="noopener">' + dentro + '<span class="sl-vai">' + esc(f.vai || 'Elenco originale') + ' ↗</span></a>'
