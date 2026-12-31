@@ -9454,7 +9454,7 @@ app.delete('/api/admin/youtube/queue/:id', requireAdmin, async (req, res) => {
 // ══════════════════════════════════════════════════════════════════════════════
 // XPIX AUTO-FOTO
 // ══════════════════════════════════════════════════════════════════════════════
-const { fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent } = require('./xpix-scraper');
+const { albumDaCompletare, leggiAlbumMancanti, unisciAlbum, fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent } = require('./xpix-scraper');
 
 const XPIX_QUEUE_PATH  = path.join(__dirname, '../data/xpix_queue.json');
 const XPIX_PHOTOS_PATH = path.join(__dirname, '../data/xpix_photos.json');
@@ -12708,7 +12708,26 @@ async function hydrateXpixPending(queue, max = 6) {
   return filled;
 }
 
+// album pubblicati con la sola copertina: a ogni giro ne completa qualcuno
+let _xpixCompletaInCorso = false;
+async function completaAlbumXpix() {
+  if (_xpixCompletaInCorso) return;
+  _xpixCompletaInCorso = true;
+  try {
+    const lista = albumDaCompletare(await readXpixPhotos());
+    if (!lista.length) return;
+    const letti = await leggiAlbumMancanti(lista);
+    if (!letti.length) return;
+    _kvMemSvuota('xpix_photos');   // si riparte dall'elenco del momento: nel frattempo si puo' aver approvato altro
+    const { nuove, fatte } = unisciAlbum(await readXpixPhotos(), letti);
+    await writeXpixPhotos(nuove);
+    console.log(`[xpix-auto] album completati: ${fatte} su ${lista.length}`);
+  } catch (e) { console.warn('[xpix-auto] completamento album:', e.message); }
+  finally { _xpixCompletaInCorso = false; }
+}
+
 async function autoXpixSync() {
+  await completaAlbumXpix();
   try {
     console.log('[xpix-auto] Avvio sync automatica...');
     const queue      = await readXpixQueue();

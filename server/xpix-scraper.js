@@ -21,7 +21,6 @@ function fetchURL(url, timeoutMs = 15000, asJSON = false) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Timeout: ' + url)), timeoutMs);
     const opts = {
-      rejectUnauthorized: false, // xpix.it ha catena cert SSL incompleta — Node non la verifica
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; italiacrit-bot/1.0)',
         'Accept': asJSON ? 'application/json' : 'text/html,*/*',
@@ -227,4 +226,36 @@ async function fetchXpixCandidates(knownSlugs, maxNew = 25) {
   return valid;
 }
 
-module.exports = { fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent };
+// ── Album gia' pubblicati con la sola copertina ────────────────────────────────
+// I primi album approvati (o approvati prima che xpix caricasse tutto) hanno salvata una foto sola. Si cercano quelli, si
+// rileggono da xpix e si aggiungono le foto; copertina, corridori taggati e gara restano come sono.
+const OGNI = 3 * 864e5;   // un album che su xpix non ha altro si ricontrolla dopo tre giorni
+function albumDaCompletare(foto, ora = Date.now(), max = 12) {
+  return Object.entries(foto || {})
+    .filter(([, p]) => p && p.album_slug && (p.photos || []).length < 2 && !(ora - Date.parse(p.foto_viste || 0) < OGNI))
+    .slice(0, max).map(([gara, p]) => ({ gara, slug: p.album_slug }));
+}
+async function leggiAlbumMancanti(lista, leggi = { album: fetchAlbumBySlug, foto: fetchPhotosForAlbum }) {
+  const letti = await mapConcurrent(lista, async x => {
+    const album = await leggi.album(x.slug);
+    if (!album) return { ...x, foto: [] };
+    const foto = await leggi.foto(album);
+    // lettura a meta' (una pagina non ha risposto): meglio riprovare che salvare un album monco
+    return { ...x, foto: foto.length >= Math.min(album.count || 0, 500) * 0.9 ? foto : [] };
+  }, 2);
+  return letti.filter(Boolean);
+}
+// restituisce l'elenco nuovo e quante gare sono state completate; non tocca le voci cambiate nel frattempo
+function unisciAlbum(foto, letti, ora = new Date().toISOString()) {
+  const nuove = { ...foto }; let fatte = 0;
+  for (const x of letti) {
+    const p = nuove[x.gara];
+    if (!p || p.album_slug !== x.slug || (p.photos || []).length > 1) continue;
+    const meglio = x.foto.length > 1;
+    nuove[x.gara] = { ...p, ...(meglio ? { photos: x.foto } : {}), foto_viste: ora };
+    if (meglio) fatte++;
+  }
+  return { nuove, fatte };
+}
+
+module.exports = { albumDaCompletare, leggiAlbumMancanti, unisciAlbum, fetchXpixCandidates, fetchPhotosForAlbum, fetchAllAlbums, fetchAlbumBySlug, isCyclingRelevant, isRecent };

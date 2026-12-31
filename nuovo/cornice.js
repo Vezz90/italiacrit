@@ -202,7 +202,6 @@
     /* pagina gara, scheda Foto e video: la copertina piu grande del video, sotto tutte le altre foto in griglia */
     #n-gara-pagina [slot="media"]{border:0!important;padding:0!important;background:none!important;box-shadow:none!important}
     #n-gara-pagina [slot="media"] .gara-hero-media{height:auto!important;margin:0}
-    @media (min-width:761px){#n-gara-pagina [slot="media"] .gara-hero-media:has(.gara-media-photo:not(.n-vuoto)){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}}
     #n-gara-pagina [slot="media"] :is(.race-gallery,.profile-media-grid){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(200px,46%),1fr))!important;gap:10px;overflow:visible!important;margin-top:12px!important;padding:0}
     #n-gara-pagina [slot="media"] :is(.race-gallery-item,.profile-media-card){width:auto!important;flex:none!important;aspect-ratio:3/2;border-radius:8px;overflow:hidden}
     @media (max-width:760px){#n-gara-pagina [slot="media"] .gara-media-half.n-vuoto{aspect-ratio:auto!important;flex-direction:row;flex-wrap:wrap;padding:12px;box-sizing:border-box}}
