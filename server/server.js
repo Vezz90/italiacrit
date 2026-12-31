@@ -3496,6 +3496,8 @@ app.get('/api/data/manual-athletes', async (req, res) => {
 // Pubblico: gli elenchi collegati a una gara (tabella startlists, caricata da segreteriagare-load.js).
 // Con l'id del calendario (senza categoria: gare in programma o ancora senza classifica) si danno quelli di tutte le categorie.
 const _SL_CATEGORIE = ['ELI', 'JUN', 'AL', 'ES2', 'ES1'].flatMap(c => [c + '_M', c + '_F']);
+let _elFonti = null;   // il file cambia solo con una pubblicazione, che riavvia il server: si legge una volta sola
+const _elenchiFonti = () => (_elFonti ||= readDataJson('elenchi-fonti.json'));
 app.get('/api/startlists/:gara_id', async (req, res) => {
   try {
     const id = req.params.gara_id;
@@ -3511,7 +3513,7 @@ app.get('/api/startlists/:gara_id', async (req, res) => {
       const st = cxLib.seasonOfRace(id), elenco = readDataJson(`ciclocross/${st}/partenti.json`);
       if (elenco && elenco.length) out.partenti = cxLib.partentiLive(readDataJson(`ciclocross/${st}/calendar.json`), elenco, id, out.iscritti);
     }
-    completaElenchi(out, readDataJson('elenchi-fonti.json'), id);   // elenchi da altre fonti (organizzatori, FCI)
+    completaElenchi(out, _elenchiFonti(), id);   // elenchi da altre fonti (organizzatori, FCI)
     applicaManuali(out, await _elenchiManuali(), id);   // elenchi messi dall'amministratore con PDF o foto
     res.set('Cache-Control', 'public, max-age=120');
     res.json(out);
@@ -3525,7 +3527,7 @@ app.get('/api/startlists/atleta/:atletaId', async (req, res) => {
       .eq('athlete_id', req.params.atletaId).order('race_date', { ascending: false }).limit(500);
     if (error) throw error;
     res.set('Cache-Control', 'public, max-age=300');
-    let righe = elenchiAtleta(data || [], readDataJson('elenchi-fonti.json'), req.params.atletaId);
+    let righe = elenchiAtleta(data || [], _elenchiFonti(), req.params.atletaId);
     for (const d of manualiPerAtleta(await _elenchiManuali())) righe = elenchiAtleta(righe, d, req.params.atletaId);
     res.json({ righe });
   } catch (e) { res.status(500).json({ error: e.message }); }
