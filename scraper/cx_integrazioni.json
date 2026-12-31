@@ -101,5 +101,6 @@
  {"gara": "182964", "cat": "JUN_F", "pos": "6", "nome": "GAVA ASIA", "club": "ASD GS SORGENTE PRADIPOZZO", "fonte": "trevisomtb.it", "intera": true, "tempo": "+2'00\""},
  {"gara": "182964", "cat": "JUN_F", "pos": "7", "nome": "COSTA GIOIA", "club": "ELBA BIKE", "fonte": "trevisomtb.it", "intera": true, "tempo": "+2'59\""},
  {"gara": "182964", "cat": "JUN_F", "pos": "8", "nome": "MANZON GIORGIA", "club": "B-TEAM CYCLING PROJECT", "fonte": "trevisomtb.it", "intera": true, "tempo": "+5'27\""},
- {"gara": "182964", "cat": "JUN_F", "pos": "9", "nome": "TOMASELLA ELISA", "club": "SPORTIVI DEL PONTE", "fonte": "trevisomtb.it", "intera": true, "tempo": "+5'38\""}
+ {"gara": "182964", "cat": "JUN_F", "pos": "9", "nome": "TOMASELLA ELISA", "club": "SPORTIVI DEL PONTE", "fonte": "trevisomtb.it", "intera": true, "tempo": "+5'38\""},
+ {"gara": "182936", "cat": "ES1_F", "pos": "2", "nome": "MORRETTA TERESA", "club": "A.S.D. AMICISUPERSKI", "al_posto_di": "MASSA MARTINA", "fonte": "mtbonline.it"}
 ]

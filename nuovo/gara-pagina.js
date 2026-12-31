@@ -384,21 +384,32 @@
   const c_e = nome => { const n = [...ospite.children].find(x => x.getAttribute('slot') === nome); return !!n && (n.children.length > 0 || testo(n).length > 0); };
 
   const comandiGestione = D => D.gestione.length ? `<section class="card gestione-alta"><div class="testa"><h2>${D.righe.length ? 'Gestione' : 'Aggiungi l’ordine d’arrivo'}</h2><span class="nota">amministratore e iscritti</span></div><div class="comandi-gara">${D.gestione.map((b, k) => `<button data-gestione="${k}">${e_(testo(b))}</button>`).join('')}</div></section>` : '';
-  // classifica presa tutta da un altro sito (la FCI non l'ha pubblicata): il nome della fonte col collegamento
-  const FONTI = { 'trevisomtb.it': 'https://www.trevisomtb.it/' };
-  const altraFonte = () => {
-    const righe = (globalData.resultsRaw || []).filter(r => r.gara_id === aperta()), f = righe.length && righe[0].fonte;
-    return FONTI[f] && righe.every(r => r.fonte === f) ? `<p class="fonte-sg" style="text-align:right;margin:14px 0 0;font-size:.8rem;opacity:.9">fonte <a href="${FONTI[f]}" target="_blank" rel="noopener" style="font-weight:600;text-decoration:underline;color:inherit">${f}</a></p>` : '';
+  // ordine d'arrivo preso, tutto o in parte, da un altro sito: striscia in alto col nome, il logo (se c'e') e il link alla loro pagina della gara
+  const FONTI = {
+    'trevisomtb.it': { nome: 'Treviso MTB', logo: '/assets/logo-trevisomtb.png', url: 'https://www.trevisomtb.it/' },
+    'mtbonline.it': { nome: 'MTBonline.it', url: 'https://www.mtbonline.it/', pagine: [
+      [/^47_?GRAN_PREMIO_GUERCIOTTI_2026-10-30/, 'Risultato/1759/0-47-gran-premio-mamma-e-papa-guerciotti-internazionale'],
+      [/GUERCIOTTI_2026-10-31/, 'Risultato/1761/0-47-gran-premio-mamma-e-papa-guerciotti-nazionale'],
+      [/CX_DEL_SUD_2026-10-18/, 'Risultato/1758/0-cx-del-sud']] },
+  };
+  const strisciaFonte = () => {
+    const id = aperta(), righe = (globalData.resultsRaw || []).filter(r => r.gara_id === id);
+    return Object.keys(FONTI).map(k => {
+      const n = righe.filter(r => r.fonte === k).length, f = FONTI[k];
+      if (!n) return '';
+      const pagina = ((f.pagine || []).find(x => x[0].test(id)) || [])[1] || '';
+      return `<a class="card tutta fotografo" href="${e_(f.url + pagina)}" target="_blank" rel="noopener">${f.logo ? `<img src="${f.logo}" alt="Logo ${e_(f.nome)}" style="width:auto;max-width:120px">` : ''}<span class="chi-foto"><b>${n === righe.length ? 'Ordine d’arrivo da' : 'Ordine d’arrivo completato con'} <span translate="no">${e_(f.nome)}</span></b><small>${pagina ? 'Classifiche complete sulla loro pagina della gara' : 'Classifiche complete sul loro sito'}</small></span><span class="vai-foto">Vai a <span translate="no">${e_(f.nome)}</span> ↗</span></a>`;
+    }).join('');
   };
   // ordine d'arrivo letto da SegreteriaGare: si dice con il loro logo, come negli elenchi iscritti e partenti
-  const fonteSG = () => altraFonte() || (window.ICS_LOGO_SG && (globalData.resultsRaw || []).some(r => r.fonte === 'segreteriagare' && r.gara_id === aperta())
+  const fonteSG = () => (window.ICS_LOGO_SG && (globalData.resultsRaw || []).some(r => r.fonte === 'segreteriagare' && r.gara_id === aperta())
     ? `<p class="fonte-sg" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:14px 0 0;font-size:.8rem;opacity:.9">fonte ${window.ICS_LOGO_SG.replace('class="sl-logo"', 'class="sl-logo" style="width:auto;height:44px;display:block"')}</p>` : '');
   function corpo(D) {
     const filtrate = D.righe.map((r, i) => ({ r, i })).filter(x => !cerca || (x.r.nome + ' ' + x.r.squadra).toLowerCase().includes(cerca.toLowerCase()));
     if (D.programma && (scheda === 'Iscritti' || scheda === 'Partenti')) return riquadro(scheda.toLowerCase(), scheda, 'tutta');
     if (D.programma) return dalCalendario(D) + (c_e('gallerieweb') ? riquadro('gallerieweb', '', 'tutta') : '') + `<div class="tutta pila">${[...ospite.children].filter(n => /^attesa/.test(n.getAttribute('slot'))).map(n => riquadro(n.getAttribute('slot'), '')).join('')}</div>${conFci ? '' : informazioni(D.schedaInfo)}${c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
     const campioni = [...ospite.children].filter(n => /^campione/.test(n.getAttribute('slot') || '')).map(n => riquadro(n.getAttribute('slot'), '', 'tutta')).join('');
-    if (scheda === 'Risultati') return campioni + cronaca(D) + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria, D.relayRegionale) : tabella(filtrate, true)}</div>${D.relayRegionale && /^https:\/\/www\.trevisomtb\.it\//.test(D.relaySource) ? `<p class="fonte-sg" style="text-align:right;margin:14px 0 0;font-size:.8rem">Fonte: <a href="${e_(D.relaySource)}" target="_blank" rel="noopener">ordine d’arrivo TrevisoMTB (PDF)</a></p>` : fonteSG()}</section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
+    if (scheda === 'Risultati') return campioni + cronaca(D) + strisciaFonte() + `<section class="card tutta"><div class="testa"><h2>Ordine d’arrivo</h2><input type="search" id="cerca-risultati" placeholder="Cerca atleta o squadra…" value="${e_(cerca)}" aria-label="Cerca nei risultati"></div>${D.perCategoria.length ? `<div class="viste" role="group" aria-label="Classifica">${[['gen', 'Generale'], ['cat', 'Per categoria']].map(([k, n]) => `<button class="${vista === k ? 'on' : ''}" aria-pressed="${vista === k}" data-vista="${k}">${n}</button>`).join('')}</div>` : ''}<div id="tabella">${D.perCategoria.length && vista === 'cat' ? tabellaCategorie(D.perCategoria, D.relayRegionale) : tabella(filtrate, true)}</div>${D.relayRegionale && /^https:\/\/www\.trevisomtb\.it\//.test(D.relaySource) ? `<p class="fonte-sg" style="text-align:right;margin:14px 0 0;font-size:.8rem">Fonte: <a href="${e_(D.relaySource)}" target="_blank" rel="noopener">ordine d’arrivo TrevisoMTB (PDF)</a></p>` : fonteSG()}</section>${c_e('estere') ? riquadro('estere', '', 'tutta') : ''}${c_e('commenti') ? riquadro('commenti', '', 'tutta') : ''}`;
     if (scheda === 'Info Gara') return dalCalendario(D) + (conFci ? '' : informazioni(D.schedaInfo)) + (c_e('percorso') ? riquadro('percorso', 'Percorso', 'tutta') : '');
     if (scheda === 'Albo d’oro') return riquadro('albo', '', 'tutta');
     if (scheda === 'Iscritti' || scheda === 'Partenti') return riquadro(scheda.toLowerCase(), scheda, 'tutta');

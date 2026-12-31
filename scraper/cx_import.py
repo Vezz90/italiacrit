@@ -562,12 +562,22 @@ def leggi_partenti(prev, calendario, results, dal, al):
 
 def aggiungi_integrazioni(results, integrazioni, calendario=()):
     """Corridori mancanti trovati in altre classifiche ufficiali: entrano solo in un posto ancora vuoto.
-    "gruppo" serve quando nella categoria i due anni hanno classifiche separate; "invece_di" corregge un posto sbagliato.
+    "gruppo" serve quando nella categoria i due anni hanno classifiche separate; "invece_di" corregge un posto sbagliato, "al_posto_di" un nome sbagliato.
     "intera": tutta la classifica viene da li' perche' la FCI non l'ha pubblicata (CX San Fior 27/12/2026): quando arriva la FCI valgono le sue righe."""
     date = {g['fci_id']: g['data'] for g in calendario}
     for x in integrazioni:
         cat = [r for r in results if r['gara'] == x['gara'] and r['cat'] == x['cat'] and x.get('gruppo') in (None, r['gruppo'])]
         aid = atleta_id(x['nome'])
+        if x.get('al_posto_di'):   # la FCI ha scritto un corridore al posto di un altro: la riga cambia nome solo se il primo e' anche in un'altra categoria della gara
+            sbagliato = atleta_id(x['al_posto_di'])
+            altre = [r for r in results if r['gara'] == x['gara'] and r['atleta_id'] == sbagliato and r['cat'] != x['cat']]
+            riga = next((r for r in cat if r['atleta_id'] == sbagliato), None)
+            if riga and altre and not any(r['atleta_id'] == aid for r in cat):
+                codici = {r['cod_fci'] for r in results if r['atleta_id'] == aid}
+                riga.update(pos=x['pos'], cod_fci=codici.pop() if len(codici) == 1 else f'SG_{aid}', atleta_id=aid, nome=x['nome'], club=x['club'], cat_fci='', fonte=x['fonte'])
+                for r in [riga, *altre]:
+                    r.pop('doppio', None)
+            continue
         if x.get('invece_di') and not any(str(r['pos']) == x['pos'] for r in cat):
             for r in cat:
                 if r['atleta_id'] == aid and str(r['pos']) == x['invece_di']:
