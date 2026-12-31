@@ -90,3 +90,9 @@ table.squadre td.nome{width:100%}
 }
 /* telefono: nelle staffette categoria e club vanno a capo invece di uscire dal riquadro */
 @media (max-width:760px){table.squadre.arrivo tr.componente td{white-space:normal;min-width:0;overflow-wrap:anywhere}}
+/* telefono: a destra una colonna sola, il tempo sopra punti e posizione in classifica */
+@media (max-width:760px){
+  table.tutti.arrivo tr:has(.tondino){grid-template-columns:44px minmax(0,1fr) auto;row-gap:0}
+  table.tutti.arrivo tr:has(.tondino)>td.tempo{grid-area:1/3;text-align:right}table.tutti.arrivo tr:has(.tondino)>td.dx:last-child{grid-area:2/3}
+  table.tutti.arrivo td.tempo.senza{display:none}table.tutti.arrivo tr:has(.tondino):has(.tempo.senza)>td.dx:last-child{grid-area:1/3/span 2}
+}
