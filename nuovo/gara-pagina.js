@@ -389,7 +389,7 @@
   const FONTI = {
     segreteriagare: { nome: 'SegreteriaGare.it', logo: '/assets/logo-segreteriagare-2x.png', url: 'https://www.segreteriagare.it/' },
     'trevisomtb.it': { nome: 'Treviso MTB', logo: '/assets/logo-trevisomtb.png', url: 'https://www.trevisomtb.it/' },
-    'mtbonline.it': { nome: 'MTBonline.it', url: 'https://www.mtbonline.it/', pagine: [
+    'mtbonline.it': { nome: 'MTBonline.it', logo: '/assets/logo-mtbonline.png', url: 'https://www.mtbonline.it/', pagine: [
       [/^47_?GRAN_PREMIO_GUERCIOTTI_2026-10-30/, 'Risultato/1759/0-47-gran-premio-mamma-e-papa-guerciotti-internazionale'],
       [/GUERCIOTTI_2026-10-31/, 'Risultato/1761/0-47-gran-premio-mamma-e-papa-guerciotti-nazionale'],
       [/CX_DEL_SUD_2026-10-18/, 'Risultato/1758/0-cx-del-sud']] },
