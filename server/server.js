@@ -20,6 +20,8 @@ ogStileVideo.preparaCaratteri(path.join(__dirname, '..', 'video', 'font'));
 })();
 
 const express        = require('express');
+// Versione delle API di Meta (Facebook e Instagram), una sola per tutte le chiamate. v21 si spegne il 21/01/2027.
+const META_API = 'v27.0';
 const compression    = require('compression');
 const cors           = require('cors');
 const bcrypt         = require('bcryptjs');
@@ -10038,8 +10040,8 @@ async function postToFacebook(caption, photoUrl, linkUrl) {
   const token  = process.env.FB_PAGE_TOKEN;
   if (!pageId || !token) throw new Error('FB_PAGE_ID o FB_PAGE_TOKEN non configurati su Render');
   const endpoint = photoUrl && !linkUrl
-    ? `https://graph.facebook.com/v19.0/${pageId}/photos`
-    : `https://graph.facebook.com/v19.0/${pageId}/feed`;
+    ? `https://graph.facebook.com/${META_API}/${pageId}/photos`
+    : `https://graph.facebook.com/${META_API}/${pageId}/feed`;
   const body = photoUrl && !linkUrl
     ? { url: photoUrl, caption, access_token: token }
     : { message: caption, ...(linkUrl ? { link: linkUrl } : {}), access_token: token };
@@ -10084,7 +10086,7 @@ async function fetchFbPagePosts({ fresh = false } = {}) {
   for (const a of attempts) {
     try {
       const posts = [];
-      let url = `https://graph.facebook.com/v19.0/${process.env.FB_PAGE_ID}/${a.edge}?fields=${a.fields}&limit=${a.limit}&access_token=${encodeURIComponent(process.env.FB_PAGE_TOKEN)}`;
+      let url = `https://graph.facebook.com/${META_API}/${process.env.FB_PAGE_ID}/${a.edge}?fields=${a.fields}&limit=${a.limit}&access_token=${encodeURIComponent(process.env.FB_PAGE_TOKEN)}`;
       for (let i = 0; i < a.pages && url; i++) {
         const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
         const j = await r.json();
@@ -10421,7 +10423,7 @@ async function rescrapeRecentFbPosts() {
       try {
         if (!await _warmGaraFacebookPreview(p.gara_id)) continue;
         _fbRescrapeAt[p.gara_id] = Date.now();
-        await fetch(`https://graph.facebook.com/v19.0/?id=${encodeURIComponent(url)}&scrape=true&access_token=${encodeURIComponent(process.env.FB_PAGE_TOKEN)}`, { method: 'POST', signal: AbortSignal.timeout(20000) });
+        await fetch(`https://graph.facebook.com/${META_API}/?id=${encodeURIComponent(url)}&scrape=true&access_token=${encodeURIComponent(process.env.FB_PAGE_TOKEN)}`, { method: 'POST', signal: AbortSignal.timeout(20000) });
       } catch (e) { console.warn('[social] rescrape fallito:', p.gara_id, e.message); }
       await new Promise(r => setTimeout(r, 1500));
     }
@@ -11867,6 +11869,8 @@ app.post('/api/admin/social/:id/regenerate', requireAdmin, async (req, res) => {
 // ── Instagram: collegamento all'account professionale della Pagina + impostazioni ─────────
 // Instagram si pubblica dalla stessa app Meta di Facebook: serve un account Instagram PROFESSIONALE collegato
 // alla Pagina e i permessi instagram_basic + instagram_content_publish nel token (FB_PAGE_TOKEN).
+const _fotoPermessi = require('./foto-permessi');
+const _permessiFoto = _fotoPermessi.creaPermessi(() => supabase);
 const SOCIAL_IG_KEY = 'social_instagram';
 const IG_DEFAULTS = { feed: false, story: false, hashtags: '#ciclismo #ciclismogiovanile #ItaliaCyclingStats #juniores #allievi #esordienti', link_line: 'Risultati completi sul sito: link nel profilo', credit: true };
 async function readSocialIg() {
@@ -11906,7 +11910,7 @@ async function instagramStatus(force, accKey = 'ics') {
   const tk = encodeURIComponent(acc.token);
   let out;
   try {
-    const r = await fetch(`https://graph.facebook.com/v19.0/${acc.pageId}?fields=instagram_business_account%7Bid,username,name,profile_picture_url,followers_count,media_count%7D&access_token=${tk}`, { signal: AbortSignal.timeout(12000) });
+    const r = await fetch(`https://graph.facebook.com/${META_API}/${acc.pageId}?fields=instagram_business_account%7Bid,username,name,profile_picture_url,followers_count,media_count%7D&access_token=${tk}`, { signal: AbortSignal.timeout(12000) });
     const j = await r.json();
     if (j.error) out = { state: 'error', message: j.error.message, code: j.error.code };
     else if (!j.instagram_business_account) out = { state: 'not_linked' };
@@ -11915,7 +11919,7 @@ async function instagramStatus(force, accKey = 'ics') {
       out = { state: 'linked', ig };
       // il permesso di pubblicazione si verifica con la quota di pubblicazione dell'account
       try {
-        const q = await fetch(`https://graph.facebook.com/v19.0/${ig.id}/content_publishing_limit?fields=quota_usage,config&access_token=${tk}`, { signal: AbortSignal.timeout(12000) });
+        const q = await fetch(`https://graph.facebook.com/${META_API}/${ig.id}/content_publishing_limit?fields=quota_usage,config&access_token=${tk}`, { signal: AbortSignal.timeout(12000) });
         const qj = await q.json();
         if (qj.error) out.publish = { ok: false, message: qj.error.message, code: qj.error.code };
         else { const d = (qj.data && qj.data[0]) || {}; out.publish = { ok: true, used: d.quota_usage || 0, total: (d.config && d.config.quota_total) || 100 }; }
@@ -14644,7 +14648,7 @@ app.get('/api/gara-photo-focus/:id', _garaFocusLimiter, async (req, res) => {
     res.status(204).end();
   }
 });
-async function _generateGaraIgBuffer(garaId, fmt, adjust) {
+async function _generateGaraIgBuffer(garaId, fmt, adjust, senzaFoto = false) {
   const sharp = require('sharp');
   const { W, H, photoH } = IG_FORMATS[fmt];
   const [calG, resG] = await _datiStagioneGara(garaId);
@@ -14659,7 +14663,7 @@ async function _generateGaraIgBuffer(garaId, fmt, adjust) {
   const catLabel = first ? ((catCode && _OG_CAT_MAP[catCode]) || first.categoria || '') : '';
   const dateShort = cal?.data ? new Date(cal.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const subtitle = [dateShort, cal?.luogo || cal?.regione || ''].filter(Boolean).join(' · ');
-  const found = await _findGaraPhotoSource(garaId, cal);
+  const found = senzaFoto ? null : await _findGaraPhotoSource(garaId, cal);
 
   const SC = 1.5, panelH = H - photoH;
   const svg0 = buildGaraSplitPanelSvg({ catLabel, title, subtitle, results, credit: found && found.credit, panelW: W / SC, H: panelH / SC });
@@ -14683,9 +14687,10 @@ app.get('/api/og-image/gara-ig/:id', async (req, res) => {
   const garaId = decodeURIComponent(req.params.id);
   const fmt = req.query.f === 'story' ? 'story' : 'feed';
   const adjust = _parseImgAdjust(req.query);
-  const cacheKey = `garaig_${fmt}_${garaId}` + (adjust ? `_${adjust.scale.toFixed(2)}_${Math.round(adjust.offsetX)}_${Math.round(adjust.offsetY)}` : '');
+  const senzaFoto = req.query.nofoto === '1';
+  const cacheKey = `garaig_${fmt}_${garaId}${senzaFoto ? '_nofoto' : ''}` + (adjust ? `_${adjust.scale.toFixed(2)}_${Math.round(adjust.offsetX)}_${Math.round(adjust.offsetY)}` : '');
   try {
-    const buf = await _ogGenerateDeduped(cacheKey, () => _generateGaraIgBuffer(garaId, fmt, adjust));
+    const buf = await _ogGenerateDeduped(cacheKey, () => _generateGaraIgBuffer(garaId, fmt, adjust, senzaFoto));
     if (!buf) return res.status(404).end();
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Cache-Control', 'public, max-age=300');
@@ -14745,7 +14750,7 @@ async function postToInstagram(kind, imageUrl, caption, accKey = 'ics') {
       : `Facebook risponde: ${st.message || 'errore sconosciuto'}${st.code ? ' (code ' + st.code + ')' : ''}`;
     throw new Error('Account Instagram non raggiungibile — ' + why);
   }
-  const token = acc.token, base = `https://graph.facebook.com/v19.0`;
+  const token = acc.token, base = `https://graph.facebook.com/${META_API}`;
   const post = async (url, b) => {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), signal: AbortSignal.timeout(45000) });
     const j = await r.json();
@@ -14802,7 +14807,10 @@ app.post('/api/admin/social/instagram/publish', requireAdmin, async (req, res) =
     if (kind === 'feed' && !caption) return res.status(400).json({ error: 'Testo vuoto' });
     const s = parseFloat(b.s), ox = parseFloat(b.ox), oy = parseFloat(b.oy);
     const adj = (Number.isFinite(s) && s > 1 ? `&s=${s}` : '') + (Number.isFinite(ox) && ox ? `&ox=${Math.round(ox)}` : '') + (Number.isFinite(oy) && oy ? `&oy=${Math.round(oy)}` : '');
-    const imageUrl = `${API_BASE_URL}/api/og-image/gara-ig/${encodeURIComponent(id)}?f=${kind}${adj}`;
+    const [calP] = await _datiStagioneGara(id);
+    const fotoP = await _findGaraPhotoSource(id, _findCalEntryForNativeGaraId(calP || [], id));
+    const senzaFoto = !!fotoP && !_fotoPermessi.consentita(fotoP.credit, await _permessiFoto.leggi());
+    const imageUrl = `${API_BASE_URL}/api/og-image/gara-ig/${encodeURIComponent(id)}?f=${kind}${adj}${senzaFoto ? '&nofoto=1' : ''}`;
     const out = await postToInstagram(kind, imageUrl, caption);
     log.push({ gara_id: id, kind, media_id: out.id || null, posted_at: new Date().toISOString() });
     await writeIgLog(log);
@@ -14873,33 +14881,43 @@ app.get('/api/admin/social/instagram/posted', requireAdmin, async (req, res) => 
     res.json({ accounts, feed: has('ics', 'feed'), story: has('ics', 'story') });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
-app.post('/api/admin/social/instagram/publish-image', requireAdmin, async (req, res) => {
-  let tokens = [];
+// La usano la finestra Condividi e la Redazione social. Risponde { codice, corpo }.
+// "foto" = autori delle foto presenti nelle immagini: senza permesso per Instagram non si pubblica (elenco nella Redazione social).
+// testoFinale: il testo esce esattamente come approvato, senza aggiungere link e hashtag delle impostazioni.
+async function _pubblicaImmaginiIg(b, { testoFinale = false } = {}) {
+  const tokens = [], esito = (codice, corpo) => ({ codice, corpo });
   try {
-    if (!_fbConfigured()) return res.status(400).json({ error: 'Facebook/Instagram non configurato' });
-    const b = req.body || {};
+    if (!_fbConfigured()) return esito(400, { error: 'Facebook/Instagram non configurato' });
     const id = String(b.gara_id || '');
     const kind = b.kind === 'story' ? 'story' : 'feed';
-    if (!id) return res.status(400).json({ error: 'Gara mancante' });
+    if (!id) return esito(400, { error: 'Gara mancante' });
+    if (!Array.isArray(b.foto)) return esito(409, { error: 'Ricarica la pagina: per pubblicare serve la versione nuova, che controlla i permessi delle foto' });
+    if (b.foto.length) {
+      const elenco = await _permessiFoto.leggi(), no = b.foto.filter(x => !_fotoPermessi.consentita(x, elenco));
+      if (no.length) return esito(403, { error: `Manca il permesso per Instagram delle foto di: ${no.map(x => x || 'autore sconosciuto').join(', ')}` });
+    }
     const rawImgs = (Array.isArray(b.images) && b.images.length ? b.images : [b.image]).slice(0, kind === 'feed' ? 10 : 4);
     const bufs = [];
     for (const im of rawImgs) {
       const m = /^data:image\/jpeg;base64,(.+)$/.exec(String(im || ''));
-      if (!m) return res.status(400).json({ error: 'Immagine mancante o non valida' });
+      if (!m) return esito(400, { error: 'Immagine mancante o non valida' });
       const buf = Buffer.from(m[1], 'base64');
-      if (buf.length < 5000 || buf.length > 8 * 1024 * 1024) return res.status(400).json({ error: 'Immagine non valida' });
+      if (buf.length < 5000 || buf.length > 8 * 1024 * 1024) return esito(400, { error: 'Immagine non valida' });
       bufs.push(buf);
     }
     const log = await readIgLog();
     const wanted = (Array.isArray(b.accounts) && b.accounts.length ? b.accounts : ['ics']).map(String).filter(k => _igAcc(k));
-    if (!wanted.length) return res.status(400).json({ error: 'Nessun account Instagram selezionato' });
+    if (!wanted.length) return esito(400, { error: 'Nessun account Instagram selezionato' });
     const todo = wanted.filter(k => !log.some(l => l.gara_id === id && l.kind === kind && (l.acc || 'ics') === k));
-    if (!todo.length) return res.status(409).json({ error: kind === 'story' ? 'La storia di questa gara è già stata pubblicata su questo profilo.' : 'Questo post è già stato pubblicato su questo profilo.', already: true });
+    if (!todo.length) return esito(409, { error: kind === 'story' ? 'La storia di questa gara è già stata pubblicata su questo profilo.' : 'Questo post è già stato pubblicato su questo profilo.', already: true });
     const settings = await readSocialIg();
     let caption = '';
-    if (kind === 'feed') {
+    if (kind === 'feed' && testoFinale) {
+      caption = String(b.caption || '').trim();
+      if (!caption || caption.length > 2200) return esito(400, { error: 'Testo vuoto o troppo lungo' });
+    } else if (kind === 'feed') {
       const body = String(b.caption || '').split('\n').filter(l => !/https?:\/\/|italiacyclingstats\.com/i.test(l) && l.trim() !== '🔗').join('\n').replace(/\n{3,}/g, '\n\n').trim();
-      if (!body) return res.status(400).json({ error: 'Testo vuoto' });
+      if (!body) return esito(400, { error: 'Testo vuoto' });
       caption = [body, settings.link_line, settings.hashtags].map(s => String(s || '').trim()).filter(Boolean).join('\n\n').slice(0, 2200);
     }
     for (const [k, v] of _igTmp) if (v.exp < Date.now()) _igTmp.delete(k);
@@ -14921,10 +14939,14 @@ app.post('/api/admin/social/instagram/publish-image', requireAdmin, async (req, 
     }
     _igStatusCache = {};
     const failed = results.filter(r => !r.ok);
-    if (failed.length === results.length) return res.status(500).json({ error: failed.map(f => `${f.label}: ${f.error}`).join(' | '), results });
-    res.json({ ok: true, results, partial: failed.length > 0 });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    if (failed.length === results.length) return esito(500, { error: failed.map(f => `${f.label}: ${f.error}`).join(' | '), results });
+    return esito(200, { ok: true, results, partial: failed.length > 0 });
+  } catch (e) { return esito(500, { error: e.message }); }
   finally { if (tokens.length) setTimeout(() => tokens.forEach(tk => _igTmp.delete(tk)), 60 * 1000); }
+}
+app.post('/api/admin/social/instagram/publish-image', requireAdmin, async (req, res) => {
+  const r = await _pubblicaImmaginiIg(req.body || {});
+  res.status(r.codice).json(r.corpo);
 });
 // Anteprima (nessuna pubblicazione): grafiche feed/storia e testo per una gara, di default l'ultima con risultati.
 app.get('/api/admin/social/instagram/preview', requireAdmin, async (req, res) => {
@@ -15703,7 +15725,7 @@ app.post('/api/admin/foto-tag-proposte/:id/:azione', requireAdmin, async (req, r
 });
 
 // Redazione AI privata (solo admin): bozze di articoli. Vedi server/redazione.js
-require('./redazione')(app, { requireAdmin, getSupabase: () => supabase, SITE_URL, fotoPer: _redazioneFoto });
+require('./redazione')(app, { requireAdmin, getSupabase: () => supabase, SITE_URL, fotoPer: _redazioneFoto, cxDati: _cxDati, pubblicaIg: _pubblicaImmaginiIg, permessi: _permessiFoto });
 require('./scraper-pc')(app, { requireAdmin, getSupabase: () => supabase });
 
 // ── SPA fallback (Fase 2 SEO: URL puliti) ───────────────────────────────────

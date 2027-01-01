@@ -596,6 +596,16 @@ module.exports = function registerRedazione(app, deps) {
     consenti: uso => consentiChiamata(uso),
     registraCosto: async x => { try { await rawQuery(`INSERT INTO ai_usage (mese, modello, uso, token_in, token_out, ricerche, costo_usd, esito) VALUES ($1,$2,$3,$4,$5,$6,$7,'ok')`, [meseOra(), String(x.modello).slice(0, 60), String(x.uso).slice(0, 40), x.token_in || 0, x.token_out || 0, x.ricerche || 0, Number(x.costo || 0).toFixed(5)]); } catch (e) { console.warn('[archivio] registro costi:', e.message); } },
   });
+  // Redazione social: proposte per Instagram, sempre da approvare
+  require('./redazione-social').registra(app, {
+    requireAdmin, sb, callClaude, pubblicaIg: deps.pubblicaIg, permessi: deps.permessi,
+    spesaSocial: async () => { const r = await rawQuery(`SELECT COALESCE(SUM(costo_usd),0)::float AS usd FROM ai_usage WHERE mese=$1 AND esito='ok' AND uso='social'`, [meseOra()]); return (r.rows[0] || {}).usd || 0; },
+    fonti: async fresh => {
+      const da = today().slice(0, 4) + '-01-01', [strada, calS, atleti, cx] = await Promise.all([
+        risultatiUniti({ da: [da, shift(today(), -30)].sort()[0] }), getData('calendar.json'), getData('athletes.json'), deps.cxDati ? deps.cxDati({ fresh: !!fresh }) : null]);
+      return { righe: [...strada, ...((cx && cx.rows) || [])], calendario: [...calS, ...((cx && cx.calendar) || []).map(c => ({ ...c, _cx: true }))], atleti, stagioneCx: cx && cx.stagione };
+    },
+  });
   function sezioni(t) {
     const out = {}; const re = /^={3}([A-Z_]+)={3}[ \t]*$/gm; let m, prev = null, start = 0;
     while ((m = re.exec(t))) { if (prev) out[prev] = t.slice(start, m.index).trim(); prev = m[1]; start = re.lastIndex; }

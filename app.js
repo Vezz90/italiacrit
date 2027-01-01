@@ -35009,7 +35009,7 @@ async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGar
     const photoImg = race.photo_url ? await _fetchImgBlob(race.photo_url) : null;
     const winner = race.results?.[0];
     const [portrait, xpixLogo] = await Promise.all([
-      !isWinner && !photoImg && winner?.atleta_id
+      !isWinner && !photoImg && !payload.senzaRitratti && winner?.atleta_id
         ? _fetchGaraAvatars([winner]).then(photos => photos.get(winner.atleta_id))
         : null,
       photoImg && _isXpixCredit(race) ? _getXpixLogo() : null,
@@ -35041,7 +35041,7 @@ async function generateShareCanvas(type, payload, platKey, garaStyle = _shareGar
     }
   } else {
     _bg(ctx,p.w,p.h);
-    const _classAvs = type==='class' ? await _fetchGaraAvatars(payload.rows, payload.view === 'team' ? 'team' : 'atleta') : null;
+    const _classAvs = type==='class' && !payload.senzaRitratti ? await _fetchGaraAvatars(payload.rows, payload.view === 'team' ? 'team' : 'atleta') : null;
     const _headerClassData = type==='class' ? payload
       : type==='recap' ? { catLabel:'RIEPILOGO MENSILE', month:(payload.monthLabel||'').toUpperCase() }
       : (type==='atleta-mese'||type==='team-mese') ? { catLabel:(type==='atleta-mese'?'ATLETA DEL MESE':'TEAM DEL MESE'), month:(payload.monthLabel||'').toUpperCase() }
@@ -35326,6 +35326,13 @@ function _refreshIgBtn(){
   btn.textContent = !sel.length ? (all ? '✓ Già pubblicato' : '📸 Pubblica su Instagram')
     : `📸 Pubblica ${kind==='story'?(_shareType==='class'?'la storia':'le 2 storie'):'nel feed'} su ${sel.join(' + ')}`;
 }
+// Permessi degli autori per Instagram (elenco nella Redazione social). Stessa regola di server/foto-permessi.js, che ricontrolla prima di pubblicare.
+async function _fotoIgPermessi() { return (await apiCall('/admin/redazione/social/foto-permessi')).autori || []; }
+function _fotoIgOk(credito, autori) {
+  const n = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''), c = n(credito);
+  const t = c ? autori.filter(x => { const a = n(x.autore); return a.length >= 3 && c.includes(a); }) : [];
+  return t.length > 0 && t.every(x => x.permesso === true);
+}
 window.publishShareToInstagram = async function(){
   const k=_sharePlatKey;
   if(k!=='instagram' && k!=='story') return;
@@ -35337,15 +35344,28 @@ window.publishShareToInstagram = async function(){
   const accounts=[...document.querySelectorAll('#share-ig-accs input:checked')].map(i=>i.value);
   if(!accounts.length){ showToast('Scegli almeno un profilo', 'error'); return; }
   let caption=(ta && ta.value && !/^(Generazione|Rigenerazione)/.test(ta.value)) ? ta.value : '';
-  if (_shareType==='class' && kind==='feed' && _clN > 0) { const cr=[...new Set(Object.values(_clCands).slice(0,_clN).map(c=>_clSel(c).credito).filter(Boolean))]; if (cr.length) caption += `\n\n📷 Foto: ${cr.join(', ')}`; }
+  // le foto escono su Instagram solo col permesso dell'autore; i ritratti dei profili non hanno un autore certo e non escono mai
+  const fotoUsate=new Set(), fotoTolte=new Set(); let gara=null, autori;
+  try { autori=await _fotoIgPermessi(); } catch { showToast('Non riesco a leggere i permessi delle foto: riprova', 'error'); return; }
+  const fotoOk=credito=>{ const ok=_fotoIgOk(credito, autori); (ok?fotoUsate:fotoTolte).add(credito||'autore non indicato'); return ok; };
+  if (!isClass) {
+    gara = _sharePayload.lookupRacePhoto && !_sharePayload.photo_url ? await _garaQuickSharePhoto(_sharePayload) : _sharePayload;
+    const senza = gara.photo_url && !fotoOk(gara.photo_credit || (_isXpixCredit(gara) ? 'xpix.it' : ''));
+    gara = { ...gara, senzaRitratti: true, ...(senza ? { photo_url: null, photo_credit: '', lookupRacePhoto: false } : {}) };
+    if (senza) caption = caption.split('\n').filter(l=>!/^\s*📷/.test(l)).join('\n').trim();
+  } else if (kind==='feed' && _clN > 0) {
+    const cr=[...new Set((_sharePayload.rows||[]).slice(0,_clN).map(r=>_clCands[r.atleta_id]).filter(Boolean).map(c=>_clSel(c).credito||''))].filter(fotoOk);
+    if (cr.length) caption += `\n\n📷 Foto: ${cr.join(', ')}`;
+  }
+  const avvisoFoto = fotoTolte.size ? `\n\nSENZA FOTO: manca il permesso per Instagram di ${[...fotoTolte].join(', ')}. I permessi si segnano nella Redazione social.` : '';
   if(kind==='feed' && !caption){ showToast('Aspetta che il testo sia pronto', 'error'); return; }
   const name=isClass ? `Classifica ${_sharePayload?.kindLabel ? _sharePayload.kindLabel + ' ' : ''}${_sharePayload?.catLabel||''}${_sharePayload?.region?' · '+_sharePayload.region:''}${_sharePayload?.month?' · '+_sharePayload.month:''}` : (_sharePayload?.name||gid);
   const who=btn.textContent.replace(/^.* su /,'');
-  if(!confirm(isClass
+  if(!confirm((isClass
     ? (kind==='story' ? `Pubblicare ora la storia su ${who}?\n\n${name}\nUna storia con la grafica della classifica (primi 10).` : `Pubblicare ora il post su ${who}?\n\n${name}\n${_clN > 0 ? `Carosello di ${_clN>=10?10:1+_clN} immagini: ${_clN>=10?'le schede dei primi 10':'la grafica della classifica + le schede dei primi '+_clN}.` : 'Un\'immagine con la grafica della classifica (primi 10) e il testo qui sotto.'}`)
     : kind==='story'
     ? `Pubblicare ora le storie su ${who}?\n\n${name}\n2 storie di fila: Vincitore + Risultati.`
-    : `Pubblicare ora il post su ${who}?\n\n${name}\nCarosello di 2 immagini: Vincitore + Risultati (primi 10).`)) return;
+    : `Pubblicare ora il post su ${who}?\n\n${name}\nCarosello di 2 immagini: Vincitore + Risultati (primi 10).`) + avvisoFoto)) return;
   const old=btn.textContent; btn.disabled=true; btn.textContent='⏳ Pubblico su Instagram…';
   try{
     let images=[];
@@ -35355,15 +35375,15 @@ window.publishShareToInstagram = async function(){
       // classifica: una sola immagine, con lo stile scelto nella finestra (Maglia gialla / Podio)
       const nSchede = (kind==='feed' && (_sharePayload?.view||'atleti')==='atleti') ? Math.min(_clN, (_sharePayload.rows||[]).length) : 0;
       // con 10 schede non c'e posto per la grafica (Instagram: massimo 10 immagini)
-      if (!(nSchede >= 10)) { const cv=await generateShareCanvas(_shareType,_sharePayload,_sharePlatKey); images.push(cv.toDataURL('image/jpeg',kind==='story'?0.92:0.9)); }
-      for (let i=0;i<nSchede;i++) images.push(await _clCardJpeg(i));
+      if (!(nSchede >= 10)) { const cv=await generateShareCanvas(_shareType,{..._sharePayload,senzaRitratti:true},_sharePlatKey); images.push(cv.toDataURL('image/jpeg',kind==='story'?0.92:0.9)); }
+      for (let i=0;i<nSchede;i++) images.push(await _clCardJpeg(i, o=>_fotoIgOk(o.credito, autori)));
     } else {
       for (const style of ['winner','results']) {
-        const cv = await generateShareCanvas('gara', _sharePayload, _sharePlatKey, style);
+        const cv = await generateShareCanvas('gara', gara, _sharePlatKey, style);
         images.push(cv.toDataURL('image/jpeg',kind==='story'?0.92:0.9));
       }
     }
-    const r=await apiCall('/admin/social/instagram/publish-image',{method:'POST',body:{gara_id:gid,kind,caption,images,accounts}});
+    const r=await apiCall('/admin/social/instagram/publish-image',{method:'POST',body:{gara_id:gid,kind,caption,images,accounts,foto:[...fotoUsate]}});
     delete _igPostedCache[gid];
     const bad=(r.results||[]).filter(x=>!x.ok);
     showToast(bad.length ? `✅ Pubblicato, ma non su: ${bad.map(x=>x.label+' ('+x.error+')').join('; ')}` : '✅ Pubblicato su Instagram', bad.length?'error':undefined);
@@ -35471,7 +35491,7 @@ async function _clPhotoOf(aid) {
 }
 function _clSel(c) { return (c.opzioni && c.opzioni[c.sel || 0]) || c; }
 window._clPick = i => { const id = _sharePayload.rows[_clPrevIdx].atleta_id, c = _clCands[id]; if (!c) return; c.sel = +i; delete _clAdj[id]; _clRenderPhotos(); };
-async function _clCardJpeg(i) { const [logo, ph] = await Promise.all([_getLogo(), _clPhotoOf(_sharePayload.rows[i].atleta_id)]); return _clCardCanvas(i, ph, logo).toDataURL('image/jpeg', 0.9); }
+async function _clCardJpeg(i, ok) { const id = _sharePayload.rows[i].atleta_id, c = _clCands[id], [logo, ph] = await Promise.all([_getLogo(), c && ok && !ok(_clSel(c)) ? null : _clPhotoOf(id)]); return _clCardCanvas(i, ph, logo).toDataURL('image/jpeg', 0.9); }
 let _clPaintTimer = null;
 async function _clPaintPrev() {
   const im = document.getElementById('cl-card-prev'); if (!im) return;

@@ -970,6 +970,15 @@
     });
     return palazzoP;
   }
+  let socialP = null;
+  function montaSocial() {                                              // redazione-social.js si scarica solo quando un admin apre la Redazione
+    if (!socialP) socialP = new Promise(res => {
+      const me = document.querySelector('script[src*="redazione.js"]'), base = me ? me.src.replace(/redazione\.js.*$/, '') : '/';
+      const sc = document.createElement('script'); sc.src = base + 'redazione-social.js?v=1'; sc.onload = () => res(true); sc.onerror = () => { socialP = null; res(false); };
+      document.head.appendChild(sc);
+    });
+    socialP.then(ok => { if (ok) window.ICSRedazioneSocial.monta(); else { const b = document.querySelector('.rd-social'); if (b) b.textContent = 'Proposte per Instagram non caricate: ricarica la pagina.'; } });
+  }
   const vuole3d = () => {
     if (st.forza2d || !webgl3d()) return false;
     try { const v = localStorage.getItem('rd-vista'); if (v === '2d') return false; if (v === '3d') return true; } catch (_) { /* senza memoria locale */ }
@@ -1111,13 +1120,15 @@
       return;
     }
     setPage(`<div class="hx-wrap rd-wrap">
-      <div class="rs-head"><h1>Redazione</h1><span class="rs-cnt">articoli privati · nessuna pubblicazione</span></div>
+      <div class="rs-head"><h1>Redazione social</h1><span class="rs-cnt">esce solo ciò che approvi</span></div>
+      <div class="rd-social"></div>
       <div class="rd-ufficio"></div>
       <div class="rd-archivio">${archivioPanel()}</div>
+      <div class="rd-costiwrap">${costiPanel()}</div>
+      <details class="hx-panel rd-articoli" ${st.artAperti || st.sel !== st.selIniziale ? 'open' : ''}><summary><b>Articoli</b> <small class="rd-muted">in pausa: non parte nulla da solo, ma puoi ancora chiederne uno</small></summary>
       <div class="rd-ordini">${ordiniPanel()}</div>
       <div class="rd-tech">${techPanel()}</div>
       <div class="rd-radar">${radarPanel()}</div>
-      <div class="rd-costiwrap">${costiPanel()}</div>
       <div class="rd-bar">
         <button type="button" class="admin-edit-btn" id="rd-stagione" title="Un articolo per ciascuna delle 10 categorie">Articoli di fine stagione</button>
         <button type="button" class="admin-edit-btn" id="rd-squadre" title="Un articolo sulle squadre per ciascuna categoria">Articoli sulle squadre</button>
@@ -1129,9 +1140,11 @@
           <label class="rd-c"><input id="rd-richiesta-web" type="checkbox"> Cerca anche sul web</label>
           <small class="rd-muted">L'AI decide da sola quali dati del sito usare (gare, atleti, stagione) e scrive la bozza qui sotto.</small></div></div>
       <div class="rd-form rd-more" ${st.altro ? '' : 'hidden'}>${form()}</div>
-      <div class="rd-grid"><div class="rd-side"><div class="rd-list">${lista()}</div></div><div class="rd-ed">${editor()}</div></div></div>`);
+      <div class="rd-grid"><div class="rd-side"><div class="rd-list">${lista()}</div></div><div class="rd-ed">${editor()}</div></div></details></div>`);
+    const art = document.querySelector('.rd-articoli'); if (art) art.ontoggle = () => { st.artAperti = art.open; if (!art.open) st.selIniziale = st.sel; };
     lega();
     montaStanza();
+    montaSocial();
   }
 
   function lega() {
@@ -1228,10 +1241,11 @@
     if (!globalData) { setPage('<div class="loading-bar"></div>'); return; }
     const u = authUser();
     if (!u || u.role !== 'admin') { setPage('<div class="hx-wrap"><div class="hx-none">Area riservata agli amministratori.</div></div>'); return; }
-    setPageMeta('Redazione AI (riservata)', 'Area riservata.');
+    setPageMeta('Redazione social (riservata)', 'Area riservata.');
     st.p3 = null; st.forza2d = false;
     st.msg = ''; await Promise.all([carica(), cercaOra(), caricaCosti(), caricaRadar(), caricaOrdini(), caricaTech(), caricaArcSq()]);
     if (!sel()) { const p = st.bozze.find(b => b.stato === 'bozza' || b.stato === 'approvata'); if (p) st.sel = p.id; }
+    st.selIniziale = st.sel; if (window.ICSRedazioneSocial) window.ICSRedazioneSocial.azzera();
     if (!document.getElementById('rd-uff-css')) { const s = document.createElement('style'); s.id = 'rd-uff-css'; s.textContent = UFF_CSS; document.head.appendChild(s); }
     paint(); tickUfficio();
   }

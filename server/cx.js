@@ -99,7 +99,7 @@ function buildCx(cal, res, corrections = {}, { regionali = new Set(), squadra = 
     const punti_base = PUNTI[pos] || 0;
     rows.push({ _cx: true, gara_id: `${calId}_${r.cat}`, nome_gara: g.nome, data: g.data, categoria: CAT_LABEL[base] || base, genere,
       ...classifica, punti_base, punti_effettivi: punti_base * classifica.moltiplicatore, regione: String(g.regione || '').toUpperCase(),
-      posizione: pos, cognome: parts.shift() || '', nome: parts.join(' '), atleta_id: r.atleta_id, team: sq.nome, team_id: sq.id, tempo: r.tempo || '', km: '', media: '' });
+      posizione: pos, cognome: parts.shift() || '', nome: parts.join(' '), atleta_id: r.atleta_id, team: sq.nome, team_id: sq.id, tempo: r.tempo || '', km: '', media: '', ...(r.fonte ? { fonte: r.fonte } : {}) });
   }
   return { rows, calendar };
 }
