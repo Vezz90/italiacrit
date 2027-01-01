@@ -9,12 +9,13 @@
   const api = (p, o) => apiCall('/admin/redazione/social' + p, o);
   const toast = (t, k) => { if (typeof showToast === 'function') showToast(t, k); };
   const STATI = { da_approvare: 'Da approvare', approvata: 'Approvata', in_pubblicazione: 'In pubblicazione', pubblicata: 'Pubblicata', scartata: 'Scartata' };
-  const TIPI = { weekend: 'Carosello', numero: 'Post', dove: 'Storia' };
+  const TIPI = { weekend: 'Carosello', numero: 'Post', dove: 'Storia', gara: 'Post' };
   const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
   const GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
   const gg = iso => Number(iso.slice(8)), mese = iso => MESI[Number(iso.slice(5, 7)) - 1];
   const periodo = (a, b) => (a === b ? `${gg(a)} ${mese(a)}` : mese(a) === mese(b) ? `${gg(a)}-${gg(b)} ${mese(b)}` : `${gg(a)} ${mese(a)} - ${gg(b)} ${mese(b)}`);
   const CAT = { ELI_M: 'Elite-Under 23', ELI_F: 'Donne Elite-Under 23', JUN_M: 'Juniores', JUN_F: 'Donne Juniores', AL_M: 'Allievi', AL_F: 'Allieve', ES2_M: '2° anno', ES2_F: 'Donne 2° anno', ES1_M: '1° anno', ES1_F: 'Donne 1° anno' };
+  const COMPLETA = { ES2_M: 'Esordienti 2° anno', ES2_F: 'Donne Esordienti 2° anno', ES1_M: 'Esordienti 1° anno', ES1_F: 'Donne Esordienti 1° anno' };
   const GRUPPI = [['ELI', 'Elite e Under 23'], ['JUN', 'Juniores'], ['AL', 'Allievi'], ['ES', 'Esordienti']];
 
   /* ---------- grafiche (1080 x 1350 per i post, 1080 x 1920 per le storie) ---------- */
@@ -54,14 +55,15 @@
   async function graficheWeekend(d) {
     const quando = periodo(d.dal, d.al), out = [], v = d.vincitori.slice(0, d.mostrati);
     { const { cv, c } = await tela(1350, disciplina(d.discipline), d.fonti);
-      riga(c, 'TUTTI I', M, 510, W - 2 * M, 150, { peso: 900, disp: true }); riga(c, 'VINCITORI', M, 650, W - 2 * M, 150, { peso: 900, disp: true });
+      if (d.filtro) { riga(c, 'I VINCITORI', M, 540, W - 2 * M, 150, { peso: 900, disp: true }); riga(c, d.filtro, M, 640, W - 2 * M, 66, { peso: 800, col: ORO, min: .5 }); }
+      else { riga(c, 'TUTTI I', M, 510, W - 2 * M, 150, { peso: 900, disp: true }); riga(c, 'VINCITORI', M, 650, W - 2 * M, 150, { peso: 900, disp: true }); }
       riga(c, quando.toUpperCase(), M, 738, W - 2 * M, 58, { peso: 800, col: ROSA });
       const luoghi = [...new Map(d.luoghi.map(l => [l.luogo, l])).values()];
       if (luoghi.length <= 6) { const col = Math.min(3, luoghi.length), w = (W - 2 * M - (col - 1) * 30) / col; luoghi.forEach((l, i) => { const x = M + (i % col) * (w + 30), y = 830 + Math.floor(i / col) * 170; c.fillStyle = ORO; c.fillRect(x, y, w, 6); const r = righe(c, l.luogo, w, 40, 2); r.forEach((t, k) => riga(c, t, x, y + 56 + k * 44, w, 40, { peso: 800 })); riga(c, l.regione, x, y + 56 + r.length * 42, w, 32, { peso: 500, col: GRIGIO }); }); }
       else { c.fillStyle = ORO; c.fillRect(M, 830, W - 2 * M, 6); riga(c, `${d.totale} vincitori`, M, 912, W - 2 * M, 60, { peso: 800 }); riga(c, `${luoghi.length} località`, M, 978, W - 2 * M, 44, { peso: 500, col: GRIGIO }); }
       out.push(cv); }
     let pagine = GRUPPI.flatMap(([g, nome]) => { const l = v.filter(x => x.cod.startsWith(g)), n = Math.ceil(l.length / 11), per = Math.ceil(l.length / (n || 1)); return Array.from({ length: n }, (_, i) => [nome, l.slice(i * per, (i + 1) * per)]); });
-    if (pagine.length > 9) { pagine = []; for (let i = 0; i < v.length; i += 9) { const l = v.slice(i, i + 9); pagine.push([[...new Set(l.map(x => GRUPPI.find(([g]) => x.cod.startsWith(g))[1]))].join(' · '), l]); } }
+    if (pagine.length > 9 || d.filtro) { pagine = []; for (let i = 0; i < v.length; i += 9) { const l = v.slice(i, i + 9); pagine.push([d.filtro || [...new Set(l.map(x => GRUPPI.find(([g]) => x.cod.startsWith(g))[1]))].join(' · '), l]); } }
     for (const [nome, l] of pagine) {
       const { cv, c } = await tela(1350, quando, d.fonti); riga(c, nome.toUpperCase(), M, 272, W - 2 * M, 84, { peso: 900, disp: true });
       const h = Math.min(150, Math.floor(900 / l.length)), sp = h > 100 ? 14 : 8;
@@ -89,17 +91,51 @@
   }
   async function graficheDove(d) {                                          // le fasce in alto e in basso restano libere: le coprono i pulsanti di Instagram
     const { cv, c } = await tela(1920, disciplina(d.discipline), d.fonti, 200, 330);
-    riga(c, 'DOVE SI CORRE', M, 480, W - 2 * M, 118, { peso: 900, disp: true }); riga(c, periodo(d.dal, d.al).toUpperCase(), M, 548, W - 2 * M, 48, { peso: 800, col: ROSA });
+    riga(c, 'DOVE SI CORRE', M, 480, W - 2 * M, 118, { peso: 900, disp: true }); riga(c, periodo(d.dal, d.al).toUpperCase() + (d.filtro ? ' · ' + d.filtro : ''), M, 548, W - 2 * M, 48, { peso: 800, col: ROSA, min: .5 });
+    if (d.gare.length === 1) {                                              // una gara sola: tutto in grande
+      const g = d.gare[0], l = righe(c, g.luogo || g.nome, W - 2 * M, 130, 3, true); c.fillStyle = ORO; c.fillRect(M, 640, W - 2 * M, 6);
+      l.forEach((t, i) => riga(c, t, M, 800 + i * 130, W - 2 * M, 130, { peso: 900, disp: true, min: .5 })); let y = 800 + (l.length - 1) * 130 + 90;
+      if (g.luogo) righe(c, g.nome, W - 2 * M, 46, 3).forEach(t => { riga(c, t, M, y, W - 2 * M, 46, { peso: 700 }); y += 58; });
+      riga(c, [g.tipo, g.regione].filter(Boolean).join(' · '), M, y + 8, W - 2 * M, 40, { peso: 500, col: GRIGIO }); return [cv];
+    }
     const altre = d.totale - d.gare.length, h = Math.min(190, Math.floor((altre ? 800 : 860) / d.gare.length));
     d.gare.forEach((g, i) => {
       const y = 590 + i * h, hh = h - 14, cy = y + hh / 2; scatola(c, M, y, W - 2 * M, hh, 24, 'rgba(255,255,255,.085)');
       riga(c, String(gg(g.data)), M + 88, cy + 14, 110, 66, { peso: 900, disp: true, col: ORO, al: 'center' }); riga(c, `${GG[new Date(g.data + 'T12:00:00').getDay()]} ${mese(g.data).slice(0, 3)}`, M + 88, cy + 46, 130, 26, { peso: 700, col: GRIGIO, al: 'center' });
       riga(c, g.luogo || g.nome, M + 180, cy - 8, W - 2 * M - 210, 44, { peso: 800 }); riga(c, [g.tipo, g.luogo ? g.nome : '', g.regione].filter(Boolean).join(' · '), M + 180, cy + 34, W - 2 * M - 210, 30, { peso: 500, col: GRIGIO, min: .8 });
     });
-    if (altre > 0) riga(c, `e altre ${altre} gare nel calendario del sito`, W / 2, 1432, W - 2 * M, 36, { peso: 700, al: 'center' });
+    if (altre > 0) riga(c, `e ${altre === 1 ? 'un\'altra gara' : `altre ${altre} gare`} nel calendario del sito`, W / 2, 1432, W - 2 * M, 36, { peso: 700, al: 'center' });
     return [cv];
   }
-  const GRAFICHE = { weekend: graficheWeekend, numero: graficheNumero, dove: graficheDove };
+  async function graficheGara(d) {                                          // una categoria: i primi 10; piu categorie: i podi, tre per immagine dopo la copertina
+    const gruppi = d.categorie.map(cod => [cod, d.arrivi.filter(x => x.cod === cod)]), pagine = [], out = [], quando = periodo(d.data, d.data), eti = disciplina(d.discipline), larga = W - 2 * M;
+    for (let i = 0, n = Math.ceil(gruppi.length / 3); n > 0; n--) { const k = Math.ceil((gruppi.length - i) / n); pagine.push(gruppi.slice(i, i + k)); i += k; }   // divisi in parti uguali: nessuna pagina quasi vuota
+    if (pagine.length > 1) {
+      const { cv, c } = await tela(1350, eti, d.fonti), r = righe(c, d.luogo.toUpperCase(), larga, 140, 3, true);
+      riga(c, 'I PODI', M, 470, larga, 66, { peso: 800, col: ORO }); r.forEach((t, i) => riga(c, t, M, 610 + i * 136, larga, 140, { peso: 900, disp: true, min: .5 }));
+      const y = 610 + (r.length - 1) * 136; riga(c, quando.toUpperCase(), M, y + 84, larga, 58, { peso: 800, col: ROSA }); c.fillStyle = ORO; c.fillRect(M, y + 130, larga, 6);
+      if (d.nome) righe(c, d.nome, larga, 40, 2).forEach((t, i) => riga(c, t, M, y + 196 + i * 50, larga, 40, { peso: 700 }));
+      const y2 = y + (d.nome ? 310 : 200), passo = Math.min(52, Math.floor((1210 - y2) / Math.ceil(gruppi.length / 2))); gruppi.forEach(([cod], i) => riga(c, COMPLETA[cod] || CAT[cod], M + (i % 2) * (larga / 2), y2 + Math.floor(i / 2) * passo, larga / 2 - 20, 36, { peso: 600, col: GRIGIO })); out.push(cv);
+    }
+    for (const pag of pagine) {
+      const { cv, c } = await tela(1350, eti, d.fonti), sola = gruppi.length === 1, n = pag.reduce((t, g) => t + g[1].length, 0);
+      riga(c, d.luogo.toUpperCase(), M, 272, larga, 84, { peso: 900, disp: true, min: .5 }); riga(c, [quando, pagine.length > 1 ? '' : d.nome].filter(Boolean).join(' · '), M, 322, larga, 34, { peso: 700, col: ROSA });
+      const h = Math.min(sola ? 104 : n <= 6 ? 122 : 88, Math.floor((870 - pag.length * 66) / n)); let y = 350;
+      for (const [cod, l] of pag) {
+        riga(c, COMPLETA[cod] || CAT[cod], M, y + 42, larga, 38, { peso: 800, col: ORO }); y += 60;
+        for (const x of l) {
+          const hh = h - 10, cy = y + hh / 2, px = Math.min(n <= 6 ? 46 : 40, hh * .5); scatola(c, M, y, larga, hh, 16, 'rgba(255,255,255,.075)');
+          riga(c, String(x.pos), M + 50, cy + px * .36, 70, px, { peso: 900, disp: true, col: x.pos === 1 ? ORO : BIANCO, al: 'center' });
+          riga(c, x.nome, M + 100, cy + px * .36, x.team ? 430 : 800, px, { peso: 800 }); if (x.team) riga(c, x.team, W - M - 26, cy + px * .3, 350, Math.min(26, hh * .36), { peso: 500, col: GRIGIO, al: 'right' });
+          y += h;
+        }
+        y += 6;
+      }
+      out.push(cv);
+    }
+    return out;
+  }
+  const GRAFICHE = { weekend: graficheWeekend, numero: graficheNumero, dove: graficheDove, gara: graficheGara };
   async function immagini(p) {                                              // disegnate una volta per ogni versione dei dati
     const k = p.id + '|' + p.firma; if (!S.imgs[k]) S.imgs[k] = GRAFICHE[p.tipo](p.dati).then(l => l.map(cv => cv.toDataURL('image/jpeg', 0.9))).catch(e => { delete S.imgs[k]; throw e; });
     return S.imgs[k];
@@ -143,7 +179,7 @@
     const imp = b.querySelector('.sx-imp'), impAperto = !!(imp && imp.open), arch = b.querySelector('.sx-arch'), archAperto = !!(arch && arch.open);
     if (!S.dati) { b.innerHTML = `<div class="hx-panel"><h3>Instagram</h3><p class="rd-muted">${esc(S.err || 'Carico le proposte…')}</p></div>`; return; }
     const l = S.dati.proposte, vive = l.filter(aperta), vecchie = l.filter(p => !aperta(p)), p = scelta(), n = l.filter(x => x.stato === 'da_approvare').length;
-    const voce = x => `<button type="button" class="sx-voce" data-id="${esc(x.id)}" aria-pressed="${x.id === S.sel}"><b>${esc(x.titolo)}</b><span>${TIPI[x.tipo]} · <i class="sx-st s-${x.stato}">${STATI[x.stato]}</i></span></button>`;
+    const voce = x => `<button type="button" class="sx-voce" data-id="${esc(x.id)}" aria-pressed="${x.id === S.sel}"><b>${esc(x.titolo)}</b><span>${TIPI[x.tipo]}${x.richiesta ? ' chiesto da te' : ''} · <i class="sx-st s-${x.stato}">${STATI[x.stato]}</i></span></button>`;
     b.innerHTML = `<div class="hx-panel"><div class="sx-testa"><div><h3>Proposte per Instagram</h3><p class="rd-muted">${n ? `${n} da approvare. Senza il tuo ok non esce nulla.` : 'Nessuna proposta da approvare.'}</p></div><button type="button" class="admin-edit-btn" data-sx="aggiorna" ${S.lavoro ? 'disabled' : ''}>Aggiorna le proposte</button></div>
       <div class="sx-area"><div class="sx-lista">${vive.map(voce).join('') || '<p class="rd-muted">Nessuna gara con risultati negli ultimi giorni.</p>'}
         ${vecchie.length ? `<details class="sx-arch" ${archAperto || (p && !aperta(p)) ? 'open' : ''}><summary>Pubblicate e scartate (${vecchie.length})</summary>${vecchie.map(voce).join('')}</details>` : ''}</div>${p ? scheda(p) : ''}</div>
@@ -193,6 +229,18 @@
     if (S.err) return; S.sel = id; S.n = 0; disegna();
     const s = box().querySelector('.sx-scheda'); if (s && window.innerWidth < 900) s.scrollIntoView({ block: 'start' });
   }
+  // un post chiesto al Caporedattore: la risposta e una proposta nuova, una domanda con le scelte o un perche no
+  async function chiedi(corpo) {
+    if (!S.dati) return { messaggio: S.err || 'Un momento: sto ancora leggendo i dati del sito.' };
+    if (S.lavoro) return { messaggio: 'Un momento: la redazione sta finendo un altro lavoro.' };
+    let r = null;
+    await fai('Cerca i dati per la tua richiesta…', async (p, t) => {
+      if (p && aperta(p)) await salvaSeCambiato(p, t); r = await api('/chiedi', { method: 'POST', body: corpo });
+      if (r.id) { S.dati = { proposte: r.proposte, esclusi: r.esclusi, prossime: r.prossime, ai: r.ai }; S.letto = Date.now(); S.sel = r.id; S.n = 0; }
+    }, 'Caporedattore');
+    if (!r) { const m = S.err || 'Richiesta non riuscita'; S.err = ''; disegna(); return { messaggio: m }; }
+    return r;
+  }
   function lega(b) {
     b.onclick = ev => { const v = ev.target.closest('.sx-voce'); if (v) { if (!S.lavoro) cambiaVoce(v.dataset.id); return; } const a = ev.target.closest('[data-sx]'); if (a && AZIONI[a.dataset.sx]) AZIONI[a.dataset.sx](); };
     b.oninput = ev => { if (ev.target.id === 'sx-testo') S.bozze[S.sel] = ev.target.value; if (ev.target.id === 'sx-testo') b.querySelector('.sx-conta').textContent = conta(ev.target.value) + ' · da salvare'; };
@@ -222,7 +270,7 @@
     try { const [, per] = await Promise.all([rileggi(true), api('/foto-permessi').catch(() => null)]); S.permessi = per && per.autori; } catch (e) { S.err = 'Proposte non disponibili: ' + (e.message || 'errore'); }
     S.carico = false; disegna();
   }
-  window.ICSRedazioneSocial = { monta, apri: id => { if (!S.lavoro && S.dati && S.dati.proposte.some(p => p.id === id)) cambiaVoce(id); },
+  window.ICSRedazioneSocial = { monta, chiedi, apri: id => { if (!S.lavoro && S.dati && S.dati.proposte.some(p => p.id === id)) cambiaVoce(id); },
     stato: () => ({ proposte: S.dati && S.dati.proposte, prossime: S.dati && S.dati.prossime, ai: S.dati && S.dati.ai, permessi: S.permessi, lavoro: S.lavoro, err: S.err, chi: S.chi }),
     azzera: () => { if (!S.carico && !S.lavoro && Date.now() - S.letto > 5 * 60000) { S.dati = null; S.err = ''; } } };
 })();

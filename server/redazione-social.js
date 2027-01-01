@@ -3,6 +3,7 @@
 // Nulla esce da solo: ogni proposta va approvata e poi pubblicata con un pulsante. I calcoli e i controlli sono nel codice (gratis);
 // l'AI, solo a richiesta, riscrive il testo. Le immagini si disegnano nel browser (redazione-social.js nella radice).
 const crypto = require('crypto');
+const RIC = require('./richieste-social');
 const KEY = 'redazione_social';
 const LIMITE_AI_USD = 3;                      // al mese, dentro il limite generale della Redazione
 const MAX_TESTO = 2200, MAX_HASHTAG = 30;     // limiti di Instagram
@@ -56,12 +57,27 @@ function utili(righe, esclusi) {
     && !/TEAM[_ ]RELAY|STAFFETTA|CRONO(METRO)?[ _-]*(A )?SQUADRE/i.test(r.gara_id + ' ' + r.nome_gara) && !no.has(chiaveNome(r.cognome + ' ' + r.nome)));
 }
 
+// filtri di una richiesta: categorie e regione, con la scritta che li racconta
+const GRUPPI = { ELI: 'Elite e Under 23', JUN: 'Juniores', AL: 'Allievi', ES2: 'Esordienti 2° anno', ES1: 'Esordienti 1° anno' };
+const baseGara = id => String(id || '').replace(/_(ELI|JUN|AL|ES1|ES2)_[MF]$/, '');
+function scrittaFiltro({ cats, regione } = {}) {
+  let c = '';
+  if (cats && cats.length) {
+    const sessi = new Set(cats.map(x => x.slice(-1))), gr = Object.keys(GRUPPI).filter(g => cats.some(x => x.startsWith(g + '_')));
+    c = cats.length === 1 ? CAT[cats[0]] : gr.length === 5 ? (sessi.size === 1 ? (sessi.has('F') ? 'Donne' : 'Uomini') : '') : gr.map(g => GRUPPI[g]).join(', ') + (sessi.size === 1 && sessi.has('F') ? ' donne' : '');
+  }
+  return [c, regione].filter(Boolean).join(' · ');
+}
+const inRegione = (r, regione) => !regione || norm(r).startsWith(norm(regione)) || (!!norm(r) && norm(regione).startsWith(norm(r)));
+
 // ---------- 1. i vincitori del weekend ----------
-function datiWeekend({ righe, calendario, atleti, oggi, esclusi, fine }) {
-  const vinte = utili(righe, esclusi).filter(r => Number(r.posizione) === 1);
+function datiWeekend({ righe, calendario, atleti, oggi, esclusi, fine, richiesta }) {
+  const q = richiesta || {}, cal = new Map((calendario || []).map(c => [c.id, c]));
+  const vinte = utili(righe, esclusi).filter(r => Number(r.posizione) === 1 && (!q.cats || q.cats.includes(catOf(r))) && inRegione(r.regione || (cal.get(baseGara(r.gara_id)) || {}).regione, q.regione));
+  if (q.al) fine = q.al;
   let dom = fine || shift(oggi, -gSett(oggi));
   if (!fine) { let ok = false; for (let i = 0; i < 2 && !ok; i++) { ok = vinte.some(r => r.data >= shift(dom, -1) && r.data <= dom && r.data <= oggi); if (!ok) dom = shift(dom, -7); } if (!ok) return null; }
-  const sab = shift(dom, -1), cal = new Map((calendario || []).map(c => [c.id, c])), visti = new Set();
+  const sab = q.dal || shift(dom, -1), visti = new Set();
   const scelte = vinte.filter(r => r.data >= sab && r.data <= dom).filter(r => { const k = r.gara_id + '|' + r.atleta_id; return !visti.has(k) && visti.add(k); });
   if (!scelte.length) return null;
   const vincitori = scelte.map(r => {
@@ -70,11 +86,11 @@ function datiWeekend({ righe, calendario, atleti, oggi, esclusi, fine }) {
   }).sort((a, b) => ORDINE.indexOf(a.cod) - ORDINE.indexOf(b.cod) || a.data.localeCompare(b.data) || a.luogo.localeCompare(b.luogo) || a.nome.localeCompare(b.nome));
   const luoghi = [...new Map(vincitori.map(v => [v.luogo + '|' + v.data, { luogo: v.luogo, regione: v.regione, data: v.data }])).values()];
   return { dal: vincitori.reduce((m, v) => (v.data < m ? v.data : m), dom), al: vincitori.reduce((m, v) => (v.data > m ? v.data : m), sab), fine: dom,
-    discipline: [...new Set(vincitori.map(v => v.disc))].sort(), totale: vincitori.length, mostrati: Math.min(vincitori.length, PER_IMMAGINE * MAX_ELENCHI), luoghi, vincitori, fonti: fontiDi(scelte) };
+    discipline: [...new Set(vincitori.map(v => v.disc))].sort(), totale: vincitori.length, mostrati: Math.min(vincitori.length, PER_IMMAGINE * MAX_ELENCHI), luoghi, vincitori, fonti: fontiDi(scelte), ...(scrittaFiltro(q) ? { filtro: scrittaFiltro(q) } : {}) };
 }
 
 // ---------- 2. il numero della settimana: vittorie stagionali di chi ha appena vinto. Solo Elite/Under 23 e Juniores ----------
-function datiNumero({ righe, calendario, atleti, oggi, esclusi, scelta, stagioneCx }) {
+function datiNumero({ righe, calendario, atleti, oggi, esclusi, scelta, libera, stagioneCx }) {
   const u = utili(righe, esclusi).filter(r => r.data <= oggi && !giovanissimi(catOf(r)));
   const cal = new Map((calendario || []).map(c => [c.id, c])), anno = oggi.slice(0, 4), per = new Map();
   for (const r of u) {
@@ -83,7 +99,7 @@ function datiNumero({ righe, calendario, atleti, oggi, esclusi, scelta, stagione
     per.get(k).set(r.gara_id, r);
   }
   const cand = [...per.entries()].map(([id, m]) => ({ id, v: [...m.values()].sort((a, b) => a.data.localeCompare(b.data)) }))
-    .filter(c => c.v.length >= 2 && c.v[c.v.length - 1].data >= shift(oggi, -8))
+    .filter(c => c.v.length >= 2 && (libera ? c.id.split('|')[0] === scelta : c.v[c.v.length - 1].data >= shift(oggi, -8)))
     .sort((a, b) => b.v.length - a.v.length || b.v[b.v.length - 1].data.localeCompare(a.v[a.v.length - 1].data) || a.id.localeCompare(b.id));
   if (!cand.length) return null;
   const c = cand.find(x => x.id === scelta) || cand[0], ult = c.v[c.v.length - 1], cod = catOf(ult);
@@ -94,12 +110,14 @@ function datiNumero({ righe, calendario, atleti, oggi, esclusi, scelta, stagione
 
 // ---------- 3. dove si corre: solo gare, date e luoghi. Mai nomi di atleti ----------
 const AGONISTI = /ESORD|ALLIEV|JUNIOR|UNDER|\bU23|ELITE|OPEN|GIOVAN|TUTTE LE CAT|AGONIST/i;
-function datiDove({ calendario, oggi, dal, al }) {
+function datiDove({ calendario, oggi, dal, al, richiesta }) {
+  const q = richiesta || {};
   const gare = (a, b) => {
     const m = new Map();
     for (const c of calendario || []) {
       if (!c.data || c.data < a || c.data > b || !c.nome || c.nome.trim() === '-' || /POSTICIPAT|ANNULLAT|RINVIAT|SOSPES/i.test(c.nome) || c.tipo === 'pista') continue;
       if (/MASTER|AMATOR/i.test(c.categoria || '') && !AGONISTI.test(c.categoria || '')) continue;
+      if (q.gara ? c.id !== q.gara : !inRegione(c.regione, q.regione) || (q.cats && !codiciCalendario(c.categoria, c._cx).some(x => q.cats.includes(x)))) continue;
       const k = c.data + '|' + norm(c.nome); if (!m.has(k)) m.set(k, { data: c.data, nome: nomeGara(c.nome), luogo: luogoBreve(c.luogo), regione: tc(c.regione), disc: c._cx ? 'cx' : 'strada',
         tipo: c.campionato_italiano ? 'Campionato italiano' : c.campionato_regionale ? 'Campionato regionale' : c.tipo === 'internazionale' ? 'Internazionale' : c.tipo === 'nazionale' ? 'Nazionale' : '' });
     }
@@ -107,14 +125,30 @@ function datiDove({ calendario, oggi, dal, al }) {
   };
   if (!dal) {
     const dom = shift(oggi, (7 - gSett(oggi)) % 7);
-    dal = oggi; al = dom;
-    if (!gare(dal, al).length) { dal = shift(dom, 1); al = shift(dom, 7); }
+    dal = oggi; al = richiesta ? shift(oggi, 14) : dom;
+    if (!richiesta && !gare(dal, al).length) { dal = shift(dom, 1); al = shift(dom, 7); }
   }
   const tutte = gare(dal, al); if (!tutte.length) return null;
   const peso = g => ['Campionato italiano', 'Internazionale', 'Nazionale', 'Campionato regionale', ''].indexOf(g.tipo);
   const scelte = tutte.slice().sort((a, b) => peso(a) - peso(b) || a.data.localeCompare(b.data) || a.nome.localeCompare(b.nome)).slice(0, 7)
     .sort((a, b) => a.data.localeCompare(b.data) || peso(a) - peso(b) || a.nome.localeCompare(b.nome));
-  return { dal, al, totale: tutte.length, gare: scelte, discipline: [...new Set(tutte.map(g => g.disc))].sort(), fonti: ['FCI'] };
+  return { dal, al, totale: tutte.length, gare: scelte, discipline: [...new Set(tutte.map(g => g.disc))].sort(), fonti: ['FCI'], ...(scrittaFiltro(q) ? { filtro: scrittaFiltro(q) } : {}) };
+}
+
+// ---------- 4. l'ordine d'arrivo di una gara, solo a richiesta: i primi 10 se la categoria e una, altrimenti il podio di ognuna ----------
+function datiGara({ righe, calendario, atleti, esclusi, richiesta }) {
+  const q = richiesta || {}, cal = new Map((calendario || []).map(x => [x.id, x])), c = cal.get(q.gara) || {}, buone = utili(righe, esclusi).filter(r => !q.cats || q.cats.includes(catOf(r)));
+  let tutte = buone.filter(r => baseGara(r.gara_id) === q.gara);
+  // nel ciclocross la stessa giornata puo avere due schede (giovani e grandi): si uniscono, se le categorie non si ripetono
+  if (c._cx && c.luogo) { const gia = new Set(utili(righe, esclusi).filter(r => baseGara(r.gara_id) === q.gara).map(catOf)); tutte = tutte.concat(buone.filter(r => { const g = cal.get(baseGara(r.gara_id)); return r._cx && r.data === c.data && g && g.id !== q.gara && luogoBreve(g.luogo) === luogoBreve(c.luogo) && !gia.has(catOf(r)); })); }
+  if (!tutte.length) return null;
+  const cod = ORDINE.filter(x => tutte.some(r => catOf(r) === x)), max = cod.length === 1 ? 10 : 3, visti = new Set();
+  const scelte = tutte.filter(r => Number(r.posizione) <= max).filter(r => { const k = catOf(r) + '|' + r.atleta_id; return !visti.has(k) && visti.add(k); });
+  if (!scelte.length) return null;
+  const arrivi = scelte.map(r => ({ cod: catOf(r), pos: Number(r.posizione), nome: nomeAtleta(r, atleti), team: giovanissimi(catOf(r)) ? '' : squadra(r.team) })).sort((a, b) => ORDINE.indexOf(a.cod) - ORDINE.indexOf(b.cod) || a.pos - b.pos);
+  const r0 = scelte[0], intero = nomeGara(r0.nome_gara), luogo = luogoBreve(c.luogo) || intero, delLuogo = new Set([...norm(c.luogo).split(' '), 'CX', 'GARA', 'CICLOCROSS', 'NAZIONALE', 'REGIONALE']);
+  const nome = norm(intero).split(' ').every(w => delLuogo.has(w)) ? '' : intero;                                   // "CX San Fior" non dice niente in piu di "San Fior"
+  return { gara: q.gara, nome, luogo, regione: tc(r0.regione || c.regione), data: r0.data, discipline: [r0._cx ? 'cx' : 'strada'], categorie: cod, luoghi: [{ luogo }], arrivi, fonti: fontiDi(scelte) };
 }
 
 // prossime gare per categoria, uomini e donne insieme (14 giorni): le mostra l'ufficio nella pagina, non escono su Instagram
@@ -153,11 +187,16 @@ function testoBase(tipo, d) {
     return [`${d.numero} vittorie per ${d.nome}`, '', `${d.disc === 'cx' ? `Stagione di ciclocross ${d.stagione}` : `Stagione su strada ${d.stagione}`}, categoria ${d.categoria}. L'ultima vittoria è del ${giorno(d.al)}: ${d.vittorie[d.vittorie.length - 1].luogo}.`, '',
       'Il conto comprende le gare con i risultati sul nostro sito.', '', codaTesto(tipo, d)].join('\n');
   }
+  if (tipo === 'gara') {
+    const v = d.arrivi.filter(x => x.pos === 1 && /^ELI/.test(x.cod));
+    return [`🏁 ${d.luogo}, ${giorno(d.data)}: ${d.categorie.length === 1 ? 'l\'ordine d\'arrivo' : 'i podi'}`, '', !d.nome || norm(d.nome) === norm(d.luogo) ? '' : `${d.nome}.`, d.categorie.length === 1 ? `Categoria ${CAT[d.categorie[0]]}.` : '',
+      v.length ? `Tra gli Elite e gli Under 23 ${v.length === 1 ? 'ha vinto' : 'hanno vinto'} ${elenco(v.map(x => x.nome))}.` : '', '', codaTesto(tipo, d)].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
+  }
   const eli = d.vincitori.filter(v => /^ELI/.test(v.cod)), luoghi = [...new Set(d.luoghi.map(l => l.luogo))];
-  return [`🏁 Tutti i vincitori: ${nomeDisc(d.discipline)}, ${periodo(d.dal, d.al)}`, '',
-    luoghi.length <= 6 ? `Le gare: ${elenco(luoghi)}.` : `Si è corso in ${luoghi.length} località.`,
-    eli.length && eli.length <= 8 ? `\nTra gli Elite e gli Under 23 hanno vinto ${elenco(eli.map(v => `${v.nome} (${v.luogo})`))}.` : '', '',
-    d.totale > d.mostrati ? `Nelle immagini ${d.mostrati} dei ${d.totale} vincitori, gli altri sono sul sito.` : 'Scorri le immagini per tutte le categorie 👉', '', codaTesto('weekend', d)].filter((r, i, a) => !(r === '' && a[i - 1] === '')).join('\n');
+  return [`🏁 ${d.filtro ? `I vincitori (${d.filtro})` : 'Tutti i vincitori'}: ${nomeDisc(d.discipline)}, ${periodo(d.dal, d.al)}`, '',
+    luoghi.length <= 6 ? `${d.filtro && luoghi.length === 1 ? 'La gara' : 'Le gare'}: ${elenco(luoghi)}.` : `Si è corso in ${luoghi.length} località.`,
+    eli.length && eli.length <= 8 ? `\nTra gli Elite e gli Under 23 ${d.filtro && eli.length === 1 ? 'ha vinto' : 'hanno vinto'} ${elenco(eli.map(v => `${v.nome} (${v.luogo})`))}.` : '', '',
+    d.totale > d.mostrati ? `Nelle immagini ${d.mostrati} dei ${d.totale} vincitori, gli altri sono sul sito.` : d.filtro ? 'Scorri le immagini 👉' : 'Scorri le immagini per tutte le categorie 👉', '', codaTesto('weekend', d)].filter((r, i, a) => !(r === '' && a[i - 1] === '')).join('\n');
 }
 
 // ---------- controlli (senza AI): ok / avviso / blocca ----------
@@ -179,7 +218,7 @@ function controlla(p, { nomiNoti = [], esclusi = [], oggi } = {}) {
     for (const c of ORDINE) (CAT[c].match(/\d+/g) || []).forEach(n => ammessi.add(Number(n)));
     const strani = [...new Set((t.match(/\d+/g) || []).map(Number))].filter(n => !ammessi.has(n));
     dice(strani.length ? 'blocca' : 'ok', strani.length ? `Numeri che non sono nei dati: ${strani.join(', ')}` : 'I numeri scritti in cifre sono nei dati del sito');
-    const miei = (d.vincitori || [{ nome: d.nome, cod: d.cod }]), mieK = new Set(miei.map(v => chiaveNome(v.nome)));
+    const miei = (d.arrivi || d.vincitori || [{ nome: d.nome, cod: d.cod }]), mieK = new Set(miei.map(v => chiaveNome(v.nome)));
     const estranei = [...new Set(nomiNoti.filter(n => !mieK.has(chiaveNome(n)) && !miei.some(v => norm(v.nome).includes(norm(n))) && nomina(segm, n)))].slice(0, 4);
     dice(estranei.length ? 'blocca' : 'ok', estranei.length ? `Il testo nomina atleti che non sono in questo contenuto: ${estranei.join(', ')}` : 'Nessun atleta estraneo ai dati');
     const piccoli = miei.filter(v => giovanissimi(v.cod) && nomina(segm, v.nome)).map(v => v.nome);
@@ -192,16 +231,21 @@ function controlla(p, { nomiNoti = [], esclusi = [], oggi } = {}) {
     if (d.totale > d.mostrati) dice('avviso', `Nelle immagini stanno ${d.mostrati} vincitori su ${d.totale}`);
     if (/\b(due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|quindici|venti|primo|prima|record|sempre|mai)\b/i.test(t)) dice('avviso', 'Ci sono numeri in lettere o parole forti (primo, record, mai…): ricontrollale tu');
   }
+  if (p.richiesta && troppoPersonale(d)) dice('blocca', PERSONALE);
   if (esclusi.some(n => nomina(segm, n))) dice('blocca', 'Il testo nomina un atleta dell\'elenco esclusi');
   dice('ok', 'Nessuna foto: non serve alcun permesso');
   return out;
 }
+// a richiesta non si fanno post che parlano di uno o due ragazzini: Esordienti e Allievi solo in elenchi di gruppo
+function troppoPersonale(d) { const l = d.arrivi || d.vincitori || []; return l.length > 0 && l.every(v => giovanissimi(v.cod)) && new Set(l.map(v => v.nome)).size < 3; }
+const PERSONALE = 'Esordienti e Allievi compaiono solo in elenchi di almeno 3 persone: allarga la richiesta';
 const bloccato = c => c.some(x => x.esito === 'blocca');
-const META = { weekend: { kind: 'feed', prefisso: 'WEEKEND_' }, numero: { kind: 'feed', prefisso: 'NUMERO_' }, dove: { kind: 'story', prefisso: 'DOVE_' } };
+const META = { weekend: { kind: 'feed', prefisso: 'WEEKEND_' }, numero: { kind: 'feed', prefisso: 'NUMERO_' }, dove: { kind: 'story', prefisso: 'DOVE_' }, gara: { kind: 'feed', prefisso: 'GARA_', aRichiesta: true } };
 function titolo(tipo, d) {
-  if (tipo === 'weekend') return `I vincitori: ${periodo(d.dal, d.al)}`;
+  if (tipo === 'weekend') return `I vincitori${d.filtro ? ' ' + d.filtro : ''}: ${periodo(d.dal, d.al)}`;
   if (tipo === 'numero') return `${d.numero} vittorie: ${d.nome}`;
-  return `Dove si corre: ${periodo(d.dal, d.al)}`;
+  if (tipo === 'gara') return `${d.categorie.length === 1 ? 'Ordine d\'arrivo' : 'I podi'}: ${d.luogo}, ${giorno(d.data)}`;
+  return `Dove si corre${d.filtro ? ' ' + d.filtro : ''}: ${periodo(d.dal, d.al)}`;
 }
 
 function registra(app, deps) {
@@ -227,9 +271,10 @@ function registra(app, deps) {
   }
   const err = (codice, testo) => Object.assign(new Error(testo), { codice });
   const calcola = (tipo, f, esclusi, p) => {
-    const base = { ...f, oggi: oggi(), esclusi };
+    const base = { ...f, oggi: oggi(), esclusi, richiesta: p && p.richiesta };
+    if (tipo === 'gara') return datiGara(base);
     if (tipo === 'weekend') return datiWeekend({ ...base, fine: p && p.dati.fine });
-    if (tipo === 'numero') return datiNumero({ ...base, oggi: p ? p.giorno : base.oggi, scelta: p && p.scelta });
+    if (tipo === 'numero') return datiNumero({ ...base, oggi: p ? p.giorno : base.oggi, scelta: p && ((p.richiesta && p.richiesta.atleta) || p.scelta), libera: !!(p && p.richiesta) });
     return datiDove({ ...base, dal: p && p.dati.dal, al: p && p.dati.al });
   };
   const nomiNoti = f => [...new Set([...Object.values(f.atleti || {}).map(a => `${a.nome || ''} ${a.cognome || ''}`), ...f.righe.filter(r => r._cx).map(r => `${r.nome} ${r.cognome}`)].map(s => s.trim()).filter(Boolean))];
@@ -254,6 +299,7 @@ function registra(app, deps) {
           if (tipo === 'dove' && p.dati.dal < oggi() && p.dati.al >= oggi()) p.dati = { ...p.dati, dal: oggi() };   // le gare gia corse escono dalla storia
           const d = calcola(tipo, f, v.esclusi, p); if (d) { delete p.vuota; aggiorna(p, d); } else senzaDati(p);
         }
+        if (META[tipo].aRichiesta) continue;
         const d = calcola(tipo, f, v.esclusi, null); if (!d) continue;
         // il numero cambia una volta alla settimana, non a ogni apertura della pagina
         const chiave = tipo === 'weekend' ? d.fine : tipo === 'dove' ? shift(d.al, (7 - gSett(d.al)) % 7) : shift(oggi(), (7 - gSett(oggi())) % 7);
@@ -264,6 +310,23 @@ function registra(app, deps) {
       return { nuove };
     });
   }
+  // un post chiesto al Caporedattore: si capisce la richiesta, si calcolano i dati, nasce una proposta come le altre (sempre da approvare)
+  async function richiesta(b, req) {
+    const f = await fonti(), { esclusi } = await leggi(), testo = String(b.testo || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    const c = b.richiesta ? { richiesta: RIC.pulisci(b.richiesta) } : RIC.capisci(testo, { ...f, oggi: oggi(), esclusi }, { utili, catOf, nomeAtleta, luogoBreve, nomeGara, datiNumero, giorno });
+    if (!c.richiesta) return { messaggio: c.messaggio || 'Richiesta non valida', scelte: c.scelte || [] };
+    const r = RIC.pulisci(c.richiesta), tipo = r.tipo, bozza = { tipo, giorno: oggi(), richiesta: r, dati: { dal: r.dal, al: r.al, fine: r.al } }, d = calcola(tipo, f, esclusi, bozza);
+    if (!d) return { messaggio: { weekend: 'Non ci sono vincitori con questi criteri nei risultati del sito.', dove: 'Non ci sono gare con questi criteri in calendario.', numero: 'Questo atleta non ha almeno 2 vittorie in questa stagione.', gara: 'Di questa gara non ci sono ancora i risultati sul sito.' }[tipo], scelte: [] };
+    if (troppoPersonale(d)) return { messaggio: PERSONALE + '.', scelte: [] };
+    const id = 'RICHIESTA_' + META[tipo].prefisso + firma({ r, quando: d.fine || d.al || d.data });
+    const esito = await muta(v => {
+      const gia = v.proposte.find(x => x.id === id);
+      if (gia) { if (gia.stato === 'scartata') { gia.stato = 'da_approvare'; gia.nota = ''; passo(gia, 'richiesta di nuovo', req); return { nuova: true }; } return { nuova: false, stato: gia.stato }; }
+      const p = { ...bozza, id, kind: META[tipo].kind, titolo: titolo(tipo, d), dati: d, firma: firma(d), testo: testoBase(tipo, d), stato: 'da_approvare', creato: adesso() };
+      passo(p, 'richiesta' + (testo ? ': ' + testo.slice(0, 120) : ''), req); v.proposte.push(p); return { nuova: true };
+    });
+    return { id, ...esito, ...(await elencoCompleto()) };
+  }
   async function elencoCompleto() {
     const [v, f, ai] = await Promise.all([leggi(), fonti(), spesaSocial().catch(() => null)]);
     return { proposte: v.proposte.map(p => (p.stato === 'pubblicata' ? p : conControlli(p, f, v.esclusi))), esclusi: v.esclusi, prossime: prossimeGare({ calendario: f.calendario, oggi: oggi() }), ai: { speso: ai, limite: LIMITE_AI_USD } };
@@ -273,6 +336,7 @@ function registra(app, deps) {
   const R = '/api/admin/redazione/social';
   app.get(R, requireAdmin, rotta(elencoCompleto));
   app.post(R + '/prepara', requireAdmin, rotta(async () => { const r = await prepara(); return { ...r, ...(await elencoCompleto()) }; }));
+  app.post(R + '/chiedi', requireAdmin, rotta(req => richiesta(req.body || {}, req)));
   app.put(R + '/esclusi', requireAdmin, rotta(async req => {
     const nomi = [...new Map((Array.isArray(req.body.esclusi) ? req.body.esclusi : []).map(n => String(n).replace(/\s+/g, ' ').trim().slice(0, 80)).filter(n => norm(n).split(' ').length >= 2).map(n => [chiaveNome(n), n])).values()].slice(0, 500);
     await muta(v => { v.esclusi = nomi; }); await prepara(); return elencoCompleto();
@@ -309,11 +373,12 @@ function registra(app, deps) {
     if (p.tipo === 'dove') throw err(400, 'Le storie non hanno testo');
     if (!['da_approvare', 'approvata'].includes(p.stato)) throw err(409, 'Proposta non modificabile');
     if (await spesaSocial() >= LIMITE_AI_USD) throw err(429, `Limite mensile dei testi social raggiunto (${LIMITE_AI_USD} $)`);
-    const d = p.dati, { altri, scelto, vincitori, ...resto } = d;
+    const d = p.dati, { altri, scelto, vincitori, arrivi, ...resto } = d;
     // all'AI non vanno i nomi di Esordienti e Allievi: nel testo non possono comparire
-    const fatti = vincitori ? { ...resto, vincitori: vincitori.filter(x => !giovanissimi(x.cod)).map(x => ({ categoria: CAT[x.cod], nome: x.nome, luogo: x.luogo, squadra: x.team })) } : resto;
+    const fatti = vincitori ? { ...resto, vincitori: vincitori.filter(x => !giovanissimi(x.cod)).map(x => ({ categoria: CAT[x.cod], nome: x.nome, luogo: x.luogo, squadra: x.team })) }
+      : arrivi ? { ...resto, categorie: resto.categorie.map(c => CAT[c]), arrivi: arrivi.filter(x => !giovanissimi(x.cod)).map(x => ({ categoria: CAT[x.cod], posizione: x.pos, nome: x.nome, squadra: x.team })) } : resto;
     const r = await callClaude(`Sei il cronista di Italia Cycling Stats. Scrivi in italiano il testo di un post Instagram su questo argomento: ${p.titolo}.
-REGOLE: usa solo i DATI; non aggiungere fatti, aggettivi sul carattere, età, cause o previsioni. Scrivi i numeri in cifre e i nomi esattamente come nei DATI. Da 40 a 90 parole, frasi brevi, tono semplice e vivace, al massimo 2 emoji. La prima riga deve invogliare a leggere. Niente hashtag, niente link, niente @, niente fonti: li aggiunge il sito. Non dire "di fila", "primo", "record" o "sempre".${vincitori ? ' Invita a scorrere le immagini per tutte le categorie. Non nominare altri vincitori oltre a quelli nei DATI.' : ' Spiega che il conto riguarda le gare con i risultati sul sito.'}
+REGOLE: usa solo i DATI; non aggiungere fatti, aggettivi sul carattere, età, cause o previsioni. Scrivi i numeri in cifre e i nomi esattamente come nei DATI. Da 40 a 90 parole, frasi brevi, tono semplice e vivace, al massimo 2 emoji. La prima riga deve invogliare a leggere. Niente hashtag, niente link, niente @, niente fonti: li aggiunge il sito. Non dire "di fila", "primo", "record" o "sempre".${arrivi ? ' Non nominare atleti oltre a quelli nei DATI.' : vincitori ? ' Invita a scorrere le immagini per tutte le categorie. Non nominare altri vincitori oltre a quelli nei DATI.' : ' Spiega che il conto riguarda le gare con i risultati sul sito.'}
 Scrivi una versione diversa da questa: """${p.testo.slice(0, 900)}"""
 Rispondi solo con il testo.
 DATI: ${JSON.stringify(fatti)}`, false, 'social');
@@ -350,4 +415,4 @@ DATI: ${JSON.stringify(fatti)}`, false, 'social');
   }));
   return { prepara, leggi };
 }
-module.exports = { registra, prossimeGare, codiciCalendario, datiWeekend, datiNumero, datiDove, testoBase, controlla, bloccato, nomeAtleta, luogoBreve, oggiIt, firma, KEY };
+module.exports = { registra, prossimeGare, codiciCalendario, datiWeekend, datiNumero, datiDove, datiGara, testoBase, controlla, bloccato, nomeAtleta, luogoBreve, oggiIt, firma, KEY };

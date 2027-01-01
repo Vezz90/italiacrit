@@ -26,7 +26,7 @@
   .ctrl button:hover { background:rgba(80,76,72,.94); }
   .nome { position:absolute; transform:translate(-50%,-100%); font:600 11.5px system-ui; padding:3px 9px; border-radius:99px; background:rgba(28,25,23,.8); color:#fff; white-space:nowrap; pointer-events:none; }
   .nome.att { background:#e0135c; } .nome.sel { background:#f59e0b; color:#1c1917; z-index:4; } .nome.vez { background:#fff; color:#1c1917; }
-  .bolla { position:absolute; transform:translate(-50%,-100%); max-width:230px; padding:7px 11px; border-radius:12px; background:#fff; color:#1c1917; font:500 12.5px/1.3 system-ui; box-shadow:0 6px 18px rgba(28,25,23,.28),0 0 0 1px rgba(28,25,23,.06); pointer-events:none; z-index:3; }
+  .bolla { position:absolute; transform:translate(-50%,-100%); width:max-content; max-width:min(230px,62%); box-sizing:border-box; padding:7px 11px; border-radius:12px; background:#fff; color:#1c1917; font:500 12.5px/1.3 system-ui; box-shadow:0 6px 18px rgba(28,25,23,.28),0 0 0 1px rgba(28,25,23,.06); pointer-events:none; z-index:5; }
   .bolla.chiac { background:rgba(255,255,255,.88); box-shadow:none; border:1.5px dashed rgba(28,25,23,.35); }
   .bolla b { display:block; font-size:10.5px; color:#78716c; font-weight:600; margin-bottom:2px; }
   .card { position:absolute; left:12px; top:12px; width:min(300px,calc(100% - 72px)); max-height:calc(100% - 24px); overflow:auto; padding:12px; border-radius:14px; background:rgba(255,253,249,.97); color:#1c1917; box-shadow:0 10px 30px rgba(28,25,23,.32); z-index:6; display:none; }
@@ -546,7 +546,7 @@
 
   function muovi(a, dt) {
     if (a.stato === 'cammina' && a.path.length) {
-      const [tx, tz] = a.path[0], dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), v = 1.7 * dt;
+      const [tx, tz] = a.path[0], dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), v = (a.svelto ? 2.3 : 1.7) * dt;
       if (d <= v) { a.x = tx; a.z = tz; a.path.shift(); }
       else { a.x += dx / d * v; a.z += dz / d * v; let dr = Math.atan2(dx, dz) - a.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); a.rot += dr * Math.min(1, dt * 10); }
     }
@@ -746,7 +746,7 @@
       if (r.corrente !== nome && r.azioni[nome]) {
         const nuova = r.azioni[nome], uno = nome === 'Sitting_Enter' || nome === 'Sitting_Exit';
         nuova.reset(); nuova.setLoop(uno ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); nuova.clampWhenFinished = uno;
-        nuova.timeScale = uno ? Math.max(1, nuova.getClip().duration / 1.0) : (nome.startsWith('Walk') ? 1.35 : 1);
+        nuova.timeScale = uno ? Math.max(1, nuova.getClip().duration / 1.0) : (nome.startsWith('Walk') ? (a.svelto ? 1.8 : 1.35) : 1);
         if (r.az) r.az.crossFadeTo(nuova, 0.22, false); nuova.play(); r.az = nuova; r.corrente = nome;
       }
       r.mixer.update(dt);
@@ -780,12 +780,23 @@
     yield* siediti(A);
     A.imp = 0; B.imp = 0;
   }
+  // il Caporedattore gira tra le scrivanie per un post chiesto dall'utente: tappe = [chi, domanda, risposta]
+  function* scenaGiro(A, tappe, fine) {
+    A.svelto = true; yield* alzati(A);
+    for (const [chi, chiede, risponde] of tappe) {
+      const B = per(chi); if (!B || B === A) continue;
+      if (!(yield* cammina(A, percorso(A, B.vis[0], B.vis[1])))) continue;
+      B.imp = 1; volto(A, B); B.rotWant = verso(B, A); yield* dici(A, chiede, true, 2.2); yield* dici(B, risponde, true, 2.4); B.rotWant = B.rotSeat; B.imp = 0;
+    }
+    yield* siediti(A); A.svelto = false; A.imp = 0; if (fine) yield* dici(A, fine, true, 3.5);
+  }
   const eventi = [];                                               // fatti veri dal sito: [chi, con chi, frase, risposta]
   function scegliScena() {
     const libere = agenti.filter(a => a.ruolo !== 'vezz' && !a.imp && a.stato === 'siede' && !a.bolla);
     const trova = nome => libere.find(a => a.nome === nome);
     if (!eventi.length) return null;                               // nessuna conversazione inventata: si muovono solo i fatti veri e i comandi
-    const t = eventi.shift(), A = trova(t[0]), B = trova(t[1]);
+    const t = eventi.shift(); if (t.giro) { const A = trova(t.chi); if (!A) { eventi.unshift(t); return null; } A.imp = 1; return scenaGiro(A, t.giro, t.fine); }
+    const A = trova(t[0]), B = trova(t[1]);
     if (!A || !B) { if (eventi.length < 6) eventi.push(t); return null; }
     if (A === B) return null;
     A.imp = 1; B.imp = 1;
@@ -831,7 +842,7 @@
   function apriCard(a) {
     cardAg = a; sel = a; const vz = a.ruolo === 'vezz', prop = vz ? null : ctx.propostaDi(a.nome);
     card.innerHTML = '<button class="x" aria-label="chiudi">×</button><h4></h4><small></small>' +
-      '<p id="cSt"></p><div class="rig">' + (prop ? '<button class="b go" id="cApri" type="button">Vedi la proposta</button>' : '') + '<button class="b" id="cSegui" type="button"></button>' + (vz ? '<button class="b" id="cPers" type="button">Personalizza</button><button class="b" id="cGuida" type="button"></button><button class="b" id="cTorna" type="button">Alla scrivania</button>' : '') + '</div>' +
+      '<p id="cSt"></p><div class="rig">' + (prop ? '<button class="b go" id="cApri" type="button">Vedi la proposta</button>' : '') + (a.nome === 'Caporedattore' ? '<button class="b go" id="cChiedi" type="button">Chiedi un post</button>' : '') + '<button class="b" id="cSegui" type="button"></button>' + (vz ? '<button class="b" id="cPers" type="button">Personalizza</button><button class="b" id="cGuida" type="button"></button><button class="b" id="cTorna" type="button">Alla scrivania</button>' : '') + '</div>' +
       (vz ? '<small>Clicca il pavimento e Vezz ci va a piedi.</small>'
         : '');
     card.querySelector('h4').textContent = a.nome;
@@ -843,6 +854,7 @@
       const g = card.querySelector('#cGuida'); const sg = () => { g.textContent = 'Guida con clic: ' + (guida ? 'sì' : 'no'); g.classList.toggle('on', guida); }; sg(); g.onclick = () => { guida = !guida; sg(); avvisa(guida ? 'Clicca il pavimento per far camminare Vezz' : 'Guida spenta'); };
       card.querySelector('#cTorna').onclick = () => { if (comandoVezz(vezzAllaScrivania())) avvisa('Vezz torna alla scrivania'); };
     } else {
+      const ch = card.querySelector('#cChiedi'); if (ch) ch.onclick = () => ctx.chiedi();
       if (prop) { card.querySelector('#cApri').onclick = () => ctx.apri(prop.id); }
     }
     aggiornaCard(true);
@@ -1007,7 +1019,10 @@
         a.tag.classList.toggle('sel', scelto); a.tag.classList.toggle('att', a.attesa);
         proietta(a.x, 2.1 - 0.43 * a.sit, a.z, a.tag);
       } else a.tag.style.display = 'none';
-      if (a.bolla) proietta(a.x, 2.15 - 0.43 * a.sit, a.z, a.bolla.el);
+      if (a.bolla) {                                                    // il fumetto resta sempre dentro il riquadro
+        const e = a.bolla.el; proietta(a.x, 2.15 - 0.43 * a.sit, a.z, e); const m = e.offsetWidth / 2 + 6, x = parseFloat(e.style.left), y = parseFloat(e.style.top);
+        e.style.left = Math.max(m, Math.min(host.clientWidth - m, x)) + 'px'; e.style.top = Math.max(e.offsetHeight + 6, y) + 'px';
+      }
     });
     aggiornaPersone(dt, t);                                            // personaggi con scheletro per i piu vicini alla camera
     agenti.forEach(a => { a.lamp.position.y = (a.rig ? 2.1 - 0.62 * a.sit : 2.25) + 0.43 * a.sit; });
@@ -1036,7 +1051,8 @@
   }
   window.__p3d = { RIG, agenti, cliccaOmino, vezz, frame, cam, mira, renderer, scene, scena: () => scenaCorr, percorso, eventi, Q };   // per le prove
   const evento = e => { if (e && agenti.some(a => a.nome === e[0]) && agenti.some(a => a.nome === e[1])) eventi.push(e); };     // un fatto vero da mettere in scena
-  return { aggiorna, evento, distruggi };
+  const giroDi = (chi, tappe, fine) => { if (per(chi)) { eventi.unshift({ chi, giro: tappe, fine }); prossima = Math.min(prossima, 0.1); } };
+  return { aggiorna, evento, giro: giroDi, distruggi };
 
   }
   window.PalazzoRedazione = { carica, webgl, monta };

@@ -118,3 +118,24 @@ test('server: una sola versione delle API di Meta e controllo foto prima di pubb
   const s = require('fs').readFileSync(require('path').join(__dirname, 'server.js'), 'utf8');
   assert.match(s, /const META_API = 'v\d+\.0'/); assert.ok(!/graph\.facebook\.com\/v\d/.test(s)); assert.match(s, /b\.foto\.filter\(x => !_fotoPermessi\.consentita/);
 });
+test('richieste al Caporedattore: gara, atleta, filtri, scelte e perche no', async () => {
+  const b = banco(), chiedi = async (testo, richiesta) => (await b.chiama('post', '/chiedi', { testo, richiesta })).corpo, di = r => r.proposte.find(p => p.id === r.id);
+  let r = await chiedi('Vorrei un post su Cafueri'); assert.strictEqual(di(r).dati.nome, 'Tommaso Cafueri'); assert.strictEqual(di(r).dati.numero, 2, 'le vittorie si contano anche se chiesto per nome'); assert.strictEqual(di(r).stato, 'da_approvare');
+  assert.strictEqual((await chiedi('un post su Cafueri')).nuova, false, 'la stessa richiesta non si ripete');
+  r = await chiedi('la gara di San Fior'); assert.match(r.messaggio, /Quale gara/); assert.ok(r.scelte.length >= 2); r = await chiedi('', r.scelte[0].richiesta); assert.strictEqual(di(r).tipo, 'gara');
+  r = await chiedi('la gara di San Fior del 27 dicembre'); const g = di(r); assert.strictEqual(g.dati.data, '2026-12-27'); assert.ok(!g.dati.arrivi.some(a => a.nome === 'Ugo Bianchi'), 'niente staffette');
+  assert.ok(!g.testo.includes('Ferro')); assert.ok(g.dati.arrivi.filter(a => /^(AL|ES)/.test(a.cod)).every(a => a.team === ''));
+  assert.match((await chiedi('post su Luca Ferro')).messaggio, /Allievi ed Esordienti/); assert.match((await chiedi('i vincitori degli allievi')).messaggio, /almeno 3/);
+  r = await chiedi('dove si corre in Puglia'); assert.deepStrictEqual(di(r).dati.gare.map(x => x.luogo), ['Corato']); assert.strictEqual(di(r).kind, 'story');
+  for (const t of ['Pogacar', 'auguri', 'la classifica degli allievi', '']) { r = await chiedi(t); assert.ok(r.messaggio && !r.id, t); }
+  assert.ok(!(await chiedi('', { tipo: 'altro' })).id); assert.strictEqual(b.stato.uscite.length, 0); assert.strictEqual(b.stato.chiamate.length, 0, 'niente AI');
+});
+test('le proposte a richiesta restano giuste dopo un aggiornamento e non fermano quelle della settimana', async () => {
+  const b = banco(), r = (await b.chiama('post', '/chiedi', { testo: 'vincitori elite uomini' })).corpo; assert.match(r.proposte[0].titolo, /Elite/);
+  const l = (await b.chiama('post', '/prepara')).corpo; assert.strictEqual(l.nuove, 3); const p = l.proposte.find(x => x.id === r.id); assert.deepStrictEqual(p.dati, r.proposte[0].dati);
+  const url = '/' + p.id, ok = await b.chiama('put', url, { stato: 'approvata', firma: p.firma }); assert.strictEqual(ok.corpo.proposta.stato, 'approvata');
+});
+test('richieste: date e categorie', () => {
+  const R = require('./richieste-social'); assert.deepStrictEqual(R.categorie('ESORDIENTI SECONDO ANNO DONNE'), ['ES2_F']); assert.deepStrictEqual(R.categorie('ALLIEVE'), ['AL_F']);
+  assert.deepStrictEqual(R.periodo('GARA DEL 27 DICEMBRE', '2027-01-01'), { dal: '2026-12-27', al: '2026-12-27' }); assert.deepStrictEqual(R.periodo('WEEKEND DEL 20 DICEMBRE', '2027-01-01'), { dal: '2026-12-19', al: '2026-12-20' }); assert.deepStrictEqual(R.periodo('PROSSIMO WEEKEND', '2027-01-01'), { dal: '2027-01-02', al: '2027-01-03' });
+});

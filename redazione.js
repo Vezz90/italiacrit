@@ -82,6 +82,11 @@
 .rd-uff-head p{margin:0;font-weight:700}
 .rd-uff-head button{flex:none;min-height:36px;padding:0 12px;border:1px solid rgba(128,128,128,.45);border-radius:8px;background:transparent;color:inherit;font:600 .84rem system-ui,sans-serif;cursor:pointer}
 .rd-stanza{min-height:240px;display:grid;align-items:center}.rd-stanza>*{min-width:0}.rd-stanza>small{text-align:center}
+.rd-chiedi{margin:14px 0 6px}.rd-chiedi label{display:block;font-weight:700;margin:0 0 6px}
+.rd-chiedi form{display:flex;gap:8px}.rd-chiedi input{flex:1 1 auto;min-width:0;min-height:46px;box-sizing:border-box;padding:0 12px;border:1px solid rgba(128,128,128,.55);border-radius:10px;background:transparent;color:inherit;font:400 16px system-ui,sans-serif}
+.rd-chiedi form button{flex:none;min-height:46px;padding:0 20px;border:0;border-radius:10px;background:#e0135c;color:#fff;font:700 .95rem system-ui,sans-serif;cursor:pointer}.rd-chiedi button:disabled{opacity:.55;cursor:default}
+.rd-scelte{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.rd-scelte button{min-height:40px;padding:4px 14px;border:1px solid rgba(128,128,128,.55);border-radius:10px;background:transparent;color:inherit;font:600 .88rem system-ui,sans-serif;text-align:left;cursor:pointer}
+.rd-esempi[hidden]{display:none}.rd-risposta{margin:10px 0 0}.rd-risposta p{margin:0;line-height:1.45}
 .rd-chi>summary,.rd-fondo>summary{cursor:pointer;font-weight:700;padding:10px 0}
 .rd-chi h4{margin:8px 0 0;font-size:.84rem;font-weight:600;color:var(--text-muted)}
 .rd-gente{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin:0 0 8px;padding:0;list-style:none}
@@ -93,17 +98,18 @@
 .rd-arc-r{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;padding:6px 0;border-top:1px solid rgba(128,128,128,.2);font-size:.82rem}
 .rd-wrap :is(button,summary):focus-visible{outline:3px solid #e0135c;outline-offset:2px}
 @media(max-width:1000px){.rd-gente{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.rd-gente{grid-template-columns:minmax(0,1fr)}}`;
-  const STAFF = [['Inviato', '#0d9488', 'I vincitori del weekend', 'weekend'], ['Analista', '#65a30d', 'Il numero della settimana', 'numero'], ['Programmazione', '#0ea5e9', 'Dove si corre', 'dove'],
+  const STAFF = [['Inviato', '#0d9488', 'I vincitori e gli ordini d\'arrivo', 'weekend'], ['Analista', '#65a30d', 'Il numero della settimana', 'numero'], ['Programmazione', '#0ea5e9', 'Dove si corre', 'dove'],
     ['Grafico', '#ea580c', 'Immagini e permessi delle foto', null], ['Revisore', '#475569', 'Testi e controlli', null], ['Caporedattore', '#7c3aed', 'Porta le proposte a te', null]];
   const CATEGORIE = [['ELI', 'Elite e Under 23', '#2563eb'], ['JUN', 'Juniores', '#16a34a'], ['AL', 'Allievi', '#d97706'], ['ES2', 'Esordienti 2° anno', '#db2777'], ['ES1', 'Esordienti 1° anno', '#7c3aed']];
-  const chiPrepara = tipo => STAFF.find(x => x[3] === tipo)[0];
+  const chiPrepara = tipo => STAFF.find(x => x[3] === (tipo === 'gara' ? 'weekend' : tipo))[0];
   const social = () => (window.ICSRedazioneSocial ? window.ICSRedazioneSocial.stato() : { proposte: null });
   const viva = p => ['da_approvare', 'approvata', 'in_pubblicazione'].includes(p.stato);
   const plur = (n, uno, piu) => `${n} ${n === 1 ? uno : piu}`;
   const eur = n => (Number(n) || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $';
   const giornoBreve = iso => { try { return new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }); } catch (_) { return iso; } };
   const ETI_STATO = { da_approvare: 'da approvare', approvata: 'approvata, da pubblicare', in_pubblicazione: 'in pubblicazione', pubblicata: 'pubblicata', scartata: 'scartata' };
-  const ultima = (l, tipo) => (l || []).filter(p => p.tipo === tipo).sort((a, b) => String(b.creato).localeCompare(String(a.creato)))[0];
+  const suoi = (tipo, p) => p.tipo === tipo || (tipo === 'weekend' && p.tipo === 'gara');      // l'Inviato segue anche gli ordini d'arrivo chiesti da te
+  const ultima = (l, tipo) => (l || []).filter(p => suoi(tipo, p)).sort((a, b) => String(b.creato).localeCompare(String(a.creato)))[0];
 
   // che cosa fa ognuno adesso, solo da dati veri; attesa = ha una proposta che aspetta l'ok
   function agenti() {
@@ -118,7 +124,7 @@
     };
     if (!l) Object.keys(ora).forEach(k => { ora[k] = { testo: 'Legge i dati del sito' }; });
     if (s.chi && ora[s.chi]) { if (s.lavoro) ora[s.chi] = { stato: 'lavora', testo: s.lavoro }; else if (s.err) ora[s.chi] = { stato: 'errore', testo: s.err }; }   // chi sta facendo l'azione appena chiesta
-    const w = (ultima(l, 'weekend') || {}).dati, prossime = s.prossime || {};
+    const w = (ultima((l || []).filter(p => p.tipo === 'weekend' && !p.richiesta), 'weekend') || {}).dati, prossime = s.prossime || {};
     return [...STAFF.map(([nome, col, ruolo]) => ({ nome, col, ruolo, stato: 'riposa', ...ora[nome] })), ...CATEGORIE.map(([cod, nome, col]) => {
       const v = w ? w.vincitori.filter(x => x.cod.startsWith(cod + '_')) : [], g = prossime[cod];
       const due = [v.find(x => x.cod.endsWith('_M')), v.find(x => x.cod.endsWith('_F'))].filter(Boolean);      // un uomo e una donna, se ci sono
@@ -129,7 +135,7 @@
   // la proposta di cui si occupa una persona
   function propostaDi(nome) {
     const l = (social().proposte || []).filter(viva), x = STAFF.find(y => y[0] === nome), cat = CATEGORIE.find(y => y[1] === nome);
-    const p = cat ? l.find(y => y.tipo === 'weekend' && y.dati.vincitori.some(v => v.cod.startsWith(cat[0] + '_'))) : !x ? null : x[3] ? l.find(y => y.tipo === x[3]) : nome === 'Grafico' ? null : l.find(y => y.stato === 'da_approvare') || l[0];
+    const p = cat ? l.find(y => y.tipo === 'weekend' && !y.richiesta && y.dati.vincitori.some(v => v.cod.startsWith(cat[0] + '_'))) : !x ? null : x[3] ? l.find(y => suoi(x[3], y) && y.stato === 'da_approvare') || l.find(y => suoi(x[3], y)) : nome === 'Grafico' ? null : l.find(y => y.stato === 'da_approvare') || l[0];
     return p ? { id: p.id, titolo: p.titolo } : null;
   }
   function apriProposta(id) { if (!window.ICSRedazioneSocial) return; window.ICSRedazioneSocial.apri(id); const b = document.querySelector('.rd-social'); if (b) b.scrollIntoView({ block: 'start' }); }
@@ -139,6 +145,7 @@
     st.prima = new Map(l.map(p => [p.id, p.stato])); if (!prima) return out;
     for (const p of l) {
       const era = prima.get(p.id), chi = chiPrepara(p.tipo); if (era === p.stato) continue;
+      if (era === undefined && p.richiesta) continue;                      // ci pensa il giro del Caporedattore
       if (era === undefined) out.push([chi, 'Caporedattore', `Nuova proposta: ${p.titolo}`, 'La facciamo vedere prima di pubblicare.']);
       else if (p.stato === 'approvata') out.push(['Revisore', 'Caporedattore', `Controlli superati: ${p.titolo}`, 'Approvata: si può pubblicare.']);
       else if (p.stato === 'pubblicata') out.push(['Caporedattore', chi, `Uscito su Instagram: ${p.titolo}`, 'Ottimo lavoro!']);
@@ -155,6 +162,40 @@
     const nuove = novita(), inst = st.p3 && st.p3.inst; if (inst) { inst.aggiorna(); nuove.forEach(e => inst.evento(e)); }
   }
 
+  /* ---------- le richieste al Caporedattore ---------- */
+  const ESEMPI = ['Le donne dell\'ultimo weekend', 'I vincitori Juniores', 'Dove si corre il prossimo weekend'];
+  const ch = { testo: '', occupato: false, risposta: null };
+  // da chi passa il Caporedattore: solo chi serve davvero per quel post, con numeri presi dai dati
+  function giroPer(p) {
+    const d = p.dati, tappe = [], cod = [...new Set(((p.richiesta && p.richiesta.cats) || (d.cod ? [d.cod] : [])).map(c => c.replace(/_[MF]$/, '')))], err = (p.controlli || []).find(c => c.esito === 'blocca');
+    const ha = { weekend: () => `Ho ${plur(d.totale, 'vincitore', 'vincitori')}`, gara: () => `Ho gli arrivi di ${plur(d.categorie.length, 'categoria', 'categorie')}`, numero: () => `Ha ${plur(d.numero, 'vittoria', 'vittorie')} in stagione`, dove: () => `In calendario c${d.totale === 1 ? '\'è una gara' : `i sono ${d.totale} gare`}` };
+    tappe.push([chiPrepara(p.tipo), `Serve un post: ${p.titolo}`, ha[p.tipo]()]);
+    if (cod.length <= 2) for (const c of CATEGORIE.filter(x => cod.includes(x[0]))) { const n = (d.vincitori || d.arrivi || []).filter(x => x.cod.startsWith(c[0] + '_')).length; tappe.push([c[1], 'Mi servono i tuoi dati', p.tipo === 'dove' ? 'Le gare sono quelle in calendario' : p.tipo === 'numero' ? `Ecco le gare vinte da ${d.nome}` : `Ecco ${plur(n, 'nome', 'nomi')}`]); }
+    tappe.push(['Grafico', 'Mi prepari le immagini?', 'Fatto, senza foto'], ['Revisore', 'Controlli numeri, nomi e fonti?', err ? `Da correggere: ${err.testo}` : 'Tutto a posto']);
+    return tappe;
+  }
+  function disegnaRisposta() {
+    const b = document.querySelector('.rd-chiedi'); if (!b) return; const r = ch.risposta, el = b.querySelector('.rd-risposta');
+    b.querySelectorAll('button').forEach(x => { x.disabled = ch.occupato; }); b.querySelector('form button').textContent = ch.occupato ? 'Cerco…' : 'Chiedi';
+    b.querySelector('.rd-esempi').hidden = !!r;
+    el.innerHTML = !r ? '' : `<p>${esc(r.messaggio)}</p>${r.id ? `<div class="rd-scelte"><button type="button" data-prop="${esc(r.id)}">Vedi la proposta</button></div>` : (r.scelte || []).length ? `<div class="rd-scelte">${r.scelte.map((s, i) => `<button type="button" data-scelta="${i}">${esc(s.testo)}</button>`).join('')}</div>` : ''}`;
+  }
+  async function chiedi(corpo) {
+    if (ch.occupato) return; if (!window.ICSRedazioneSocial) { ch.risposta = { messaggio: 'Un momento: la redazione si sta ancora aprendo.' }; return disegnaRisposta(); }
+    ch.occupato = true; ch.risposta = null; disegnaRisposta(); const r = await window.ICSRedazioneSocial.chiedi(corpo); ch.occupato = false;
+    const p = r.id && (social().proposte || []).find(x => x.id === r.id);
+    if (p) {
+      ch.testo = ''; const i = document.querySelector('#rd-richiesta'); if (i) i.value = '';
+      ch.risposta = { id: p.id, messaggio: r.nuova ? `Pronto: «${p.titolo}». Lo trovi qui sotto, da approvare.` : `«${p.titolo}» c'è già: ${ETI_STATO[p.stato]}.` };
+      if (r.nuova && st.p3 && st.p3.inst) st.p3.inst.giro('Caporedattore', giroPer(p), 'Pronto: aspetta il tuo ok');
+    } else ch.risposta = { messaggio: r.messaggio || 'Richiesta non riuscita', scelte: r.scelte };
+    disegnaRisposta();
+  }
+  const chiediHtml = () => `<div class="rd-chiedi"><label for="rd-richiesta">Chiedi un post al Caporedattore</label>
+      <form><input id="rd-richiesta" type="text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Una gara, un atleta, una categoria o una regione" value="${esc(ch.testo)}"><button type="submit">Chiedi</button></form>
+      <div class="rd-scelte rd-esempi">${ESEMPI.map(t => `<button type="button" data-esempio="${esc(t)}">${esc(t)}</button>`).join('')}</div><div class="rd-risposta" role="status"></div></div>`;
+  function vaiAChiedi() { const i = document.querySelector('#rd-richiesta'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } }
+
   /* ---------- la stanza 3D (palazzo.js) ---------- */
   const webgl3d = () => { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (_) { return false; } };
   const carichi = {};
@@ -166,23 +207,27 @@
     return carichi[file];
   }
   function montaSocial() {
-    caricaPezzo('redazione-social.js?v=3').then(ok => { if (ok) window.ICSRedazioneSocial.monta(); else { const b = document.querySelector('.rd-social'); if (b) b.textContent = 'Proposte per Instagram non caricate: ricarica la pagina.'; } });
+    caricaPezzo('redazione-social.js?v=4').then(ok => { if (ok) window.ICSRedazioneSocial.monta(); else { const b = document.querySelector('.rd-social'); if (b) b.textContent = 'Proposte per Instagram non caricate: ricarica la pagina.'; } });
   }
   const nascosta = () => { try { return localStorage.getItem('rd-stanza') === 'no'; } catch (_) { return false; } };
   function mostraStanza(si) { try { localStorage.setItem('rd-stanza', si ? 'si' : 'no'); } catch (_) { /* senza memoria locale */ } montaStanza(); }
   const spegni = () => { if (st.p3 && st.p3.inst) st.p3.inst.distruggi(); st.p3 = null; };
-  const ponte3d = { leggi: () => ({ agenti: agenti(), daApprovare: (social().proposte || []).filter(p => p.stato === 'da_approvare').length }), propostaDi, apri: apriProposta, nascondi: () => mostraStanza(false) };
+  const ponte3d = { leggi: () => ({ agenti: agenti(), daApprovare: (social().proposte || []).filter(p => p.stato === 'da_approvare').length }), propostaDi, apri: apriProposta, chiedi: vaiAChiedi, nascondi: () => mostraStanza(false) };
   function montaStanza() {
     const host = document.querySelector('.rd-ufficio'); if (!host) return;
     spegni(); const puo = webgl3d(), si = puo && !nascosta(), aperto = host.querySelector('.rd-chi') ? host.querySelector('.rd-chi').open : !si || window.innerWidth > 760;
     host.innerHTML = `<div class="rd-uff-head"><p>Tocca una persona per vedere che cosa sta preparando</p>${puo ? `<button type="button" data-stanza="${si ? 'no' : 'si'}">${si ? 'Nascondi la stanza' : 'Mostra la stanza'}</button>` : ''}</div>
       ${si ? '<div class="rd-stanza"><small class="rd-muted">Apro la redazione…</small></div>' : ''}
+      ${chiediHtml()}
       <details class="rd-chi" ${aperto ? 'open' : ''}><summary>Chi fa cosa adesso</summary><div class="rd-gente-box"></div></details>`;
     if (!si) host.querySelector('.rd-uff-head p').textContent = '';
-    host.onclick = ev => { const b = ev.target.closest('[data-stanza]'), p = ev.target.closest('[data-prop]'); if (b) mostraStanza(b.dataset.stanza === 'si'); else if (p) apriProposta(p.dataset.prop); };
+    host.onclick = ev => { const b = ev.target.closest('[data-stanza]'), p = ev.target.closest('[data-prop]'); const s = ev.target.closest('[data-scelta]'), e = ev.target.closest('[data-esempio]');
+      if (b) mostraStanza(b.dataset.stanza === 'si'); else if (p) apriProposta(p.dataset.prop); else if (s) { const x = ch.risposta.scelte[Number(s.dataset.scelta)]; chiedi({ testo: [ch.testo, x.testo].filter(Boolean).join(': '), richiesta: x.richiesta }); } else if (e) chiedi({ testo: e.dataset.esempio }); };
+    host.querySelector('.rd-chiedi form').onsubmit = ev => { ev.preventDefault(); if (ch.testo.trim()) chiedi({ testo: ch.testo.trim() }); else vaiAChiedi(); };
+    host.querySelector('#rd-richiesta').oninput = ev => { ch.testo = ev.target.value; }; disegnaRisposta();
     aggiornaUfficio(); if (!si) return;
     const slot = host.querySelector('.rd-stanza'), el = document.createElement('div'), p3 = st.p3 = { inst: null };
-    caricaPezzo('palazzo.js?v=11').then(ok => (ok && window.PalazzoRedazione ? window.PalazzoRedazione.carica() : false)).then(ok => {
+    caricaPezzo('palazzo.js?v=12').then(ok => (ok && window.PalazzoRedazione ? window.PalazzoRedazione.carica() : false)).then(ok => {
       if (st.p3 !== p3 || !slot.isConnected) return;
       slot.replaceChildren(el); try { p3.inst = ok ? window.PalazzoRedazione.monta(el, ponte3d) : null; } catch (e) { console.warn('redazione 3D', e); }
       if (!p3.inst) { slot.innerHTML = '<small class="rd-muted">La stanza 3D non si è aperta: sotto trovi comunque chi fa cosa.</small>'; return; }
