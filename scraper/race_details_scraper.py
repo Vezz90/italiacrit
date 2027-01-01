@@ -10,6 +10,10 @@ import signal
 from pathlib import Path
 from bs4 import BeautifulSoup
 import unicodedata
+try:
+    from ._regions import PROVINCIA_TO_REGIONE
+except ImportError:
+    from _regions import PROVINCIA_TO_REGIONE
 
 # Stessa identica funzione di calendar_scraper.py (id gara di base) — usata
 # qui per costruire gli id delle tappe divise ESATTAMENTE come li costruisce
@@ -454,6 +458,22 @@ def split_stage_races(calendar, details_map):
         print(f"  {split_count} gare a tappe divise in documenti separati (tappe + classifica generale)")
     return out_calendar, out_details
 
+def completa_regioni(calendar, details_map):
+    """Nell'elenco gare la FCI non scrive la regione delle professionistiche maschili: si ricava dalla provincia
+    (luogo di partenza) indicata nella scheda della gara. Le regioni gia' presenti non si toccano."""
+    n = 0
+    for c in calendar:
+        if c.get("regione"):
+            continue
+        m = re.search(r"INFORMAZIONI GENERALI(?:(?!ORGANIZZATORE).)*?<b>Provincia:</b>\s*([A-Z]{2})\b", " ".join((details_map.get(c["id"]) or {}).get("info") or []), re.S)
+        reg = PROVINCIA_TO_REGIONE.get(m.group(1), "") if m else ""
+        if reg:
+            c["regione"] = "VAL D AOSTA" if reg == "VALLE D AOSTA" else reg   # stessa grafia del calendario FCI
+            n += 1
+    if n:
+        print(f"Regione ricavata dalla provincia per {n} gare")
+
+
 def scrape_all_details():
     if not CALENDAR_FILE.exists():
         print("Calendar file not found!")
@@ -568,8 +588,9 @@ def scrape_all_details():
                 # salvato per entrambe). Ora si richiede una lunghezza minima
                 # per considerare valido il confronto, e si sceglie il match
                 # con la maggiore sovrapposizione relativa (non il primo).
-                best_match_id = None
-                best_score = 0
+                # Stesso ID Gara FCI: abbinamento certo (il nome puo' ridursi a poche lettere, es. "GRAN PREMIO DEL LAZIO")
+                best_match_id = next((f_id for (_, f_id, _) in fci_list if f_id == str(c.get("fci_id") or "-")), None)
+                best_score = 1 if best_match_id else 0
                 MIN_NORM_LEN = 6
                 for (f_norm, f_id, f_nome) in fci_list:
                     if len(c_norm) < MIN_NORM_LEN or len(f_norm) < MIN_NORM_LEN:
@@ -623,6 +644,7 @@ def scrape_all_details():
     # Ricalcolato da zero ogni volta (vedi split_stage_races) — da qui in
     # poi 'calendar'/'details_map' sono la forma FINALE, con le tappe già
     # separate, usata per calendar.json/race_details*.json pubblicati.
+    completa_regioni(calendar, details_map)
     calendar, details_map = split_stage_races(calendar, details_map)
     with open(CALENDAR_FILE, 'w', encoding='utf-8') as f:
         json.dump(calendar, f, indent=2, ensure_ascii=False)

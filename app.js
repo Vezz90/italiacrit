@@ -28300,8 +28300,8 @@ function _calDeriveGender(g) {
   const t = ((g.categoria || '') + ' ' + (g.nome || '')).toLowerCase();
   if (/donne|femmin|women/.test(t)) return 'F';
   if (/maschile/.test(t)) return 'M';
-  // gare promiscue / professionistiche senza genere → mostra sempre
-  if (/promiscua|multicategor|pista pi|coppa nazioni|world tour|proseries|classe 1 pro|uci pro|2\.cup/.test(t)) return '';
+  // gare promiscue → mostra sempre. Le professionistiche femminili hanno "Donne" nella categoria: le altre sono maschili
+  if (/promiscua|multicategor|pista pi|coppa nazioni|2\.cup/.test(t)) return '';
   return 'M'; // default: maschile per categorie agonistiche senza prefisso
 }
 
@@ -28402,12 +28402,13 @@ async function renderCalendario(highlightId) {
       .filter(g => {
         if (!calQGenere) return true;
         const gn = _calDeriveGender(g);
-        return gn === '' || gn === calQGenere; // '' = gara promiscua/pro → sempre visibile
+        return gn === '' || gn === calQGenere; // '' = gara promiscua → sempre visibile
       })
       .filter(g => {
         if (!calQCat) return true;
         const cat = (g.categoria || '').toLowerCase();
-        if (calQCat === 'elite') return cat.includes('elite') || cat.includes('under');
+        // le professionistiche maschili ("un giorno World Tour", "UCI ProSeries", "Classe 1 pro") non hanno "elite" nel testo, le femminili si'
+        if (calQCat === 'elite') return cat.includes('elite') || cat.includes('under') || _PRO_CAL_RE.test(cat);
         if (calQCat === 'alliev') return cat.includes('alliev') || cat.includes('alliev');
         return cat.includes(calQCat);
       })
@@ -31510,7 +31511,7 @@ function _calBandsOf(cat) {
   if (/ESORD/.test(c)) b.add('ES');
   if (/ALLIEV/.test(c)) b.add('AL');
   if (/JUNIOR/.test(c)) b.add('JUN');
-  if (/ELITE|UNDER/.test(c)) b.add('ELI');
+  if (/ELITE|UNDER/.test(c) || _PRO_CAL_RE.test(c)) b.add('ELI');
   return b;
 }
 function _calResultsIndexByDate() {

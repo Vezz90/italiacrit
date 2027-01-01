@@ -9,6 +9,7 @@ sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent / "
 import calendar_scraper
 import fci_complete_scraper as f
 import members_calendar_sync as m
+import race_details_scraper as dettagli
 from bs4 import BeautifulSoup
 
 
@@ -170,6 +171,16 @@ class Calendario(unittest.TestCase):
         with mock.patch.object(calendar_scraper.requests.Session, "get", return_value=pagina), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual([g["data"] for g in calendar_scraper.scrape_calendar_fci(2027)], ["2027-03-07"])
             self.assertEqual(calendar_scraper.scrape_calendar_fci(2028), [])
+
+
+class RegioniDalleSchede(unittest.TestCase):
+    def test_regione_mancante_dalla_provincia_della_gara(self):
+        def scheda(gara, org): return {"info": [f"INFORMAZIONI GENERALI Localita: X <br><b>Provincia:</b> {gara} <br><b>Categoria:</b> Y ORGANIZZATORE <br><b>Nome:</b> Z <br><b>Provincia:</b> {org} <br>"]}
+        cal = [{"id": i, "regione": r} for i, r in (("BIANCHE", ""), ("SCRITTA", "LAZIO"), ("SENZA_PROVINCIA", ""), ("SENZA_SCHEDA", ""), ("AOSTA", ""))]
+        with contextlib.redirect_stdout(io.StringIO()):
+            dettagli.completa_regioni(cal, {"BIANCHE": scheda("SI", "MI"), "SCRITTA": scheda("SI", "MI"), "SENZA_PROVINCIA": scheda("", "MI"), "AOSTA": scheda("AO", "MI")})
+        # mai la provincia dell'organizzatore (Milano)
+        self.assertEqual([c["regione"] for c in cal], ["TOSCANA", "LAZIO", "", "", "VAL D AOSTA"])
 
 
 class ControlloMembers(unittest.TestCase):
