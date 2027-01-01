@@ -895,7 +895,6 @@ app.get('/sitemap-pagine.xml', async (req, res) => {
         urls.push({ loc: `${CANONICAL}/gara/${encodeURIComponent(pid)}`, priority: '0.6', changefreq: 'monthly', lastmod: String(r.data_end || r.data_start).slice(0, 10), extra: mediaXml([pid, _proCalIdForServer(calRaw, r)], r.nome, `${CANONICAL}/gara/${encodeURIComponent(pid)}`) });
       }
     } catch (_) { /* senza gare pro: resta il resto */ }
-    try { for (const a of ((app.locals.redazionePub && await app.locals.redazionePub.pubblicati()) || [])) urls.push({ loc: `${CANONICAL}/articolo/${a.slug}`, priority: '0.7', changefreq: 'monthly', lastmod: String(a.pubblicata_il).slice(0, 10) }); } catch (_) { /* senza articoli */ }
     for (const [id, tm] of [...Object.entries(teams || {}), ...Object.entries(passate.teams)]) {
       if (!id || _isNotRealTeam(id) || !(tm && tm.risultati && tm.risultati.length)) continue;
       urls.push({ loc: `${CANONICAL}/team/${encodeURIComponent(id)}`, priority: '0.6', changefreq: 'weekly', lastmod: lastOf(tm.risultati) });
@@ -15502,69 +15501,6 @@ async function _getHeadMetaFor(type, id) {
   return null;
 }
 
-// Foto candidate per un articolo della redazione: foto caricate e approvate, album xpix.it / ciclismo.info, foto profilo (solo atleti indicati)
-async function _redazioneFoto({ garaIds = [], atletaIds = [], vittorie = {}, perAtleta = 1 }) {
-  const out = [], visti = new Set();
-  const add = (url, credito, didascalia, fonte, gara_id, atleta_id) => { if (url && !visti.has(url) && out.length < 40) { visti.add(url); out.push({ url, credito: credito || '', didascalia: didascalia || '', fonte, gara_id: gara_id || '', atleta_id: atleta_id || '' }); } };
-  const ids = [...new Set(garaIds.filter(Boolean))];
-  for (const id of ids) {
-    const up = await queries.getApprovedRacePhotos(id).catch(() => []);
-    for (const f of (up || [])) add(f.photo_url && /^https?:/i.test(f.photo_url) ? f.photo_url : (f.filename ? `${SUPABASE_PUB}/photos/${encodeURIComponent(f.filename)}` : ''), f.photographer || f.display_name || '', f.caption || '', 'caricata', id);
-  }
-  const [xpix, ic] = await Promise.all([readXpixPhotos().catch(() => ({})), readICPhotos().catch(() => ({}))]);
-  const alias = [...new Set(ids.flatMap(id => [id, id.replace(/^\d+_/, ''), id.replace(/_[A-Z0-9]+_[MF]$/, '')]))];
-  for (const a of alias) {
-    const x = xpix[a]; if (x) for (const u of (Array.isArray(x.photos) && x.photos.length ? x.photos : [x.url]).filter(Boolean).slice(0, 12)) add(u, 'xpix.it', x.album_name || '', 'xpix');
-    const c = ic[a]; if (c && (c.url || c.filename)) add(c.url || c.filename, 'ciclismo.info', c.name || '', 'ic');
-  }
-  const ath = [...new Set(atletaIds.filter(Boolean))].slice(0, 16);
-  for (const a of ath) add(await getEntityPhoto('atleta', a).catch(() => null), '', a.replace(/_/g, ' '), 'profilo', '', a);
-  // foto in cui l'atleta e' taggato (le stesse del suo profilo): prima quelle di gare che ha vinto
-  const tagged = {};
-  const push = (a, o) => { (tagged[a] = tagged[a] || []).push(o); };
-  const ha = (csv, a) => String(csv || '').split(',').map(x => x.trim()).includes(a);
-  try {
-    for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from('race_photos').select('gara_id, filename, caption, photographer, display_name, atleta_ids, created_at').eq('status', 'approved').neq('atleta_ids', '').order('id').range(from, from + 999);
-      for (const f of (data || [])) for (const a of ath) if (ha(f.atleta_ids, a)) push(a, { url: `${SUPABASE_PUB}/photos/${encodeURIComponent(f.filename)}`, credito: f.photographer || f.display_name || '', didascalia: f.caption || '', gara_id: f.gara_id });
-      if (!data || data.length < 1000) break;
-    }
-  } catch (_) { /* nessuna foto taggata */ }
-  for (const [src, nome] of [[xpix, 'xpix.it'], [ic, 'ciclismo.info']]) {
-    for (const [gid, e] of Object.entries(src || {})) for (const [u, csv] of Object.entries((e && e.tags) || {})) for (const a of ath) if (ha(csv, a)) push(a, { url: u, credito: nome, didascalia: e.album_name || e.name || '', gara_id: gid });
-  }
-  for (const a of ath) {
-    const w = new Set(vittorie[a] || []);
-    const l = (tagged[a] || []).sort((x, y) => (w.has(y.gara_id) ? 1 : 0) - (w.has(x.gara_id) ? 1 : 0));
-    l.slice(0, 3).forEach(o => add(o.url, o.credito, o.didascalia, 'tag', o.gara_id, a));
-    if (l[0] && w.has(l[0].gara_id) && out.length) out.filter(f => f.fonte === 'tag' && f.atleta_id === a).forEach(f => { f.vittoria = w.has(f.gara_id); });
-  }
-  // la foto della vittoria piu recente di ogni atleta: tra le sue vittorie (dalla piu recente) la prima gara che ha una foto
-  for (const a of ath) {
-    const cognome = a.split('_')[0];
-    let nTrovate = 0;
-    for (const gid of [...new Set(vittorie[a] || [])].slice(0, 10)) {
-      const nomi = [gid, gid.replace(/^\d+_/, '')];
-      let trovata = null;
-      for (const g2 of nomi) {
-        const up = await queries.getApprovedRacePhotos(g2).catch(() => []);
-        const l = (up || []).filter(f => f.filename);
-        const f = l.find(x => ha(x.atleta_ids, a)) || l.find(x => String(x.caption || '').toUpperCase().includes(cognome)) || l[0];
-        if (f) { trovata = { url: `${SUPABASE_PUB}/photos/${encodeURIComponent(f.filename)}`, credito: f.photographer || f.display_name || '', caption: f.caption || '' }; break; }
-        for (const [src, nome] of [[xpix, 'xpix.it'], [ic, 'ciclismo.info']]) {
-          const e = src[g2]; if (!e) continue;
-          const tags = e.tags || {};
-          const u = Object.keys(tags).find(k => ha(tags[k], a)) || (Array.isArray(e.photos) && e.photos[0]) || e.url || e.filename;
-          if (u) { trovata = { url: u, credito: nome, caption: e.album_name || e.name || '' }; break; }
-        }
-        if (trovata) break;
-      }
-      if (trovata) { add(trovata.url, trovata.credito, trovata.caption, 'garavinta', gid, a); if (++nTrovate >= perAtleta) break; }
-    }
-  }
-  return out;
-}
-
 // Foto per i post di classifica: per ciascun atleta (fino a 10) la migliore foto disponibile, in quest'ordine:
 // 1) la foto della sua ultima vittoria, 2) una in cui e' taggato, 3) una di una gara dove e' arrivato sul podio o nei primi 10, 4) la foto profilo.
 // cx (stagione di ciclocross, vedi _cxStagioneClassifica): solo foto di gare di ciclocross, mai della strada
@@ -15724,8 +15660,8 @@ app.post('/api/admin/foto-tag-proposte/:id/:azione', requireAdmin, async (req, r
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// Redazione AI privata (solo admin): bozze di articoli. Vedi server/redazione.js
-require('./redazione')(app, { requireAdmin, getSupabase: () => supabase, SITE_URL, fotoPer: _redazioneFoto, cxDati: _cxDati, pubblicaIg: _pubblicaImmaginiIg, permessi: _permessiFoto });
+// Redazione social privata (solo admin): proposte per Instagram, costi AI, Archivio. Vedi server/redazione.js
+require('./redazione')(app, { requireAdmin, getSupabase: () => supabase, SITE_URL, cxDati: _cxDati, pubblicaIg: _pubblicaImmaginiIg, permessi: _permessiFoto });
 require('./scraper-pc')(app, { requireAdmin, getSupabase: () => supabase });
 
 // ── SPA fallback (Fase 2 SEO: URL puliti) ───────────────────────────────────
@@ -15774,11 +15710,6 @@ app.get('*', async (req, res, next) => {
   if (mv) {
     try { const meta = await _videoHeadMeta(mv[1], mv[2]); if (meta) return res.send(_injectHeadTags(_readIndexHtmlTemplate(), meta)); }
     catch (e) { console.warn('[video-meta] fallito per', p, ':', e.message); }
-  }
-  const ma = p.match(/^\/articolo\/([\w-]+)\/?$/);
-  if (ma && app.locals.redazionePub) {
-    try { const meta = await app.locals.redazionePub.articoloMeta(ma[1]); if (meta) return res.send(_injectHeadTags(_readIndexHtmlTemplate(), meta)); }
-    catch (e) { console.warn('[articolo-meta] fallito per', p, ':', e.message); }
   }
   const m = p.match(/^\/(gara|atleta|team)\/([^/]+)\/?$/);
   if (m && m[1] === 'atleta') {

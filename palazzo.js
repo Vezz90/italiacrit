@@ -1,6 +1,6 @@
 /* ============================================================
    ICS — Redazione 3D (solo amministratori)
-   Una sola grande redazione open space su un unico livello, quattro aree (giovanile, Elite/U23, Tech, Direzione),
+   Una sola grande redazione open space su un unico livello, aree giovanile, Elite/U23, Studio grafico, Direzione, Archivio,
    gli addetti come ciclisti, scene dagli eventi veri. Si monta dentro la pagina Redazione (redazione.js) in un Shadow DOM;
    i dati arrivano dalla pagina, nessun token da incollare. Three.js r128 viene caricato da cdnjs solo quando serve.
    ============================================================ */
@@ -75,7 +75,7 @@
 </div>
 <div class="sotto">
   <div class="box"><h3>Cosa si sono detti</h3><ol id="log"></ol></div>
-  <div class="box"><h3>Come si usa</h3><small>Una sola redazione, quattro aree: scegli un'area in alto per avvicinarti; trascina per spostarti sulla pianta, rotella o pizzico per zoomare dove punti, tasto destro (o Maiusc) e trascina per ruotare, frecce o WASD per muoverti. <b>Vezz</b> è il tuo personaggio, al centro della Direzione: clicca il pavimento e ci va a piedi, clicca un omino e gli va accanto; lì si apre la scheda e gli dici cosa fare (compito diretto: parte una richiesta vera, a pagamento come un articolo). Il filtro Uomini/Donne attenua l'altro gruppo senza nasconderlo. Fumetto pieno = fatto vero preso dai dati; tratteggiato = simulazione (compare solo nelle anteprime di prova). Pallino ambra = al lavoro, verde = ha finito, rosso = errore.</small></div>
+  <div class="box"><h3>Come si usa</h3><small>Una sola redazione, cinque aree: scegli un'area in alto per avvicinarti; trascina per spostarti sulla pianta, rotella o pizzico per zoomare dove punti, tasto destro (o Maiusc) e trascina per ruotare, frecce o WASD per muoverti. <b>Vezz</b> è il tuo personaggio, al centro della Direzione: clicca il pavimento e ci va a piedi, clicca un omino e gli va accanto; lì si apre la scheda con il suo lavoro e la proposta di cui si occupa. Il filtro Uomini/Donne attenua l'altro gruppo senza nasconderlo. I fumetti raccontano solo fatti veri: una proposta nuova, approvata, pubblicata o scartata. Pallino ambra = al lavoro, verde = ha finito, rosso = errore.</small></div>
 </div>`;
 
   function carica() {
@@ -86,7 +86,7 @@
   }
   function webgl() { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; } }
 
-  // contenitore = elemento della pagina; ctx = { leggi(), agenteDiBozza(b), respDi(nome), inviaCompito(nome, testo) -> {id}|null, passa2D() }
+  // contenitore = elemento della pagina; ctx = { leggi(), propostaDi(nome) -> {id, titolo}|null, apri(id), passa2D() }
   function monta(contenitore, ctx) {
   const root = contenitore.shadowRoot || contenitore.attachShadow({ mode: 'open' });
   root.innerHTML = '<style>' + CSS + '</style>' + HTML;
@@ -105,7 +105,7 @@
     { id: 'tutto', nome: 'Tutta la redazione', look: [7, 0.6, 1.2], ew: 76, ed: 41, col: '#f59e0b' },
     { id: 'giovanile', nome: 'Ciclismo giovanile', sigla: 'A', look: [-18, 0.6, 0], ew: 23, ed: 39, col: '#0d9488', rect: [-28, -19, -8, 19], ancora: [-18, 4.6, -19] },
     { id: 'elite', nome: 'Elite e Under 23', sigla: 'B', look: [18, 0.6, -9.5], ew: 23, ed: 21, col: '#2563eb', rect: [8, -19, 28, 0], ancora: [18, 4.6, -19] },
-    { id: 'tech', nome: 'Tech', sigla: 'C', look: [18, 0.6, 9.5], ew: 23, ed: 21, col: '#ea580c', rect: [8, 0, 28, 19], ancora: [18, 3.4, 0] },
+    { id: 'tech', nome: 'Studio grafico', sigla: 'C', look: [18, 0.6, 9.5], ew: 23, ed: 21, col: '#ea580c', rect: [8, 0, 28, 19], ancora: [18, 3.4, 0] },
     { id: 'direzione', nome: 'Direzione', sigla: 'D', look: [0, 0.6, 0], ew: 18, ed: 39, col: '#6d28d9', rect: [-8, -19, 8, 19], ancora: [0, 4.6, -19] },
     { id: 'archivio', nome: 'Archivio', sigla: 'E', look: [35, 0.6, -5], ew: 17, ed: 18, col: '#a16207', rect: ANX, ancora: [35, 4.6, -13] }
   ];
@@ -119,10 +119,10 @@
   const mescola = (hex, k) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), k).getHexString();
 
   // ---------- chi lavora dove (i nomi sono quelli veri del sito) ----------
-  // ogni isola da 4: Responsabile e Atleti a nord (guardano a sud), Team e Ricercatore a sud (guardano a nord)
+  // ogni isola da 4: Responsabile e Atleti a nord (guardano a sud), Team e Calendario a sud (guardano a nord)
   const DEFS = [], DECOR = [];                                      // DECOR: piccole decorazioni che si nascondono sui dispositivi lenti
   const POD_A = { ES1: -14.25, ES2: -4.75, AL: 4.75, JUN: 14.25 };
-  const RUOLI = [['resp', 'Responsabile', -1.3, -1.9, 1], ['atleti', 'Atleti', 1.3, -1.9, 1], ['team', 'Team', -1.3, 1.9, -1], ['ric', 'Ricercatore', 1.3, 1.9, -1]];
+  const RUOLI = [['resp', 'Responsabile', -1.3, -1.9, 1], ['atleti', 'Atleti', 1.3, -1.9, 1], ['team', 'Team', -1.3, 1.9, -1], ['ric', 'Calendario', 1.3, 1.9, -1]];
   Object.keys(CATS).forEach(cat => {
     const [nome, col] = CATS[cat], elite = cat === 'ELI', cz = elite ? -13 : POD_A[cat];
     ['M', 'F'].forEach(sx => RUOLI.forEach(([r, et, dx, dz, dir]) => {
@@ -133,11 +133,11 @@
     }));
   });
   const STAFF = [
-    ['Caporedattore', 'direzione', -3.6, -6.5, { maglia: '#7c3aed', capelli: '#4b5563', pelle: '#f1c9a5' }], ['Capo servizio', 'direzione', 3.6, -6.5, { maglia: '#475569', capelli: '#9ca3af', pelle: '#e0ac82' }],
-    ['Cronista', 'direzione', -3.6, 6, { maglia: '#16a34a', capelli: '#78350f', pelle: '#e8b98e' }], ['Inviato speciale', 'direzione', 3.6, 6, { maglia: '#0d9488', capelli: '#374151', pelle: '#c68642' }],
-    ['Ricercatore', 'direzione', -3.6, 11, { maglia: '#0ea5e9', capelli: '#1f2937', pelle: '#f1c9a5', coda: true }], ['Analista', 'direzione', 3.6, 11, { maglia: '#65a30d', capelli: '#422006', pelle: '#d8a06f' }],
+    ['Caporedattore', 'direzione', -3.6, -6.5, { maglia: '#7c3aed', capelli: '#4b5563', pelle: '#f1c9a5' }], ['Revisore', 'direzione', 3.6, -6.5, { maglia: '#475569', capelli: '#9ca3af', pelle: '#e0ac82' }],
+    ['Autore testi', 'direzione', -3.6, 6, { maglia: '#16a34a', capelli: '#78350f', pelle: '#e8b98e' }], ['Inviato weekend', 'direzione', 3.6, 6, { maglia: '#0d9488', capelli: '#374151', pelle: '#c68642' }],
+    ['Programmazione', 'direzione', -3.6, 11, { maglia: '#0ea5e9', capelli: '#1f2937', pelle: '#f1c9a5', coda: true }], ['Analista', 'direzione', 3.6, 11, { maglia: '#65a30d', capelli: '#422006', pelle: '#d8a06f' }],
     ['Cassiere', 'direzione', 3.6, 15.4, { maglia: '#d97706', capelli: '#7c2d12', pelle: '#e0ac82' }],
-    ['Redattore Tech', 'tech', 13, 5.5, { maglia: '#ea580c', capelli: '#1f2937', pelle: '#d8a06f' }], ['Ricercatore Tech', 'tech', 23, 5.5, { maglia: '#0891b2', capelli: '#422006', pelle: '#f1c9a5', coda: true }],
+    ['Grafico post', 'tech', 13, 5.5, { maglia: '#ea580c', capelli: '#1f2937', pelle: '#d8a06f' }], ['Grafico storie', 'tech', 23, 5.5, { maglia: '#0891b2', capelli: '#422006', pelle: '#f1c9a5', coda: true }],
     // Ufficio Archivio: tre archivisti che studiano le code di abbinamento e propongono, l'admin decide
     ['Archivista Squadre', 'archivio', 31, -8.6, { maglia: '#a16207', capelli: '#374151', pelle: '#e8b98e' }], ['Archivista Corse', 'archivio', 35, -8.6, { maglia: '#7c2d12', capelli: '#9ca3af', pelle: '#f1c9a5' }],
     ['Archivista Omonimi', 'archivio', 39, -8.6, { maglia: '#365314', capelli: '#78350f', pelle: '#c68642', coda: true }]
@@ -344,7 +344,7 @@
   // ---------- scrivanie, sedie, schermi: tutto istanziato (poche chiamate grafiche per 50 postazioni) ----------
   const SCHERMO_FERMO = (function () { const c = document.createElement('canvas'); c.width = 96; c.height = 60; const g = c.getContext('2d'); g.fillStyle = '#1b2026'; g.fillRect(0, 0, 96, 60); g.fillStyle = '#2b333c'; g.fillRect(0, 0, 96, 7); g.fillStyle = '#3a4550'; g.fillRect(8, 22, 80, 2); g.fillRect(8, 30, 56, 2); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })();
   const matSchermoFermo = new THREE.MeshBasicMaterial({ map: SCHERMO_FERMO }), matSchermoLav = [0, 1, 2, 3].map(i => new THREE.MeshBasicMaterial({ map: SCHERMI[i].t })), geoSchermo = new THREE.PlaneGeometry(0.57, 0.325), SCHERMI_DESK = [];
-  const DOPPI = new Set(['Vezz', 'Analista', 'Ricercatore', 'Cassiere', 'Caporedattore', 'Capo servizio', 'Redattore Tech', 'Ricercatore Tech', 'Cronista', 'Archivista Squadre', 'Archivista Corse', 'Archivista Omonimi']), SCHERMI_DESK2 = [];
+  const DOPPI = new Set(['Vezz', 'Analista', 'Programmazione', 'Cassiere', 'Caporedattore', 'Revisore', 'Grafico post', 'Grafico storie', 'Autore testi', 'Archivista Squadre', 'Archivista Corse', 'Archivista Omonimi']), SCHERMI_DESK2 = [];
   const POSTAZIONI = DEFS.map((d, k) => ({ x: d.seat[0], z: d.seat[1], dir: d.dir, col: d.col || '#78716c', k, doppio: !d.cat && DOPPI.has(d.nome) }));
   (function () {
     const n = POSTAZIONI.length, Tm = new THREE.Matrix4(), Lm = new THREE.Matrix4(), M = new THREE.Matrix4(), qx = new THREE.Quaternion(), eu = new THREE.Euler(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
@@ -415,7 +415,7 @@
     [[-12, '#db2777', '#fde68a'], [-1.5, '#facc15', '#111827'], [10, '#16a34a', '#f8fafc']].forEach(([z, a, b]) => { const p = pannello(0.9, 1.12, XMIN + 0.14, 2.2, z, Math.PI / 2, maglia(a, b)); });
     [[-5, '#f59e0b', '#111827'], [5, '#2563eb', '#f8fafc']].forEach(([x, a, b]) => pannello(0.9, 1.12, x, 2.5, ZMIN + 0.16, 0, maglia(a, b)));
     // Direzione: bacheca grande dietro la scrivania di Vezz, tavolo riunioni, podio
-    tabelloni.push({ m: targa('Bozze 0 · Spunti 0', 'Costi 0,00 $ su 10 $', 5.6, 1.5, 0, 2.7, -3.55, '#292524', 0), tipo: 'bacheca' });
+    tabelloni.push({ m: targa('Da approvare 0', 'Costi 0,00 $ su 10 $', 5.6, 1.5, 0, 2.7, -3.55, '#292524', 0), tipo: 'bacheca' });
     [-2.9, 2.9].forEach(x => { const p = box(0.1, 2.6, 0.1, matAntr); p.position.set(x, 1.3, -3.6); p.castShadow = true; scene.add(p); });
     ostacolo(-3, -3.7, 3, -3.4);
     const tv = box(8.4, 0.07, 2.4, mat(0xcfe6f5, { transparent: true, opacity: 0.55, roughness: 0.1 })); tv.position.set(0, 0.78, -13); tv.renderOrder = 2; scene.add(tv);
@@ -436,7 +436,7 @@
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.3, 0.9, 12), matAntr); col.position.set(18, 0.45, -4.5); scene.add(col);
     [0.35, 0.6, 0.45, 0.8, 0.5].forEach((h, i) => { const b = box(0.2, h, 0.2, mat(0xf59e0b, { emissive: 0xb45309, emissiveIntensity: 0.6 })); b.position.set(17.1 + i * 0.45, 0.94 + h / 2, -4.5); scene.add(b); });
     ostacolo(16.3, -6.2, 19.7, -2.8);
-    // Tech: banco officina con bici sui cavalletti, vetrina dei materiali, scaffale di ruote, schermo del radar
+    // Studio grafico: banco con le bici da fotografare, vetrina, scaffale di ruote, targa dei formati
     const banco = box(12, 0.9, 1.4, mat(0xcbb08a)); banco.position.set(18, 0.45, 16.2); banco.castShadow = true; banco.receiveShadow = true; scene.add(banco);
     const piano = box(12.2, 0.07, 1.5, matGamba); piano.position.set(18, 0.93, 16.2); scene.add(piano);
     ostacolo(12, 15.5, 24, 16.9);
@@ -448,7 +448,7 @@
     const scaf = box(0.5, 2.6, 14, mat(0xcbb08a)); scaf.position.set(XMAX - 0.45, 1.3, 10.5); scaf.castShadow = true; scene.add(scaf);
     for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 8, 24), mat(k % 2 ? 0x111827 : 0x64748b)); r.position.set(XMAX - 0.95, 1.15 + (k % 2) * 0.9, 4.6 + k * 1.9); r.rotation.y = Math.PI / 2; scene.add(r); }
     ostacolo(XMAX - 1.0, 3.2, XMAX, 17.8);
-    pannello(3.4, 1.5, XMAX - 0.15, 3.4, 11, -Math.PI / 2, tex(512, 220, (g, w, h) => { g.fillStyle = '#1c1917'; g.fillRect(0, 0, w, h); g.fillStyle = '#fb923c'; g.font = '700 42px system-ui'; g.textAlign = 'center'; g.fillText('RADAR NOVITÀ', w / 2, 92); g.fillStyle = '#d6d3d1'; g.font = '500 26px system-ui'; g.fillText('tecnica · bici · materiali', w / 2, 142); }));
+    pannello(3.4, 1.5, XMAX - 0.15, 3.4, 11, -Math.PI / 2, tex(512, 220, (g, w, h) => { g.fillStyle = '#1c1917'; g.fillRect(0, 0, w, h); g.fillStyle = '#fb923c'; g.font = '700 42px system-ui'; g.textAlign = 'center'; g.fillText('STUDIO GRAFICO', w / 2, 92); g.fillStyle = '#d6d3d1'; g.font = '500 26px system-ui'; g.fillText('post · caroselli · storie', w / 2, 142); }));
     // Direzione: l'angolo caffe, per dare vita al centro
     const tavolino = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 20), mat(0xe8e0d3)); tavolino.position.set(-5.9, 0.72, 15.6); scene.add(tavolino);
     const gamba = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.2, 0.7, 10), matAntr); gamba.position.set(-5.9, 0.35, 15.6); scene.add(gamba); ostacolo(-6.6, 14.9, -5.2, 16.3);
@@ -731,7 +731,7 @@
   function posa(a, dt) {
     const c = a.c, sit = a.sit, cam = a.stato === 'cammina' ? 1 : 0;
     a.fase += dt * (cam ? 7.5 : 1.3);
-    const s = Math.sin(a.fase), lavora = a.stato === 'siede', amp = a.lavoraVero || a.compito ? 1.7 : 1;
+    const s = Math.sin(a.fase), lavora = a.stato === 'siede', amp = a.lavoraVero ? 1.7 : 1;
     a.g.position.set(a.x, yDi(a) - 0.43 * sit, a.z); a.g.rotation.y = a.rot;
     c.det.visible = a.det; c.sem.visible = !a.det;
     if (!a.det) return;
@@ -888,9 +888,9 @@
     }
     if (r === 'resp') Object.assign(asp, { camicia: ['#e6ecf2', '#f2efe9', '#dfe7ef'][k % 3], lunga: true, pantaloni: '#2b3340', formale: true });                                   // responsabili: camicia e pantaloni da ufficio
     else if (r === 'atleti' || r === 'team' || r === 'ric') Object.assign(asp, { camicia: L.maglia || '#2563eb', lunga: false, pantaloni: '#15171a', corti: true, scarpe: '#f4f1ea' });          // reparti: maglia da corsa e pantaloncini
-    else if (nome === 'Caporedattore' || nome === 'Capo servizio') Object.assign(asp, { camicia: nome === 'Caporedattore' ? '#2a2f45' : '#2e3338', lunga: true, pantaloni: '#22262d', formale: true });  // direzione: giacca scura
-    else if (nome === 'Cronista' || nome === 'Inviato speciale') Object.assign(asp, { camicia: L.maglia || '#16a34a', pantaloni: '#3b5278', lunga: false });                             // giornalisti: casual
-    else if (nome === 'Ricercatore' || nome === 'Analista') Object.assign(asp, { camicia: '#cfd8e3', lunga: true, pantaloni: '#4a4f57' });                                                // analisti: da ufficio
+    else if (nome === 'Caporedattore' || nome === 'Revisore') Object.assign(asp, { camicia: nome === 'Caporedattore' ? '#2a2f45' : '#2e3338', lunga: true, pantaloni: '#22262d', formale: true });  // direzione: giacca scura
+    else if (nome === 'Autore testi' || nome === 'Inviato weekend') Object.assign(asp, { camicia: L.maglia || '#16a34a', pantaloni: '#3b5278', lunga: false });                             // giornalisti: casual
+    else if (nome === 'Programmazione' || nome === 'Analista') Object.assign(asp, { camicia: '#cfd8e3', lunga: true, pantaloni: '#4a4f57' });                                                // analisti: da ufficio
     else if (nome === 'Cassiere') Object.assign(asp, { camicia: '#f1efe9', lunga: true, pantaloni: '#585c63' });
     else Object.assign(asp, { camicia: L.maglia || '#ea580c', lunga: false, pantaloni: '#2b2e33' });                                                                                         // tecnici: funzionali
     return asp;
@@ -968,7 +968,7 @@
         if (r.az) r.az.crossFadeTo(nuova, 0.22, false); nuova.play(); r.az = nuova; r.corrente = nome;
       }
       r.mixer.update(dt);
-      const lavora = !!(a.lavoraVero || a.compito) && a.stato === 'siede' && a.sit > 0.97 && (r.corrente === 'Sitting_Idle_Loop' || r.corrente === 'Sitting_Talking_Loop');
+      const lavora = !!a.lavoraVero && a.stato === 'siede' && a.sit > 0.97 && (r.corrente === 'Sitting_Idle_Loop' || r.corrente === 'Sitting_Talking_Loop');
       r.w += ((lavora ? 1 : 0) - r.w) * Math.min(1, dt * 5);
       if (r.w > 0.02) tastiera(r, a, t);
       a.c.det.visible = false; a.c.sem.visible = false;                                              // la versione semplice e il vecchio dettaglio restano nascosti
@@ -977,7 +977,6 @@
 
   // ---------- scene: ogni scena e una sequenza di passi ----------
   let DT = 0.033;
-  const DEMO = !!ctx.demo;                                         // solo le anteprime di prova possono simulare conversazioni: in produzione si muovono solo gli eventi veri e i comandi
   function* aspetta(sec) { let t = 0; while (t < sec) { t += DT; yield; } }
   function* finche(cond) { while (!cond()) yield; }
   function* cammina(a, pts) { if (!pts || !pts.length) { a.stato = 'fermo'; return false; } a.path = pts.map(p => p.slice()); a.stato = 'cammina'; while (a.path.length) yield; a.stato = 'fermo'; return true; }
@@ -987,7 +986,7 @@
   const volto = (a, b) => { a.rot = verso(a, b); };
   function* dici(a, testo, vero, sec) {
     if (a.bolla) a.bolla.el.remove();
-    const el = document.createElement('div'); el.className = 'bolla' + (vero ? '' : ' chiac'); const nb = document.createElement('b'); nb.textContent = a.nome + (vero ? '' : ' · simulazione'); el.append(nb, document.createTextNode(String(testo))); host.appendChild(el);
+    const el = document.createElement('div'); el.className = 'bolla' + (vero ? '' : ' chiac'); const nb = document.createElement('b'); nb.textContent = a.nome; el.append(nb, document.createTextNode(String(testo))); host.appendChild(el);
     a.bolla = { el }; a.parla = true; yield* aspetta(sec); a.parla = false; el.remove(); a.bolla = null;
   }
   function logga(da, a, t1, t2) {
@@ -1002,7 +1001,7 @@
     yield* alzati(A);
     const ok = yield* cammina(A, percorso(A, B.vis[0], B.vis[1]));
     if (!ok) { avvisa(A.nome + ' non trova la strada per ' + B.nome); yield* siediti(A); A.imp = 0; B.imp = 0; return; }
-    volto(A, B); B.rotWant = verso(B, A); logga(A.nome, B.nome, (vero ? '' : '[simulazione] ') + t1, ''); yield* dici(A, t1, vero, 3.4); if (t2) yield* dici(B, t2, vero, 2.8);
+    volto(A, B); B.rotWant = verso(B, A); logga(A.nome, B.nome, t1, ''); yield* dici(A, t1, vero, 3.4); if (t2) yield* dici(B, t2, vero, 2.8);
     B.rotWant = B.rotSeat;
     yield* siediti(A);
     A.imp = 0; B.imp = 0;
@@ -1016,60 +1015,16 @@
     lista.forEach(a => extra.push((function* () { yield* siediti(a); a.imp = 0; })()));
   }
   function* prendi(a) { yield* finche(() => !a.imp && a.stato === 'siede' && !a.bolla); a.imp = 1; }
-  function* scenaCompito(ag, testo, bozzaId) {                     // Vezz va di persona dall'addetto, gli consegna il compito
-    yield* prendi(ag);
-    yield* alzati(vezz);
-    const ok = yield* cammina(vezz, percorso(vezz, ag.vis[0], ag.vis[1]));
-    const breve = testo.length > 110 ? testo.slice(0, 107) + '…' : testo;
-    if (ok) { volto(vezz, ag); ag.rotWant = verso(ag, vezz); logga('Vezz', ag.nome, 'compito diretto', breve); yield* dici(vezz, breve, true, 3.6); }
-    else { avvisa('Vezz non trova la strada per ' + ag.nome + ': il compito è partito comunque'); logga('Vezz', ag.nome, 'compito inviato (senza consegna di persona)', breve); }
-    ag.compito = { testo: breve, id: bozzaId, t: 0 }; vezz.occupato = false; ag.rotWant = ag.rotSeat;
-    extra.push(lavoraCompito(ag));
-  }
-  function* lavoraCompito(ag) {                                    // finche la bozza vera e in scrittura l'addetto resta al lavoro
-    const c = ag.compito;
-    while (c.t < 40000) { c.t += DT; const s = DATI.stati[c.id]; if (c.t > 25 && s && s !== 'in_generazione') break; yield; }
-    const s = DATI.stati[c.id], t = c.testo; ag.compito = null;
-    if (s === 'errore') { logga(ag.nome, 'Vezz', 'compito non riuscito', t); yield* dici(ag, 'Non sono riuscito: guarda l’errore nelle Bozze.', true, 4); avvisa(ag.nome + ': compito non riuscito'); }
-    else if (s && s !== 'in_generazione') { logga(ag.nome, 'Vezz', 'compito finito', t); ag.fatto = 7; yield* dici(ag, 'Fatto: «' + t.slice(0, 60) + '» è nelle Bozze, da rivedere.', true, 4); avvisa(ag.nome + ' ha finito il compito'); }
-    else { yield* dici(ag, 'Ci sto ancora lavorando: lo trovi nelle Bozze appena finisce.', true, 4); }
-    ag.imp = 0;
-  }
-  const SC_INTRA = [['atleti', 'resp', 'Ho una bozza su un atleta del reparto.', 'Bene, la controllo.', 1], ['team', 'resp', 'Il bilancio delle squadre è pronto.', 'Lo leggo subito.', 1], ['ric', 'atleti', 'Ho trovato 3 notizie sulla gara di domenica.', 'Perfetto, le uso.', 1],
-    ['resp', 'team', 'Ricontrolla i punti delle squadre.', 'Ricevuto.', 1], ['atleti', 'team', 'Un caffè?', 'Volentieri.', 0], ['ric', 'resp', 'Hai visto che nebbia stamattina?', 'Ottima per le fughe.', 0]];
-  const SC_STAFF = {
-    direzione: [['Caporedattore', 'Capo servizio', 'Ordine fisso di oggi: bilanci e gare.', 'Lo passo ai reparti.', 1], ['Cronista', 'Capo servizio', 'La cronaca di domenica è pronta.', 'La controllo ora.', 1], ['Analista', 'Caporedattore', 'Ho 5 spunti nuovi dai dati.', 'Quali per le Juniores?', 1],
-      ['Inviato speciale', 'Caporedattore', 'Una richiesta libera è in coda.', 'Dalle la priorità.', 1], ['Ricercatore', 'Cronista', 'Nuove notizie nel radar.', 'Le uso per la gara.', 1], ['Cronista', 'Analista', 'Hai visto la nebbia?', 'Stamattina, sì.', 0]],
-    archivio: [['Archivista Squadre', 'Archivista Corse', 'Questa squadra ha cambiato nome due volte.', 'Controlla chi è rimasto in rosa.', 1], ['Archivista Omonimi', 'Archivista Squadre', 'Due schede con lo stesso nome, regioni diverse.', 'Guarda gli anni di nascita.', 1]],
-    tech: [['Ricercatore Tech', 'Redattore Tech', 'Nel radar Tech è arrivata una novità sulle ruote.', 'Ottimo, la leggo.', 1], ['Redattore Tech', 'Ricercatore Tech', 'Cerca altre fonti sul nuovo gruppo.', 'Subito.', 1]]
-  };
   const eventi = [];                                               // fatti veri dal sito: [chi, con chi, frase, risposta]
   function scegliScena() {
-    const libere = agenti.filter(a => a.ruolo !== 'vezz' && !a.imp && a.stato === 'siede' && !a.bolla), r = Math.random();
-    const trova = nome => libere.find(a => a.nome === nome), rnd = l => l[Math.floor(Math.random() * l.length)];
-    const intra = cats => { const cat = rnd(cats), sx = Math.random() < 0.5 ? 'M' : 'F', s = rnd(SC_INTRA); return [libere.find(a => a.cat === cat && a.sesso === sx && a.ruolo === s[0]), libere.find(a => a.cat === cat && a.sesso === sx && a.ruolo === s[1]), s]; };
-    let A, B, t;
-    let reale = false;
-    if (eventi.length) { const e = eventi.shift(); A = trova(e[0]); B = trova(e[1]); t = e; reale = true; if (!A || !B) { if (eventi.length < 6) eventi.push(e); return null; } }
-    else if (!DEMO) return null;                                   // produzione: nessuna conversazione inventata
-    else if (focus === 'giovanile' && r < 0.85) { const x = intra(['ES1', 'ES2', 'AL', 'JUN']); A = x[0]; B = x[1]; t = x[2]; }
-    else if (focus === 'elite' && r < 0.85) { const x = intra(['ELI']); A = x[0]; B = x[1]; t = x[2]; }
-    else if ((focus === 'direzione' || focus === 'tech' || focus === 'archivio') && r < 0.85) { const s = rnd(SC_STAFF[focus]); A = trova(s[0]); B = trova(s[1]); t = s; }
-    else if (r < 0.5) { const x = intra(Object.keys(CATS)); A = x[0]; B = x[1]; t = x[2]; }
-    else {                                                         // tra aree diverse: i responsabili e lo staff si parlano attraversando la redazione
-      const resp = libere.filter(a => a.ruolo === 'resp');
-      const ch = [
-        () => { const x = rnd(resp); return x && [x.nome, 'Caporedattore', x.nome.replace('Responsabile ', 'Reparto ') + ': bozza controllata e confermata.', 'Ottimo, grazie.', 1]; },
-        () => { const x = rnd(resp); return x && ['Caporedattore', x.nome, 'Ordine del direttore: un bilancio per la tua categoria.', 'Si parte, uno alla volta.', 1]; },
-        () => ['Redattore Tech', 'Capo servizio', 'Pezzo Tech pronto, da controllare.', 'Controllo numeri e fonti.', 1],
-        () => ['Cassiere', 'Caporedattore', 'Spesa del mese: ' + DATI.costoTxt + '.', 'Siamo larghi.', 1],
-        () => ['Ricercatore Tech', 'Cronista', 'Ti segnalo una novità sulle ruote da seguire.', 'Grazie, la guardo.', 1]
-      ];
-      const v = rnd(ch)(); if (!v) return null; A = trova(v[0]); B = trova(v[1]); t = v;
-    }
-    if (!A || !B || A === B) return null;
+    const libere = agenti.filter(a => a.ruolo !== 'vezz' && !a.imp && a.stato === 'siede' && !a.bolla);
+    const trova = nome => libere.find(a => a.nome === nome);
+    if (!eventi.length) return null;                               // nessuna conversazione inventata: si muovono solo i fatti veri e i comandi
+    const t = eventi.shift(), A = trova(t[0]), B = trova(t[1]);
+    if (!A || !B) { if (eventi.length < 6) eventi.push(t); return null; }
+    if (A === B) return null;
     A.imp = 1; B.imp = 1;
-    return scenaConversa(A, B, t[2], t[3], reale);                  // pieno = evento vero dai dati; tratteggiato e dichiarato 'simulazione' = prova
+    return scenaConversa(A, B, t[2], t[3], true);
   }
   let scenaCorr = null, prossima = 1.5; const extra = [];
   function stepScena(dt) {
@@ -1079,7 +1034,7 @@
     if (scenaCorr.next().done) { scenaCorr = null; prossima = 1 + Math.random() * 1.5; }
   }
 
-  // ---------- Vezz e compiti: comandi dell'utente ----------
+  // ---------- Vezz: comandi dell'utente ----------
   function avvisa(t) { const e = root.getElementById('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(avvisa.t); avvisa.t = setTimeout(() => { e.style.display = 'none'; }, 2600); }
   function* vaiVezzA(x, z) { yield* alzati(vezz); const ok = yield* cammina(vezz, percorso(vezz, x, z)); if (!ok) avvisa('Vezz non trova un percorso fino a lì'); vezz.occupato = false; }
   function* vezzVaDa(a) { sel = a; yield* alzati(vezz); const ok = yield* cammina(vezz, percorso(vezz, a.vis[0], a.vis[1])); if (ok) volto(vezz, a); else avvisa('Vezz non trova la strada per ' + a.nome); vezz.occupato = false; if (follow === vezz) fermaSegui(); apriCard(a); }
@@ -1091,19 +1046,6 @@
     if (comandoVezz(vezzVaDa(a))) avvisa('Vezz va da ' + a.nome);
   }
   function comandoVezz(gen) { if (vezz.occupato) { avvisa('Vezz è ancora impegnato'); return false; } vezz.occupato = true; vezz.path = []; extra.push(gen); return true; }
-  let inviando = false;
-  async function daiCompito(ag, testo) {
-    if (testo.trim().length < 8) { avvisa('Scrivi cosa deve fare (almeno una frase)'); return false; }
-    if (inviando) { avvisa('Sto già inviando un compito: un attimo'); return false; }
-    if (ag.compito || ag.compitoInCoda) { avvisa(ag.nome + ' ha già un compito'); return false; }
-    if (vezz.occupato) { avvisa('Vezz è ancora impegnato: riprova tra un attimo'); return false; }
-    inviando = true; ag.compitoInCoda = true; vezz.occupato = true;                    // tutto riservato PRIMA dell'attesa: due clic ravvicinati non partono in parallelo
-    let r = null; try { r = await ctx.inviaCompito(ag.nome, testo.trim()); } catch (e) { r = null; }
-    inviando = false;
-    if (!r || !r.id) { ag.compitoInCoda = false; vezz.occupato = false; return false; }
-    extra.push((function* () { yield* scenaCompito(ag, testo.trim(), r.id); ag.compitoInCoda = false; })());
-    avvisa('Vezz porta il compito a ' + ag.nome); return true;
-  }
 
   // ---------- camera, aree, selezione ----------
   let focus = 'tutto', aspetto = 1.6, sel = null, follow = null, guida = true;
@@ -1138,19 +1080,19 @@
 
   // ---------- scheda dell'omino ----------
   const card = root.getElementById('card'); let cardAg = null;
-  const COMPITI_ARCHIVIO = {
+  const LAVORO_ARCHIVIO = {
     'Archivista Squadre': 'Studia i collegamenti tra il nome di una squadra e quello della stagione dopo (Storico Team): atleti rimasti in rosa, regione, sponsor che restano nel nome.',
     'Archivista Corse': 'Abbina le edizioni della stessa corsa uscite con nomi diversi (Albo d’oro): luogo, scheda federale, numero di edizione, anni senza sovrapposizioni.',
     'Archivista Omonimi': 'Distingue le schede doppie con lo stesso nome: anni di nascita, categorie, squadre, gare corse lo stesso giorno in posti diversi. Per i minorenni niente ricerche sul web.'
   };
-  const statoTesto = a => a.compito ? '✎ Compito: ' + a.compito.testo : a.lavoraVero ? '✎ ' + a.lavoraVero : a.errore ? '⚠ ' + a.dato : a.bolla ? 'Sta parlando' : a.stato === 'siede' ? 'Alla scrivania' : 'In movimento';
+  const statoTesto = a => a.lavoraVero ? '✎ ' + a.lavoraVero : a.errore ? '⚠ ' + a.dato : a.bolla ? 'Sta parlando' : a.stato === 'siede' ? 'Alla scrivania' : 'In movimento';
   function apriCard(a) {
-    cardAg = a; sel = a; const vz = a.ruolo === 'vezz', arc = a.area === 'archivio';
+    cardAg = a; sel = a; const vz = a.ruolo === 'vezz', arc = a.area === 'archivio', prop = vz || arc ? null : ctx.propostaDi(a.nome);
     card.innerHTML = '<button class="x" aria-label="chiudi">×</button><h4></h4><small></small>' +
       '<p id="cSt"></p><div class="rig"><button class="b" id="cSegui" type="button"></button>' + (vz ? '<button class="b" id="cPers" type="button">Personalizza</button><button class="b" id="cGuida" type="button"></button><button class="b" id="cTorna" type="button">Alla scrivania</button>' : '<button class="b" id="cVai" type="button">Vai da lui (Vezz)</button>') + '</div>' +
       (vz ? '<label>Manda Vezz in un’area</label><div class="rig" id="cAree"></div><small style="margin-top:6px">Con «Guida con clic» attivo, clicca il pavimento: Vezz ci va a piedi.</small>'
         : arc ? '<label>Cosa fa</label><p id="cArc"></p><small>Propone e basta: ogni abbinamento lo confermi tu dal pannello admin. L’analisi automatica arriva nel prossimo passo.</small>'
-        : '<label>Compito diretto, senza passare dal direttore</label><textarea id="cTesto" rows="3" maxlength="400" placeholder="Es. Scrivi il profilo di un giovane Juniores da tenere d’occhio"></textarea><div class="rig"><button class="b go" id="cInvia" type="button">Dai il compito</button></div><small>Parte una richiesta vera: l’addetto scrive una bozza (come un articolo, circa 0,06-0,30 $). Vezz glielo porta di persona.</small>');
+        : prop ? '<label>La sua proposta</label><p id="cTit"></p><div class="rig"><button class="b go" id="cApri" type="button">Vedi la proposta</button></div>' : '');
     card.querySelector('h4').textContent = a.nome;
     card.querySelector('small').textContent = vz ? 'Il tuo personaggio' : a.ruolo === 'staff' ? 'Redazione · ' + areaDi(a.area).nome : a.etich + ' · ' + CATS[a.cat][0] + (a.sesso === 'F' ? ' · Donne' : ' · Uomini');
     card.style.display = 'block'; card.querySelector('.x').onclick = () => { card.style.display = 'none'; cardAg = null; sel = null; };
@@ -1162,8 +1104,8 @@
       const ca = card.querySelector('#cAree'); AREE.slice(1).forEach(q => { const b = document.createElement('button'); b.type = 'button'; b.className = 'b'; b.textContent = q.sigla + ' · ' + q.nome.replace('Ciclismo ', '').replace(' e Under 23', '/U23'); b.onclick = () => { if (comandoVezz(vaiVezzA(q.look[0], q.look[2]))) avvisa('Vezz va in ' + q.nome); }; ca.appendChild(b); });
     } else {
       card.querySelector('#cVai').onclick = () => { if (comandoVezz(vezzVaDa(a))) avvisa('Vezz va da ' + a.nome); };
-      if (arc) card.querySelector('#cArc').textContent = COMPITI_ARCHIVIO[a.nome] || '';
-      else card.querySelector('#cInvia').onclick = async () => { const t = card.querySelector('#cTesto'); if (await daiCompito(a, t.value)) t.value = ''; };
+      if (arc) card.querySelector('#cArc').textContent = LAVORO_ARCHIVIO[a.nome] || '';
+      else if (prop) { card.querySelector('#cTit').textContent = prop.titolo; card.querySelector('#cApri').onclick = () => ctx.apri(prop.id); }
     }
     aggiornaCard(true);
   }
@@ -1276,18 +1218,17 @@
   }
 
   // ---------- dati: arrivano dalla pagina Redazione (gia caricati dal sito, nessun token da incollare) ----------
-  const DATI = { bozze: 0, spunti: 0, spesa: 0, limite: 10, costoTxt: '—', stati: {}, pronti: false, archivio: null };
+  const DATI = { daApprovare: 0, spesa: 0, limite: 10, costoTxt: '—', archivio: null };
   const usd = n => Number(n).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function aggiornaTabellone() {
     DATI.costoTxt = usd(DATI.spesa) + ' $ su ' + usd(DATI.limite) + ' $';
     const ar = DATI.archivio;
-    tabelloni.forEach(t => { if (t.tipo === 'archivio') disegnaLavagna(t.m, t.m.userData.lavagna, ar ? ar[t.k] : null); else if (t.tipo === 'bacheca') disegnaTarga(t.m, 'Bozze ' + DATI.bozze + ' · Spunti ' + DATI.spunti, 'Costi ' + DATI.costoTxt); else disegnaTarga(t.m, 'Costi', DATI.costoTxt); });
+    tabelloni.forEach(t => { if (t.tipo === 'archivio') disegnaLavagna(t.m, t.m.userData.lavagna, ar ? ar[t.k] : null); else if (t.tipo === 'bacheca') disegnaTarga(t.m, 'Da approvare ' + DATI.daApprovare, 'Costi ' + DATI.costoTxt); else disegnaTarga(t.m, 'Costi', DATI.costoTxt); });
   }
   function aggiorna() {
     let d; try { d = ctx.leggi(); } catch (e) { return; }
     if (!d) return;
-    const bozze = d.bozze || [], costi = d.costi, sp = (d.spunti && d.spunti.spunti) || [];
-    DATI.bozze = bozze.filter(x => x.stato === 'bozza').length; DATI.spunti = sp.filter(x => x.stato === 'nuovo').length;
+    const costi = d.costi; DATI.daApprovare = d.daApprovare || 0;
     if (d.archivio) DATI.archivio = d.archivio;
     DATI.spesa = (costi && costi.spesa_mese) || 0; DATI.limite = (costi && costi.config && Number(costi.config.limite_mensile_usd)) || 10;
     aggiornaTabellone();
@@ -1299,9 +1240,6 @@
       a.lavoraVero = x.stato === 'lavora' ? x.testo : ''; a.dato = x.stato === 'lavora' ? '' : x.testo; a.errore = err;
       if (era && !a.lavoraVero && !err) a.fatto = 7;                                                     // ha appena finito: pallino verde per qualche secondo
     });
-    const prima = DATI.stati, ora = {}; bozze.forEach(x => { ora[x.id] = x.stato; });
-    if (DATI.pronti) bozze.forEach(x => { if (prima[x.id] === 'in_generazione' && x.stato === 'bozza') { const n = ctx.agenteDiBozza(x); eventi.push([n, ctx.respDi(n), 'Bozza pronta: ' + (x.soggetto || 'articolo'), '', 1]); } });
-    DATI.stati = ora; DATI.pronti = true;
   }
 
   // ---------- il ciclo ----------
@@ -1331,14 +1269,14 @@
     const tutti = cam.dist >= 60;
     agenti.forEach(a => {
       muovi(a, dt); posa(a, dt); a.c.sem.scale.setScalar(cam.dist > 60 ? 1.3 : 1);
-      const sch = SCHERMI_DESK[a.k]; if (sch) { const mt = (a.lavoraVero || a.compito) ? matSchermoLav[a.k % 4] : matSchermoFermo; if (sch.material !== mt) sch.material = mt; const s2 = SCHERMI_DESK2[a.k]; if (s2 && s2.material !== mt) s2.material = mt; }   // lo schermo si anima solo se l'addetto lavora davvero
+      const sch = SCHERMI_DESK[a.k]; if (sch) { const mt = a.lavoraVero ? matSchermoLav[a.k % 4] : matSchermoFermo; if (sch.material !== mt) sch.material = mt; const s2 = SCHERMI_DESK2[a.k]; if (s2 && s2.material !== mt) s2.material = mt; }   // lo schermo si anima solo se l'addetto lavora davvero
       if (a.stato === 'fermo' && !scenaCorr && a.ruolo !== 'vezz' && !a.imp) a.stato = 'siede';
       const blobOn = !sole.castShadow && !a.dim; a.blob.visible = blobOn; if (blobOn) a.blob.position.set(a.x, 0.05, a.z);
       // indicatori di stato: pallino ambra = al lavoro, verde = ha finito, rosso = errore
       a.fatto = Math.max(0, a.fatto - dt);
-      const lamp = a.errore ? 0xef4444 : (a.lavoraVero || a.compito) ? 0xf59e0b : a.fatto > 0 ? 0x22c55e : 0;
+      const lamp = a.errore ? 0xef4444 : a.lavoraVero ? 0xf59e0b : a.fatto > 0 ? 0x22c55e : 0;
       a.lamp.visible = !!lamp && !a.dim; if (lamp) { a.lamp.material.color.setHex(lamp); a.lamp.scale.setScalar(lamp === 0xf59e0b ? 1.15 + Math.sin(t * 5) * 0.3 : 1.1); }
-      const forza = a === vezz || a === sel || a === follow, lav = !!(a.lavoraVero || a.compito);
+      const forza = a === vezz || a === sel || a === follow, lav = !!a.lavoraVero;
       const mostra = forza || (!a.dim && lav);                         // nomi solo per chi e selezionato, seguito, Vezz o sta lavorando davvero
       if (mostra) {
         a.tag.style.display = '';
@@ -1375,9 +1313,10 @@
     window.removeEventListener('keydown', giuTasto); window.removeEventListener('keyup', suTasto);
     if (window.__p3d && window.__p3d.agenti === agenti) delete window.__p3d;
   }
-  window.__p3d = { DECOR, RIG, DEMO, ostacolo, AREE_ID: AREE.map(a => a.id), AZ_MAX, agenti, AREE, vaiArea, setFiltro, cliccaOmino, daiCompito, comandoVezz, vezz, frame, cam, mira, camera, renderer, scene, scena: () => scenaCorr, avvia: () => { scenaCorr = scegliScena(); return !!scenaCorr; }, percorso, cammino, blocc, GX, GZ, XMIN, ZMIN, CELLA, libera, ci, cj, extra, apriCard, seguiA,
+  window.__p3d = { DECOR, RIG, ostacolo, AREE_ID: AREE.map(a => a.id), AZ_MAX, agenti, AREE, vaiArea, setFiltro, cliccaOmino, comandoVezz, vezz, frame, cam, mira, camera, renderer, scene, scena: () => scenaCorr, avvia: () => { scenaCorr = scegliScena(); return !!scenaCorr; }, percorso, cammino, blocc, GX, GZ, XMIN, ZMIN, CELLA, libera, ci, cj, extra, apriCard, seguiA,
     vaiVezzA, vezzAllaScrivania, riunione: (nomi, sec) => { const l = nomi.map(per).filter(Boolean); extra.push(scenaRiunione(l, sec)); return l.length; }, RIUNIONE, Q, DATI, eventi, aggiornaTabellone, aggiorna, tabelloni, get focus() { return focus; }, get follow() { return follow; }, get filtro() { return filtro; } };
-  return { aggiorna, distruggi };
+  const evento = e => { if (e && agenti.some(a => a.nome === e[0]) && agenti.some(a => a.nome === e[1])) eventi.push(e); };     // un fatto vero da mettere in scena
+  return { aggiorna, evento, distruggi };
 
   }
   window.PalazzoRedazione = { carica, webgl, monta };

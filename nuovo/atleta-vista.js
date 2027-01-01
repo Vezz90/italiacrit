@@ -283,7 +283,7 @@ function migliori(d,tutte){
   const l=(d.storico?tutte:d.ris).filter(r=>r[2]>0).slice().sort((x,y)=>((y[3]||0)-(x[3]||0))||x[2]-y[2]||y[0].localeCompare(x[0])).slice(0,5);if(!l.length)return '';
   return `<section class="card"><div class="testa"><h2>I migliori della stagione</h2></div><ol class="migliori">${l.map(r=>`<li ${garaDi(r)}><span class="p p${r[2]}">${r[2]}°</span><div><b title="${esc(bello2(r[1]))}">${esc(bello2(r[1]))}</b><small>${data(r[0])}</small></div><em>${r[3]==null?'':'+'+r[3]+' pt'}</em></li>`).join('')}</ol></section>`;
 }
-// ---------- funzioni del sito: confronto con l'anno prima, articoli, scheda Forma, azioni che richiedono l'accesso
+// ---------- funzioni del sito: confronto con l'anno prima, scheda Forma, azioni che richiedono l'accesso
 function confrontoAnno(p,d){
   const prima=String(+anno-1),x=p.discipline[disciplina]?.[chiaveDi(disciplina,prima)];if(!x)return '';
   const q=quanti(gareDi(d)),w=quanti(gareDi(x));
@@ -291,19 +291,12 @@ function confrontoAnno(p,d){
   if(!!d.storico===!!x.storico&&d.punti!=null&&x.punti!=null)righe.push(['Punti',d.punti,x.punti]);
   return scheda_(`Rispetto al ${chiaveDi(disciplina,prima)}`,`<table><tr><th></th><th class="dx">${stagione}</th><th class="dx">${chiaveDi(disciplina,prima)}</th><th class="dx">Diff.</th></tr>${righe.map(([n,u,v])=>`<tr><td><b>${n}</b></td><td class="dx"><b>${num(u)}</b></td><td class="dx">${num(v)}</td><td class="dx ${u>v?'su':u<v?'giu':''}">${u===v?'=':(u>v?'+':'−')+num(Math.abs(u-v))}</td></tr>`).join('')}</table>`,'tutta','tutte le gare, comprese quelle senza punti');
 }
-const articoli={};
-function schedaArticoli(){
-  const [da,a]=disciplina==='strada'?[anno+'-01-01',anno+'-12-31']:[anno+'-07-01',(+anno+1)+'-06-30'];
-  const l=(articoli[id]||[]).filter(x=>{const g=String(x.pubblicata_il||'').slice(0,10);return g>=da&&g<=a});if(!l.length)return '';
-  return scheda_('Articoli',`<div class="articoli">${l.map(x=>{const f=((x.foto||[])[0]||{}).url||'';return `<a href="https://italiacyclingstats.com/articolo/${encodeURIComponent(x.slug)}" target="_blank" rel="noopener">${/^https:\/\//.test(f)?`<img src="${esc(f)}" alt="" loading="lazy">`:'<span></span>'}<b>${esc(x.titolo)}</b><small>${data(String(x.pubblicata_il).slice(0,10))}</small></a>`}).join('')}</div>`,'tutta');
-}
 // la scheda Forma e' quella del sito (forma.js): disegna in un riquadro tenuto da parte, che si sposta nella pagina
 const cassettaForma=document.createElement('div');
 let formaPer='';
 const formaPronta=()=>formaPer===id&&cassettaForma.querySelector('#ath-tab-f')?.hidden===false;
 function caricaExtra(){
   const chi=id;
-  io.api('articoli/atleta/'+encodeURIComponent(chi)).then(v=>{if(!v)return;articoli[chi]=v.articoli||[];if(chi===id&&!chiudiSopra&&articoli[chi].length)disegna()}).catch(()=>{});
   if(!window.Forma)return;
   formaPer=chi;cassettaForma.innerHTML='<i id="ath-tab-f" hidden></i><div id="ath-forma"></div>';
   // forma.js cerca i suoi elementi nel documento quando arrivano i dati
@@ -422,7 +415,7 @@ function disegna(){
   const sempre=['Carriera','Albo d’oro'].includes(scheda)&&p.discipline[disciplina]||scheda==='Carriera'&&!!archivioCx(p);
   if(scheda==='Forma')corpo='<div class="tutta" id="posto-forma"></div>';
   else if(vuoto&&!sempre){const altri=Object.keys(p.discipline[disciplina]||{}).sort().reverse();
-    corpo=`<section class="card tutta vuoto"><p>${esc(bello(p.nome))} ${esc(bello(p.cognome))} ${Object.keys(p.discipline).length?`non ha risultati ${disciplina==='strada'?'su strada':'nel ciclocross'} nel ${stagione}`:'non ha ancora risultati registrati'}.</p>${altri.length?`<p style="margin-top:12px">Ha risultati nel ${altri.map(x=>`<button class="link" data-y="${x.slice(0,4)}">${x}</button>`).join(' · ')}</p>`:''}</section>${scheda==='Panoramica'?schedaArticoli():''}`}
+    corpo=`<section class="card tutta vuoto"><p>${esc(bello(p.nome))} ${esc(bello(p.cognome))} ${Object.keys(p.discipline).length?`non ha risultati ${disciplina==='strada'?'su strada':'nel ciclocross'} nel ${stagione}`:'non ha ancora risultati registrati'}.</p>${altri.length?`<p style="margin-top:12px">Ha risultati nel ${altri.map(x=>`<button class="link" data-y="${x.slice(0,4)}">${x}</button>`).join(' · ')}</p>`:''}</section>`}
   else if(scheda==='Panoramica')corpo=`
     <div class="pila"><section class="card"><div class="testa"><h2>La stagione ${stagione}</h2></div><div class="numeri">
       ${[['coppa',c.v,'Vittorie'],['podio',c.v+c.s+c.t,'Podi'],...(vecchia?[['barre',c.dieci,'Nei 10'],['bandiera',c.g,'Gare']]:[['bandiera',c.g,'A punti'],['barre',a.punti,'Punti']])].map(([i,n,t])=>`<div>${ic(i)}<span class="num">${num(n)}</span>${t}</div>`).join('')}</div></section>
@@ -439,7 +432,7 @@ function disegna(){
     ${vecchia?schedaRivali(d,inClassifica?'stretta':'tutta'):`<section class="card larga"><div class="testa"><h2>Andamento punti</h2><div class="legenda"><span><i></i>${esc(bello(a.cognome))}</span><span><i></i>${esc(b.nome?bello(b.cognome):breve(b))}</span></div></div><div id="grafico"></div>${fuori?`<p class="nota">La classifica conta ${num(fuori)} punti in più, di gare non presenti in questo elenco.</p>`:''}</section>`}
     ${g.length?`<section class="card tutta"><div class="testa"><h2>${nomeGalleria}</h2><button class="link" data-s="Media">Tutte le ${g.length} foto →</button></div>${miniature(g,6,pin)}</section>`:''}
     ${schedaVideo(p,d,'pochi')}
-    ${schedaArticoli()}`;
+    `;
   else if(scheda==='Risultati'){const perPos=memoria.leggi('ics-prova-ordine')==='pos',elenco=perPos?[...tutte].sort((x,y)=>(x[2]||999)-(y[2]||999)||y[0].localeCompare(x[0])):tutte;
     corpo=`<section class="card tutta"><div class="testa"><h2>Risultati ${titolo}</h2><span class="nota">${tutte.length} gare${vecchia?'':' · in grigio quelle senza punti'}</span></div><div class="scelte">${[['data','Per data'],['pos','Per piazzamento']].map(([k,n])=>`<button data-ordine="${k}" aria-pressed="${(k==='pos')===perPos}">${n}</button>`).join('')}</div>${tabella(elenco,d.team,!perPos)}</section>`}
   else if(scheda==='Albo d’oro')corpo=paginaAlbo(p);

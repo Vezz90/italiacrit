@@ -5,7 +5,7 @@
    ============================================================ */
 'use strict';
 (function () {
-  const S = { dati: null, sel: null, n: 0, imgs: {}, lavoro: '', err: '', permessi: null, giro: 0, bozze: {}, letto: 0 };   // bozze: testi scritti e non ancora salvati
+  const S = { dati: null, sel: null, n: 0, imgs: {}, lavoro: '', err: '', permessi: null, giro: 0, bozze: {}, letto: 0, chi: '' };   // bozze: testi scritti e non ancora salvati
   const api = (p, o) => apiCall('/admin/redazione/social' + p, o);
   const toast = (t, k) => { if (typeof showToast === 'function') showToast(t, k); };
   const STATI = { da_approvare: 'Da approvare', approvata: 'Approvata', in_pubblicazione: 'In pubblicazione', pubblicata: 'Pubblicata', scartata: 'Scartata' };
@@ -137,8 +137,9 @@
       <h4>Atleti da non usare mai</h4><label class="sx-l">Un nome per riga (nome e cognome)<textarea id="sx-esclusi" rows="3">${esc(e.join('\n'))}</textarea></label><button type="button" class="admin-edit-btn" data-sx="esclusi">Salva elenco</button>
       <p class="rd-muted">Testi riscritti dall'AI questo mese: ${ai.speso == null ? 'spesa non disponibile' : Number(ai.speso).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $'} su ${ai.limite || 3} $. Immagini e controlli non costano nulla.</p></details>`;
   }
+  const avvisa = () => document.dispatchEvent(new CustomEvent('rd-social'));   // l'ufficio si aggiorna da qui
   function disegna() {
-    const b = box(); if (!b) return;
+    avvisa(); const b = box(); if (!b) return;
     const imp = b.querySelector('.sx-imp'), impAperto = !!(imp && imp.open), arch = b.querySelector('.sx-arch'), archAperto = !!(arch && arch.open);
     if (!S.dati) { b.innerHTML = `<div class="hx-panel"><h3>Instagram</h3><p class="rd-muted">${esc(S.err || 'Carico le proposte…')}</p></div>`; return; }
     const l = S.dati.proposte, vive = l.filter(aperta), vecchie = l.filter(p => !aperta(p)), p = scelta(), n = l.filter(x => x.stato === 'da_approvare').length;
@@ -159,8 +160,8 @@
   }
   const metti = p => { delete S.bozze[p.id]; const i = S.dati.proposte.findIndex(x => x.id === p.id); if (i >= 0) S.dati.proposte[i] = p; };
   const testoOra = () => { const t = box().querySelector('#sx-testo'); return t ? t.value : undefined; };
-  async function fai(testo, fn) {
-    if (S.lavoro) return; const p = scelta(), t = testoOra(); if (p && t !== undefined && aperta(p) && t !== p.testo) S.bozze[p.id] = t;   // il testo scritto non si perde se qualcosa va storto
+  async function fai(testo, fn, chi) {                                     // chi: l'addetto dell'ufficio che si vede al lavoro
+    if (S.lavoro) return; S.chi = chi || 'Revisore'; const p = scelta(), t = testoOra(); if (p && t !== undefined && aperta(p) && t !== p.testo) S.bozze[p.id] = t;   // il testo scritto non si perde se qualcosa va storto
     S.lavoro = testo; S.err = ''; disegna();
     try { await fn(p, t); } catch (e) { S.err = e.message || 'Errore'; toast(S.err, 'error'); }
     S.lavoro = ''; disegna();
@@ -173,20 +174,20 @@
   async function rileggi(prepara) { S.dati = prepara ? await api('/prepara', { method: 'POST', body: {} }) : await api(''); S.letto = Date.now(); if (!scelta()) { const p = S.dati.proposte.find(aperta); S.sel = p ? p.id : null; S.n = 0; } }
   const AZIONI = {
     prima: () => { S.n--; mostraImmagini(scelta()); }, dopo: () => { S.n++; mostraImmagini(scelta()); },
-    aggiorna: () => fai('Rileggo risultati e calendario…', async (p, t) => { if (p && aperta(p)) await salvaSeCambiato(p, t); await rileggi(true); }),
+    aggiorna: () => fai('Rileggo risultati e calendario…', async (p, t) => { if (p && aperta(p)) await salvaSeCambiato(p, t); await rileggi(true); }, 'Programmazione'),
     approva: () => cambiaStato('Controllo i dati…', 'approvata'), scarta: () => cambiaStato('Scarto…', 'scartata'), riprendi: () => cambiaStato('Riprendo…', 'da_approvare'),
     salva: () => fai('Salvo e ricontrollo…', salvaSeCambiato),
-    riscrivi: () => fai('Il Cronista sta scrivendo un\'altra versione…', async (p, t) => { await salvaSeCambiato(p, t); metti((await api(`/${encodeURIComponent(p.id)}/testo`, { method: 'POST', body: {} })).proposta); }),
-    scarica: () => fai('Preparo i file…', async p => { (await immagini(p)).forEach((u, i) => { const a = document.createElement('a'); a.href = u; a.download = `${p.id.toLowerCase()}-${i + 1}.jpg`; a.click(); }); }),
+    riscrivi: () => fai('L\'Autore sta scrivendo un\'altra versione…', async (p, t) => { await salvaSeCambiato(p, t); metti((await api(`/${encodeURIComponent(p.id)}/testo`, { method: 'POST', body: {} })).proposta); }, 'Autore testi'),
+    scarica: () => fai('Preparo i file…', async p => { (await immagini(p)).forEach((u, i) => { const a = document.createElement('a'); a.href = u; a.download = `${p.id.toLowerCase()}-${i + 1}.jpg`; a.click(); }); }, 'Grafico post'),
     pubblica: () => fai('Pubblico su Instagram…', async (p, t) => {
       const q = await salvaSeCambiato(p, t); if (q.stato !== 'approvata' && q.stato !== 'in_pubblicazione') throw new Error('Hai cambiato il testo: approvalo di nuovo prima di pubblicare');
       const l = await immagini(q); if (!confirm(`Pubblicare ora ${q.kind === 'story' ? 'la storia' : 'il post'} sul profilo Instagram ICS?\n\n${q.titolo}\n${l.length} ${l.length === 1 ? 'immagine' : 'immagini'}`)) return;
       try { await api(`/${encodeURIComponent(q.id)}/pubblica`, { method: 'POST', body: { images: l, firma: q.firma } }); toast('Pubblicato su Instagram'); } finally { await rileggi(false).catch(() => {}); }
-    }),
+    }, 'Caporedattore'),
     autore: () => { const v = box().querySelector('#sx-autore').value.trim(); if (v.length < 3) return toast('Scrivi il nome dell\'autore', 'error'); return salvaPermessi([...S.permessi.filter(a => a.autore.toLowerCase() !== v.toLowerCase()), { autore: v, permesso: true, nota: 'Permesso segnato a mano' }]); },
     esclusi: () => { const nomi = box().querySelector('#sx-esclusi').value.split('\n').map(s => s.trim()).filter(Boolean); if (nomi.some(x => x.split(/\s+/).length < 2)) return toast('Scrivi nome e cognome, uno per riga', 'error'); return fai('Salvo l\'elenco…', async (p, t) => { if (p && aperta(p)) await salvaSeCambiato(p, t); S.dati = await api('/esclusi', { method: 'PUT', body: { esclusi: nomi } }); }); },
   };
-  const salvaPermessi = autori => fai('Salvo i permessi…', async () => { S.permessi = (await api('/foto-permessi', { method: 'PUT', body: { autori } })).autori; });
+  const salvaPermessi = autori => fai('Salvo i permessi…', async () => { S.permessi = (await api('/foto-permessi', { method: 'PUT', body: { autori } })).autori; }, 'Grafico post');
   async function cambiaVoce(id) {                                           // il testo non salvato si salva prima di cambiare proposta
     const p = scelta(), t = testoOra(); if (p && aperta(p) && t !== undefined && t !== p.testo) await fai('Salvo il testo…', salvaSeCambiato);
     if (S.err) return; S.sel = id; S.n = 0; disegna();
@@ -196,7 +197,7 @@
     b.onclick = ev => { const v = ev.target.closest('.sx-voce'); if (v) { if (!S.lavoro) cambiaVoce(v.dataset.id); return; } const a = ev.target.closest('[data-sx]'); if (a && AZIONI[a.dataset.sx]) AZIONI[a.dataset.sx](); };
     b.oninput = ev => { if (ev.target.id === 'sx-testo') S.bozze[S.sel] = ev.target.value; if (ev.target.id === 'sx-testo') b.querySelector('.sx-conta').textContent = conta(ev.target.value) + ' · da salvare'; };
     b.onchange = ev => {
-      if (ev.target.id === 'sx-altro') { const id = ev.target.value; fai('Cambio atleta…', async p => metti((await api('/' + encodeURIComponent(p.id), { method: 'PUT', body: { scelta: id } })).proposta)); }
+      if (ev.target.id === 'sx-altro') { const id = ev.target.value; fai('Cambio atleta…', async p => metti((await api('/' + encodeURIComponent(p.id), { method: 'PUT', body: { scelta: id } })).proposta), 'Analista'); }
       if (ev.target.dataset.perm) { const i = Number(ev.target.dataset.perm), si = ev.target.checked; if (si && !confirm(`Hai il permesso di ${S.permessi[i].autore} per usare le sue foto su Instagram?`)) { ev.target.checked = false; return; } salvaPermessi(S.permessi.map((a, k) => (k === i ? { ...a, permesso: si, nota: si ? 'Permesso segnato a mano' : 'Permesso tolto' } : a))); }
     };
   }
@@ -221,5 +222,7 @@
     try { const [, per] = await Promise.all([rileggi(true), api('/foto-permessi').catch(() => null)]); S.permessi = per && per.autori; } catch (e) { S.err = 'Proposte non disponibili: ' + (e.message || 'errore'); }
     S.carico = false; disegna();
   }
-  window.ICSRedazioneSocial = { monta, azzera: () => { if (!S.carico && !S.lavoro && Date.now() - S.letto > 5 * 60000) { S.dati = null; S.err = ''; } } };
+  window.ICSRedazioneSocial = { monta, apri: id => { if (!S.lavoro && S.dati && S.dati.proposte.some(p => p.id === id)) cambiaVoce(id); },
+    stato: () => ({ proposte: S.dati && S.dati.proposte, prossime: S.dati && S.dati.prossime, ai: S.dati && S.dati.ai, permessi: S.permessi, lavoro: S.lavoro, err: S.err, chi: S.chi }),
+    azzera: () => { if (!S.carico && !S.lavoro && Date.now() - S.letto > 5 * 60000) { S.dati = null; S.err = ''; } } };
 })();

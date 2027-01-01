@@ -419,9 +419,6 @@ header nav :is(span,a):nth-child(n){display:flex}
 }
 .scelte+.largo-scorri{margin-top:8px}
 .su{color:#12803c;font-weight:700}.giu{color:#c0182f;font-weight:700}
-.articoli{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
-.articoli a{display:flex;flex-direction:column;gap:5px;color:var(--ink)}.articoli img,.articoli span{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--line)}
-.articoli small{color:#66758c}
 #deposito{display:none}
 @media (max-width:760px){.azioni{flex-wrap:wrap}.azioni button{flex:1 1 40%}.azioni button:last-child{flex:0 1 auto}}
 

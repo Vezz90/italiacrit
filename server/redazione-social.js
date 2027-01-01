@@ -117,6 +117,27 @@ function datiDove({ calendario, oggi, dal, al }) {
   return { dal, al, totale: tutte.length, gare: scelte, discipline: [...new Set(tutte.map(g => g.disc))].sort(), fonti: ['FCI'] };
 }
 
+// prossime gare per categoria (14 giorni): le mostra l'ufficio nella pagina, non escono su Instagram
+function codiciCalendario(cat, cx) {
+  const t = String(cat || '').toUpperCase(), misto = cx || /M\/F|MULTICATEGORIA|PROMISCUA|TUTTE LE CAT/.test(t), sessi = misto ? ['M', 'F'] : /DONN|FEMMIN|ALLIEVE/.test(t) ? ['F'] : ['M'], b = [];
+  if (/MULTICATEGORIA DA ESORD|TUTTE LE CAT/.test(t)) b.push('ES1', 'ES2', 'AL', 'JUN', 'ELI');
+  else {
+    if (/ALLIEV|\bALL\b/.test(t)) b.push('AL'); if (/JUNIOR|\bJUN\b/.test(t)) b.push('JUN'); if (/ELITE|UNDER|U23|UN23|OPEN/.test(t)) b.push('ELI');
+    if (/ESORD/.test(t)) { const u = /1\s*[°º^]/.test(t), d = /2\s*[°º^]/.test(t); if (u || !d) b.push('ES1'); if (d || !u) b.push('ES2'); }
+  }
+  return b.flatMap(x => sessi.map(s => x + '_' + s));
+}
+function prossimeGare({ calendario, oggi }) {
+  const fine = shift(oggi, 14), out = {}, viste = new Set();
+  for (const c of (calendario || []).filter(g => g.data >= oggi && g.data <= fine && g.nome && g.nome.trim() !== '-' && !/POSTICIPAT|ANNULLAT|RINVIAT|SOSPES/i.test(g.nome)).sort((a, b) => a.data.localeCompare(b.data))) {
+    for (const cod of codiciCalendario(c.categoria, c._cx)) {
+      const k = cod + '|' + c.data + '|' + norm(c.nome); if (viste.has(k)) continue; viste.add(k);
+      if (!out[cod]) out[cod] = { n: 0, nome: nomeGara(c.nome), data: c.data }; out[cod].n++;
+    }
+  }
+  return out;
+}
+
 // ---------- testi senza AI ----------
 const LINK = 'Risultati completi sul sito: link nel profilo';
 const elenco = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1]);
@@ -245,7 +266,7 @@ function registra(app, deps) {
   }
   async function elencoCompleto() {
     const [v, f, ai] = await Promise.all([leggi(), fonti(), spesaSocial().catch(() => null)]);
-    return { proposte: v.proposte.map(p => (p.stato === 'pubblicata' ? p : conControlli(p, f, v.esclusi))), esclusi: v.esclusi, ai: { speso: ai, limite: LIMITE_AI_USD } };
+    return { proposte: v.proposte.map(p => (p.stato === 'pubblicata' ? p : conControlli(p, f, v.esclusi))), esclusi: v.esclusi, prossime: prossimeGare({ calendario: f.calendario, oggi: oggi() }), ai: { speso: ai, limite: LIMITE_AI_USD } };
   }
   const rotta = fn => async (req, res) => { try { res.json(await fn(req)); } catch (e) { res.status(e.codice || 500).json({ error: e.message }); } };
   const trova = (v, id) => { const p = v.proposte.find(x => x.id === id); if (!p) throw err(404, 'proposta non trovata'); return p; };
@@ -329,4 +350,4 @@ DATI: ${JSON.stringify(fatti)}`, false, 'social');
   }));
   return { prepara, leggi };
 }
-module.exports = { registra, datiWeekend, datiNumero, datiDove, testoBase, controlla, bloccato, nomeAtleta, luogoBreve, oggiIt, firma, KEY };
+module.exports = { registra, prossimeGare, codiciCalendario, datiWeekend, datiNumero, datiDove, testoBase, controlla, bloccato, nomeAtleta, luogoBreve, oggiIt, firma, KEY };

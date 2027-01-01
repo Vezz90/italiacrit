@@ -1,10 +1,10 @@
-/* ICS - pagine con moduli e testi (accesso, iscrizione, profilo, messaggi, record, regolamento, privacy, articoli, cerca...):
+/* ICS - pagine con moduli e testi (accesso, iscrizione, profilo, messaggi, record, regolamento, privacy, cerca...):
    testata della scheda atleta e contenuto del sito, lasciato al suo posto perche moduli e accessi restino quelli veri,
    rivestito con gli stessi colori, caratteri e riquadri (anteprima locale). */
 (function () {
   'use strict';
-  const PAGINE = /^\/(cerca|record|regolamento|privacy|condizioni|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|articoli|articolo|forma|road-to-pro)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
-  const NOMI = { cerca: 'Cerca', record: 'Record', regolamento: 'Regolamento', privacy: 'Privacy', condizioni: 'Condizioni d’uso', login: 'Accedi', register: 'Registrati', profilo: 'Il mio profilo', messaggi: 'Messaggi', articoli: 'Articoli', 'road-to-pro': 'Road to Pro', redazione: 'Redazione', statistiche: 'Statistiche', forma: 'Forma', 'reset-password': 'Reimposta password', 'completa-profilo': 'Completa il profilo' };
+  const PAGINE = /^\/(cerca|record|regolamento|privacy|condizioni|login|reset-password|register|completa-profilo|profilo|messaggi|redazione|forma|road-to-pro)(\/|$)|^\/statistiche\/(stagione|(ELI|JUN|AL|ES1|ES2)_[MF])\/?$/;
+  const NOMI = { cerca: 'Cerca', record: 'Record', regolamento: 'Regolamento', privacy: 'Privacy', condizioni: 'Condizioni d’uso', login: 'Accedi', register: 'Registrati', profilo: 'Il mio profilo', messaggi: 'Messaggi', 'road-to-pro': 'Road to Pro', redazione: 'Redazione', statistiche: 'Statistiche', forma: 'Forma', 'reset-password': 'Reimposta password', 'completa-profilo': 'Completa il profilo' };
   let ospite = null, radice = null, quale = '', chiaro = false;
   const percorso = () => location.hash.startsWith('#/') ? location.hash.slice(1) : location.pathname;
 
@@ -67,22 +67,7 @@
     ${P} .msg-bubble-wrap.sent .msg-bubble{background:#e0135c!important;color:#fff!important}
     @media (max-width:700px){${P} .msg-layout{grid-template-columns:minmax(0,1fr)!important}}
 
-    /* articoli: elenco a tre colonne, il primo in evidenza */
-    ${P} .hx-wrap:has(.ar-list),${P} .hx-wrap:has(.ar-art){max-width:none!important;padding:0!important;margin:0!important}
-    ${P} .hx-wrap .rs-head:has(+ .ar-list),${P} .hx-wrap .rs-head:has(+ .hx-none){display:none!important}
-    ${P} .ar-list{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
-    ${P} .ar-card{display:flex!important;flex-direction:column!important;align-items:stretch!important;background:#fff!important;border:1px solid #e3e8ef!important;border-radius:12px!important;overflow:hidden;padding:0!important;color:#101b2e!important}
-    ${P} .ar-card:hover{border-color:#e0135c!important}
-    ${P} .ar-card :is(img,.ar-ph){width:100%!important;height:auto!important;aspect-ratio:16/9;object-fit:cover;background:#dde3ec;border-radius:0!important}
-    ${P} .ar-card .ar-t{padding:12px 16px 16px;display:flex;flex-direction:column;gap:6px}
-    ${P} .ar-card b{font-family:Montserrat,sans-serif!important;font-size:17px!important;line-height:1.3}
-    ${P} .ar-card:first-child{grid-column:span 2;grid-row:span 2}
-    ${P} .ar-card:first-child b{font-size:26px!important}
-    ${P} .ar-art{max-width:none!important;background:#fff!important;border:1px solid #e3e8ef!important;border-radius:12px!important;padding:28px max(16px,calc((100% - 820px)/2))!important}
-    ${P} .ar-art :is(h1){font-size:34px!important;text-transform:none}
-    ${P} .ar-art :is(p,figcaption){font-size:17px;line-height:1.6;color:#101b2e}
-    ${P} .ar-art img{width:100%;border-radius:10px}
-    @media (max-width:900px){${P} .ar-list{grid-template-columns:minmax(0,1fr)!important}${P} .ar-card:first-child{grid-column:auto;grid-row:auto}}
+    ${P} .hx-wrap .rs-head:has(+ .hx-none){display:none!important}
     ${P} .n-vantaggi :is(p,b,li,h2,span){font-style:normal}
     html.n-pagina-sito #app{padding-top:0!important;margin-top:0!important}
     html.n-pagina-sito.n-con-apertura main{padding-top:14px!important}
@@ -154,7 +139,7 @@
   // testata di pagina e, accanto ai moduli di accesso, a cosa serve l'account (solo funzioni che il sito ha davvero)
   const APERTURE = { login: ['Accedi', 'Il tuo account Italia Cycling Stats'], register: ['Registrati', 'Un account gratuito per seguire il ciclismo giovanile e dilettantistico'],
     'reset-password': ['Reimposta password', 'Scegli una nuova password'], 'completa-profilo': ['Completa il profilo', 'Ancora pochi dati'],
-    redazione: ['Redazione', 'Area riservata'], messaggi: ['Messaggi', 'Le tue conversazioni con atleti, squadre e fotografi'], articoli: ['Articoli', 'Campionati, stagioni e protagonisti del ciclismo giovanile e dilettantistico'] };
+    redazione: ['Redazione', 'Area riservata'], messaggi: ['Messaggi', 'Le tue conversazioni con atleti, squadre e fotografi'] };
   const admin = () => typeof authUser === 'function' && authUser()?.role === 'admin';   // l'amministrazione resta com'e
   const aperta = nome => (nome === 'redazione' && admin() ? null : APERTURE[nome]);
   const apertura = nome => { const a = aperta(nome); return a ? `<style>.apertura{margin:16px auto 0;max-width:1408px;width:calc(100% - 32px);box-sizing:border-box;border-radius:14px;color:#fff;padding:22px 24px;

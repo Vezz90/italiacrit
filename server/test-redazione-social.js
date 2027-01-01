@@ -37,6 +37,12 @@ test('dove si corre: niente gare rinviate o solo Master, nessun nome', () => {
   const d = S.datiDove(base); assert.deepStrictEqual(d.gare.map(g => g.luogo), ['Corato']); assert.strictEqual(d.totale, 1);
   assert.match(esiti({ tipo: 'dove', dati: d, testo: '' }, { oggi: '2027-01-04' }).join(), /già passate/);
 });
+test('prossime gare per categoria: codici giusti, niente gare rinviate', () => {
+  const c = (x, cx) => S.codiciCalendario(x, cx).sort().join();
+  assert.strictEqual(c('Esordienti 1°/2° anno'), 'ES1_M,ES2_M'); assert.strictEqual(c('Esordienti 2° Anno'), 'ES2_M'); assert.strictEqual(c('Donne Allieve'), 'AL_F'); assert.strictEqual(c('Elite e Under 23'), 'ELI_M');
+  assert.strictEqual(c('ESORDIENTI, ALLIEVI, UNDER 23', true), 'AL_F,AL_M,ELI_F,ELI_M,ES1_F,ES1_M,ES2_F,ES2_M'); assert.strictEqual(c('MASTER M/F'), ''); assert.strictEqual(c(null), '');
+  const g = S.prossimeGare(base); assert.deepStrictEqual(Object.keys(g).sort(), ['ES1_F', 'ES1_M', 'ES2_F', 'ES2_M']); assert.deepStrictEqual([g.ES1_F.n, g.ES1_F.data], [1, '2027-01-03']);
+});
 test('controlli: il testo preparato passa, errori e minorenni vengono bloccati', () => {
   for (const [tipo, dati] of [['weekend', S.datiWeekend(base)], ['numero', S.datiNumero(base)]]) assert.deepStrictEqual(esiti({ tipo, dati, testo: S.testoBase(tipo, dati) }), [], tipo);
   const dati = S.datiWeekend(base), buono = S.testoBase('weekend', dati), con = t => esiti({ tipo: 'weekend', dati, testo: buono + '\n' + t }).join(' | ');
