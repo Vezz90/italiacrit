@@ -1,5 +1,5 @@
 {
- "_nota": "Gare tolte dalla FCI dopo la pubblicazione: lo scraper le leva dal calendario a ogni giro. Si indica l'id del sito, non il numero FCI, che puo' essere condiviso.",
+ "_nota": "Gare annullate, rinviate o sparite dalla FCI: lo scraper le leva dal calendario a ogni giro. Si indica l'id del sito, non il numero FCI, che puo' essere condiviso. Aggiornato da scripts/members_calendar_sync.py.",
  "ids": {
   "2_MEMORIAL_GIOVANNI_COLETTA_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": "pagina FCI sparita, controllo del 2026-12-31",
   "MEMORIAL_FILOMENA_CESARO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": "pagina FCI sparita, controllo del 2026-12-31",
@@ -8,6 +8,14 @@
   "TROFEO_CITTA_DI_CEPRANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ESORDIENTI_1_2_ANNO": "pagina FCI sparita, controllo del 2026-12-31",
   "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": "pagina FCI sparita, controllo del 2026-12-31",
   "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ALLIEVI": "pagina FCI sparita, controllo del 2026-12-31",
-  "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ESORDIENTI_1_2_ANNO": "pagina FCI sparita, controllo del 2026-12-31"
+  "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ESORDIENTI_1_2_ANNO": "pagina FCI sparita, controllo del 2026-12-31",
+  "TROFEO_CITTA_DI_SANGIULIANO_MILANES_VALEVOLE_COME_PROVA_UNICA_DI_CAMPIONATO_PROVINCIALE_2026-05-10": "annullata, rinviata o spostata: gia tolta il 2026-10-12",
+  "GARA_SU_STRADA_SAMATZAI_2026-05-10": "annullata, rinviata o spostata: gia tolta il 2026-10-12",
+  "RINVIATA_MEMORIAL_DARIO_E_FRANCESCO_MARRONE_2026-05-28": "annullata, rinviata o spostata: gia tolta il 2026-10-12",
+  "36_CASUT_CIMOLAIS_RINVIATA_2026-07-12": "annullata, rinviata o spostata: gia tolta il 2026-10-12",
+  "RINVIATA_21_TROFEO_COMUNE_PIEVE_VERGONTE_2026-08-15": "annullata, rinviata o spostata: gia tolta il 2026-10-12",
+  "RINVIATA_17_MEMORIAL_MAURIZIO_BERTOLINI_2026-08-15": "annullata, rinviata o spostata: gia tolta il 2026-10-12",
+  "RINVIATA_10_TROFEO_DONINI_LOGISTICA_2026-08-15": "annullata, rinviata o spostata: gia tolta il 2026-10-12",
+  "GIRO_DI_CAMPANIA_2026-09-20": "annullata, rinviata o spostata: gia tolta il 2026-10-12"
  }
 }

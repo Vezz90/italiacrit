@@ -5,9 +5,10 @@ from datetime import datetime
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
+sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).parent.parent / "scripts")]
 import calendar_scraper
 import fci_complete_scraper as f
+import members_calendar_sync as m
 from bs4 import BeautifulSoup
 
 
@@ -122,7 +123,7 @@ class Stagioni(unittest.TestCase):
 
     def test_gare_sparite_dalla_fci_tolte_a_ogni_giro(self):
         sparite = json.loads((Path(__file__).parent / "gare_sparite.json").read_text(encoding="utf-8"))["ids"]
-        self.assertEqual(len(sparite), 8)
+        self.assertGreaterEqual(len(sparite), 8)
         righe = [{**voce("2026-12-31", "GP"), "id": i, "fci_id": "179983"} for i in sparite]
         buona = {**voce("2026-12-31", "ALTRA GARA"), "fci_id": "179983"}   # stesso numero FCI ma altra gara: resta
         cal = {**CAL, 2026: CAL[2026] + righe + [buona]}
@@ -169,6 +170,53 @@ class Calendario(unittest.TestCase):
         with mock.patch.object(calendar_scraper.requests.Session, "get", return_value=pagina), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual([g["data"] for g in calendar_scraper.scrape_calendar_fci(2027)], ["2027-03-07"])
             self.assertEqual(calendar_scraper.scrape_calendar_fci(2028), [])
+
+
+class ControlloMembers(unittest.TestCase):
+    """Elenco delle gare annullate o sparite: confronto fra il nostro calendario e quello Members, senza rete."""
+    OGGI = datetime(2027, 4, 1).date()
+
+    def setUp(self):
+        self.cal = [{"id": f"GARA{n}_2027-06-01", "fci_id": str(n), "nome": f"TROFEO PAESE{n}", "data": "2027-06-01", "luogo": f"PAESE{n}", "tipo": "regionale"} for n in range(60)]
+        self.mem = {g["fci_id"]: {"id": g["fci_id"], "nome": g["nome"], "data": g["data"], "luogo": g["luogo"]} for g in self.cal}
+
+    def confronta(self, res=(), tolte=None, oggi=OGGI):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return m.confronta(self.cal, res, self.mem, tolte or {}, oggi)
+
+    def test_calendari_uguali(self):
+        self.assertEqual(self.confronta(tolte={"VECCHIA_2026-05-01": "x"})[0], {"VECCHIA_2026-05-01": "x"})
+
+    def test_sparita_e_rinviata(self):
+        del self.mem["3"]
+        self.mem["4"]["nome"] = "RINVIATA TROFEO PAESE4"
+        ids, rapporto = self.confronta()
+        self.assertEqual(set(ids), {"GARA3_2027-06-01", "GARA4_2027-06-01", "RINVIATA_TROFEO_PAESE4_2027-06-01"})
+        self.assertEqual(len(rapporto["tolte"]), 2)
+
+    def test_gara_con_risultati_mai_toccata(self):
+        del self.mem["3"]
+        ids, rapporto = self.confronta(res=[{"data": "2027-06-01", "nome_gara": "TROFEO PAESE3 GARA UNICA"}])
+        self.assertEqual((ids, len(rapporto["da_controllare"])), ({}, 1))
+
+    def test_gara_rimessa_in_calendario(self):
+        self.assertEqual(self.confronta(tolte={"TROFEO_PAESE5_2027-06-01": "sparita"})[0], {})
+
+    def test_tappe_con_una_riga_sola_su_members(self):
+        self.cal += [{"id": f"T{g}", "nome": f"GIRO PROVA {t} TAPPA", "data": f"2027-07-0{g}", "luogo": "", "tipo": "nazionale"} for g, t in ((1, "PRIMA"), (3, "TERZA"))]
+        self.mem["999"] = {"id": "999", "nome": "GIRO PROVA", "data": "2027-07-01", "luogo": "ROMA"}
+        self.assertEqual(self.confronta()[0], {})
+
+    def test_lettura_sbagliata_non_scrive(self):
+        tutte = self.mem
+        for restano in (0, 20, 52):   # sito vuoto, a meta', e sopra la soglia di fiducia ma sotto quella delle gare ritrovate
+            self.mem = dict(list(tutte.items())[:restano])
+            if restano == 52: self.cal += [{**g, "id": "B" + g["id"], "fci_id": "9" + g["fci_id"], "nome": "COPPA " + g["luogo"] + "B", "luogo": "ALTROVE"} for g in self.cal[:20]]
+            with self.assertRaises(RuntimeError): self.confronta()
+
+    def test_da_novembre_guarda_anche_l_anno_dopo(self):
+        self.assertEqual(m.finestra(datetime(2027, 11, 4).date())[1].year, 2028)
+        self.assertEqual(m.finestra(self.OGGI)[1].year, 2027)
 
 
 if __name__ == "__main__":
