@@ -5448,8 +5448,10 @@ function triggerScrapeWorkflow(file = 'scrape.yml') {   // scrape.yml (strada) o
 
 // Un giro ogni 30 minuti nella stagione: strada febbraio-ottobre, ciclocross settembre-febbraio (FCI e SegreteriaGare)
 function avviaScrapeDiStagione() {
-  const now = Date.now(), month = new Date().getMonth() + 1, MEZZORA = 30 * 60 * 1000;
-  if (month >= 2 && month <= 10 && now - _lastScrapeTrigger >= MEZZORA) { _lastScrapeTrigger = now; triggerScrapeWorkflow(); }
+  const now = Date.now(), month = new Date(now).getUTCMonth() + 1, MEZZORA = 30 * 60 * 1000;
+  // strada: ogni 30 minuti da febbraio a ottobre; d'inverno una volta al giorno (ore 5 UTC) per il calendario. GitHub da solo salta quasi tutti gli orari
+  const strada = month >= 2 && month <= 10 ? MEZZORA : new Date(now).getUTCHours() === 5 ? 2 * MEZZORA : Infinity;
+  if (now - _lastScrapeTrigger >= strada) { _lastScrapeTrigger = now; triggerScrapeWorkflow(); }
   if ((month >= 9 || month <= 2) && now - _lastCxTrigger >= MEZZORA) { _lastCxTrigger = now; triggerScrapeWorkflow('cx-import.yml'); }
 }
 

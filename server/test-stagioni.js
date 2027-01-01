@@ -98,3 +98,16 @@ test('classifica 2026 in archivio: stessi punti di quando era in corso, coi risu
     assert.deepStrictEqual([...p._correggiClassifica(file, 'AL_M', gd, tolti, delta.get('AL_M'))].map(x => [x.pos, x.atleta_id, x.punti]), [[1, 'BIANCHI_UGO', 115], [2, 'ROSSI_MARIO', 50]]);
   }
 });
+
+test('strada: il server avvia lo scraper ogni 30 minuti in stagione e una volta al giorno d\'inverno', () => {
+  const codice = taglia(leggi('server.js'), 'function avviaScrapeDiStagione(', '\n}\n') + '\n}';
+  const avvii = giorno => {
+    const s = { ora: 0, n: 0 };
+    s.Date = class extends Date { constructor(x) { super(x === undefined ? s.ora : x); } static now() { return s.ora; } };
+    s.triggerScrapeWorkflow = f => { if (!f) s.n++; };
+    vm.runInNewContext(`let _lastScrapeTrigger = 0, _lastCxTrigger = 0; ${codice}\n;this.giro = avviaScrapeDiStagione;`, s);
+    for (let m = 0; m < 2 * 24 * 60; m += 5) { s.ora = Date.parse(giorno + 'T00:02:00Z') + m * 60000; s.giro(); }
+    return s.n;   // in due giorni, col server che controlla ogni 5 minuti
+  };
+  assert.deepStrictEqual(['2027-01-10', '2026-11-10', '2026-12-10', '2027-02-10', '2027-10-10'].map(avvii), [2, 2, 2, 96, 96]);
+});
