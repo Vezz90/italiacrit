@@ -12,7 +12,7 @@ const _si = global.setInterval; global.setInterval = (...a) => { const t = _si(.
 // ---- rete finta: pagine e Google News passano da rete-sicura, Claude e i dati del sito da fetch ----
 const chiamateRete = [];                                  // url richiesti a rete-sicura
 const chiamateClaude = [];                                // corpi inviati a Claude
-const RSS = `<rss><channel><item><title>Milesi vince ancora - Testata Locale</title><link>https://news.example/1</link><pubDate>Mon, 02 Nov 2026 10:00:00 GMT</pubDate><description>Nicolas Milesi vince</description><source url="https://locale.example">Testata Locale</source></item></channel></rss>`;
+const RSS = `<rss><channel><item><title>Milesi vince ancora - Testata Locale</title><link>https://news.example/1</link><pubDate>${new Date(Date.now() - 5 * 86400000).toUTCString()}</pubDate><description>Nicolas Milesi vince</description><source url="https://locale.example">Testata Locale</source></item></channel></rss>`;
 const origLoad = Module._load;
 Module._load = function (richiesta, ...resto) {
   if (richiesta === './db') return { rawQuery: async () => ({ rows: [{ usd: 0, n: 0 }] }) };
