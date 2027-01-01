@@ -11757,66 +11757,6 @@
     "lat": 45.119,
     "lng": 10.5338
   },
-  "2_MEMORIAL_GIOVANNI_COLETTA_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": {
-    "raceid": "180267",
-    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180267&site=strada_it",
-    "info": [
-      ". Strada . ID Gara: 180267 | <br><b>Data:</b> 31/12/2026 INFORMAZIONI GENERALI Localita: BELLONA <br><b>Provincia:</b> CE <br><b>Categoria:</b> (1.30) Esordienti 1°/2° anno <br><b>Categorie Ammesse:</b> Esordienti 1 esordienti 2 più donne es e allieve <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> TEAM CESARO ASSOCIAZIONE SPORTIVA DILETTANTISTICA <br><b>Indirizzo:</b> VIA VINCIGUERRA 20 <br><b>CAP:</b> 81041 Citta: BELLONA <br><b>Provincia:</b> CE <br><b>Telefono:</b> 3277313921 <br><b>Email:</b> CESAROAURELIO@HOTMAIL.IT ISCRIZIONI <br><b>Indirizzo:</b> , 81041 Bellona, CE <br><b>Telefono:</b> 3277313921 <br><b>Email:</b> Cesaroaurelio@hotmail.it <br><b>Iscrizioni Dal - Al:</b> 28/03/2026 - 09/04/2026 AGGIUNGI QUESTA GARA AL CALENDARIO"
-    ],
-    "luogo_ritrovo": null,
-    "indirizzo_ritrovo": "VIA VINCIGUERRA 20",
-    "orario_partenza": null,
-    "km": null,
-    "location_str": "VIA VINCIGUERRA 20, Italia",
-    "tappe": [],
-    "lat": 37.49661,
-    "lng": 15.08124
-  },
-  "MEMORIAL_FILOMENA_CESARO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31": {
-    "raceid": "180267",
-    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180267&site=strada_it",
-    "info": [
-      ". Strada . ID Gara: 180267 | <br><b>Data:</b> 31/12/2026 INFORMAZIONI GENERALI Localita: BELLONA <br><b>Provincia:</b> CE <br><b>Categoria:</b> (1.30) Esordienti 1°/2° anno <br><b>Categorie Ammesse:</b> Esordienti 1 esordienti 2 più donne es e allieve <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> TEAM CESARO ASSOCIAZIONE SPORTIVA DILETTANTISTICA <br><b>Indirizzo:</b> VIA VINCIGUERRA 20 <br><b>CAP:</b> 81041 Citta: BELLONA <br><b>Provincia:</b> CE <br><b>Telefono:</b> 3277313921 <br><b>Email:</b> CESAROAURELIO@HOTMAIL.IT ISCRIZIONI <br><b>Indirizzo:</b> , 81041 Bellona, CE <br><b>Telefono:</b> 3277313921 <br><b>Email:</b> Cesaroaurelio@hotmail.it <br><b>Iscrizioni Dal - Al:</b> 28/03/2026 - 09/04/2026 AGGIUNGI QUESTA GARA AL CALENDARIO"
-    ],
-    "luogo_ritrovo": null,
-    "indirizzo_ritrovo": "VIA VINCIGUERRA 20",
-    "orario_partenza": null,
-    "km": null,
-    "location_str": "VIA VINCIGUERRA 20, Italia",
-    "tappe": [],
-    "lat": 37.49661,
-    "lng": 15.08124
-  },
-  "TROFEO_CITTA_DI_CEPRANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ESORDIENTI_1_2_ANNO": {
-    "raceid": "180208",
-    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180208&site=strada_it",
-    "info": [
-      "TROFEO CITTA' DI CEPRANO-GP CICLISMO OGGI E DOMANI Strada TROFEO CITTA' DI CEPRANO-GP CICLISMO OGGI E DOMANI ID Gara: 180208 | <br><b>Data:</b> 31/12/2026 INFORMAZIONI GENERALI Localita: CEPRANO <br><b>Provincia:</b> FR <br><b>Categoria:</b> (1.24) Allievi <br><b>Categorie Ammesse:</b> ALLIEVI Tipo di Accesso: Libera <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> A.S.D. A.S.A.C.I. - EVONACICLI <br><b>Indirizzo:</b> PIAZZA S. FRANCESCO, 1 <br><b>CAP:</b> 03036 Citta: ISOLA DEL LIRI <br><b>Provincia:</b> FR <br><b>Telefono:</b> 3666115289 <br><b>Email:</b> ANGELOCARINGI@LIBERO.IT ISCRIZIONI <br><b>Luogo:</b> ASACI <br><b>Indirizzo:</b> PIAZZA S.FRANCESCO, 03036 ISOLA DEL LIRI, FR <br><b>Telefono:</b> 3666115289 <br><b>Email:</b> ANGELOCARINGI@LIBERO.IT <br><b>Iscrizioni Dal - Al:</b> 08/08/2026 - 21/08/2026 AGGIUNGI QUESTA GARA AL CALENDARIO"
-    ],
-    "luogo_ritrovo": "ASACI",
-    "indirizzo_ritrovo": "PIAZZA S. FRANCESCO, 1",
-    "orario_partenza": null,
-    "km": null,
-    "location_str": "PIAZZA S. FRANCESCO, 1, ASACI, Italia",
-    "tappe": [],
-    "lat": null,
-    "lng": null
-  },
-  "TR_CITTA_DI_MONTE_S_GIOVANNI_CAMPANO_GP_CICLISMO_OGGI_E_DOMANI_2026-12-31_ESORDIENTI_1_2_ANNO": {
-    "raceid": "179983",
-    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=179983&site=strada_it",
-    "info": [
-      "TR. CITTA' DI MONTE S.GIOVANNI CAMPANO -GP CICLISMO OGGI E DOMANI Strada TR. CITTA' DI MONTE S.GIOVANNI CAMPANO -GP CICLISMO OGGI E DOMANI ID Gara: 179983 | <br><b>Data:</b> 31/12/2026 INFORMAZIONI GENERALI Localita: PORRINO <br><b>Provincia:</b> FR <br><b>Categoria:</b> (1.24) Allievi <br><b>Categorie Ammesse:</b> ALLIEVI M/F Tipo di Accesso: Libera <br><b>Categoria Geografica:</b> Regionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> A.S.D. A.S.A.C.I. - EVONACICLI <br><b>Indirizzo:</b> PIAZZA S. FRANCESCO, 1 <br><b>CAP:</b> 03036 Citta: ISOLA DEL LIRI <br><b>Provincia:</b> FR <br><b>Telefono:</b> 3666115289 <br><b>Email:</b> ANGELOCARINGI@LIBERO.IT ISCRIZIONI <br><b>Luogo:</b> ASACI <br><b>Indirizzo:</b> PIAZZA S.FRANCESCO, 03036 ISOLA DEL LIRI, FR <br><b>Telefono:</b> 3666115289 <br><b>Email:</b> ANGELOCARINGI@LIBERO.IT <br><b>Iscrizioni Dal - Al:</b> 25/07/2026 - 07/08/2026 AGGIUNGI QUESTA GARA AL CALENDARIO"
-    ],
-    "luogo_ritrovo": "ASACI",
-    "indirizzo_ritrovo": "PIAZZA S. FRANCESCO, 1",
-    "orario_partenza": null,
-    "km": null,
-    "location_str": "PIAZZA S. FRANCESCO, 1, ASACI, Italia",
-    "tappe": [],
-    "lat": null,
-    "lng": null
-  },
   "TROFEO_CITTA_DI_SANGIULIANO_MILANES_VALEVOLE_COME_PROVA_UNICA_DI_CAMPIONATO_PROVINCIALE_2026-05-10": {
     "raceid": "180845",
     "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=180845&site=strada_it",
@@ -11844,5 +11784,20 @@
     "location_str": "CAMPO SPORTIVO via de gasperi, PIEVE VERGONTE, Italia",
     "lat": 45.98712,
     "lng": 8.28298
+  },
+  "GRAN_PREMIO_ROTHOBLAAS_2027-03-21_ESORDIENTI_1_2_ANNO": {
+    "raceid": "183648",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183648&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GRAN PREMIO ROTHOBLAAS Strada GRAN PREMIO ROTHOBLAAS ID Gara: 183648 | <br><b>Data:</b> 21/03/2027 INFORMAZIONI GENERALI Localita: Cortaccia/Kurtatsch <br><b>Provincia:</b> BZ <br><b>Categoria:</b> (1.24) Allievi <br><b>Categorie Ammesse:</b> Allievi Tipo di Accesso: Libera <br><b>Categoria Geografica:</b> Regionale <br><b>Specifica Gara:</b> GARA A FRAZIONI (GARA IN LINEA + GARA CRONOMETRO) <br><b>Tipo di Gara:</b> A frazioni Tipo di Percorso: Circuito <br><b>Tipo di Programma:</b> STRADA REGIONALE <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> CLUB CICLISTICO FORTI E VELOCI A.S.D. <br><b>Indirizzo:</b> VIA DEI RIMONI, 26 <br><b>CAP:</b> 38123 Citta: TRENTO <br><b>Provincia:</b> TN <br><b>Telefono:</b> 3496360237 (SEGR.) <br><b>Email:</b> INFO@CCFORTIEVELOCI.TN.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA DEI RIMONI, 26",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA DEI RIMONI, 26, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
   }
 }

@@ -1021,7 +1021,7 @@
     "p3": 0,
     "pout": 7,
     "pos": 64,
-    "trend": 10
+    "trend": 0
   },
   {
     "atleta_id": "FIORINI_EDOARDO",
@@ -1037,7 +1037,7 @@
     "p3": 2,
     "pout": 5,
     "pos": 65,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "MANNU_FRANCESCO",
@@ -1053,7 +1053,7 @@
     "p3": 2,
     "pout": 6,
     "pos": 66,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "FERRONATO_PIETRO",
@@ -1069,7 +1069,7 @@
     "p3": 3,
     "pout": 5,
     "pos": 67,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "BATTISTUTTA_LUCA",
@@ -1085,7 +1085,7 @@
     "p3": 1,
     "pout": 7,
     "pos": 68,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "FERRARI_RUBEN",
@@ -1101,7 +1101,7 @@
     "p3": 1,
     "pout": 7,
     "pos": 69,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "SALMASO_MANUEL",
@@ -1117,7 +1117,7 @@
     "p3": 3,
     "pout": 7,
     "pos": 70,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "SANTAMARIA_DANIELE",
@@ -1133,7 +1133,7 @@
     "p3": 1,
     "pout": 1,
     "pos": 71,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "CACCHIO_MICHELE_PIO",
@@ -1149,7 +1149,7 @@
     "p3": 1,
     "pout": 4,
     "pos": 72,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "HERZOG_KARL",
@@ -1165,7 +1165,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 73,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "PUCCI_LORENZO",
@@ -1181,7 +1181,7 @@
     "p3": 0,
     "pout": 9,
     "pos": 74,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "HETTEGGER_MICHAEL",
@@ -2717,7 +2717,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 170,
-    "trend": null
+    "trend": 0
   },
   {
     "atleta_id": "GREGORI_MARCO",
@@ -2733,7 +2733,7 @@
     "p3": 0,
     "pout": 6,
     "pos": 171,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "FRIEDL_RUBEN",
@@ -2749,7 +2749,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 172,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "STARE_GAL",
@@ -2765,7 +2765,7 @@
     "p3": 1,
     "pout": 0,
     "pos": 173,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "GIACOMEL_RICCARDO",
@@ -2781,7 +2781,7 @@
     "p3": 1,
     "pout": 2,
     "pos": 174,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "RIGON_PAOLO",
@@ -2797,7 +2797,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 175,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "MINARDI_SAMUEL",
@@ -2813,7 +2813,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 176,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "STELLA_ANTONIO_TANCREDI",
@@ -2829,7 +2829,7 @@
     "p3": 0,
     "pout": 5,
     "pos": 177,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "BOHAK_MAJ",
@@ -2845,7 +2845,7 @@
     "p3": 1,
     "pout": 0,
     "pos": 178,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "RISBJERG_MALTHE",
@@ -2861,7 +2861,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 179,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "IAKOLEV_MATVEI",
@@ -2877,7 +2877,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 180,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "RANIERI_MATTEO",
@@ -2893,7 +2893,7 @@
     "p3": 1,
     "pout": 2,
     "pos": 181,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "ANDRONACHE_GABRIEL",
@@ -2909,7 +2909,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 182,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "SECHI_MARCO",
@@ -2925,7 +2925,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 183,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "BOSIO_GIOVANNI",
@@ -2941,7 +2941,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 184,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "DOSSI_FRANCESCO",
@@ -2957,7 +2957,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 185,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "GRAZIANI_GIANMARIA",
@@ -2973,7 +2973,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 186,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "SONNEMANS_KOEN",
@@ -2989,7 +2989,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 187,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "MARINETTO_LORENZO",
@@ -3005,7 +3005,7 @@
     "p3": 1,
     "pout": 3,
     "pos": 188,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "RAPISARDA_SEBASTIANO",
@@ -3021,7 +3021,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 189,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "MARTINELLO_SAMUELE",
@@ -3037,7 +3037,7 @@
     "p3": 1,
     "pout": 6,
     "pos": 190,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "PETRALIA_LEONARDO",
@@ -3053,7 +3053,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 191,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "MORO_NICOLO",
@@ -3069,7 +3069,7 @@
     "p3": 0,
     "pout": 8,
     "pos": 192,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "GIROTTO_VITTORIO",
@@ -3085,7 +3085,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 193,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "MICHIELON_LEONARDO",
@@ -3101,7 +3101,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 194,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "MORI_MATTEO",
@@ -3117,7 +3117,7 @@
     "p3": 0,
     "pout": 5,
     "pos": 195,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "TOVAGLIERI_GIACOMO",
@@ -3133,7 +3133,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 196,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "PIZZATO_GIORGIO",
@@ -3149,7 +3149,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 197,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "CANCILA_VINCENZO",
@@ -3165,7 +3165,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 198,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "CARRAFIELLO_RICCARDO",
@@ -3181,7 +3181,7 @@
     "p3": 1,
     "pout": 1,
     "pos": 199,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "WANDEL_ELIAS",
@@ -3197,7 +3197,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 200,
-    "trend": -1
+    "trend": 0
   },
   {
     "atleta_id": "DI_STEFANO_ENZO",
@@ -3213,7 +3213,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 201,
-    "trend": null
+    "trend": 0
   },
   {
     "atleta_id": "ZOPPAS_EROS",
@@ -3229,7 +3229,7 @@
     "p3": 1,
     "pout": 2,
     "pos": 202,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "ANICHINI_LEONARDO",
@@ -3245,7 +3245,7 @@
     "p3": 0,
     "pout": 5,
     "pos": 203,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "BELVEDERE_NICOLA",
@@ -3261,7 +3261,7 @@
     "p3": 1,
     "pout": 3,
     "pos": 204,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "WRIGHT_CONNOR",
@@ -3277,7 +3277,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 205,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "LANCIONI_TEO",
@@ -3293,7 +3293,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 206,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "GRIGOLINI_FILIPPO",
@@ -3309,7 +3309,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 207,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "YANKOUSKI_ILYA",
@@ -3325,7 +3325,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 208,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "SHISHKIN_IVAN",
@@ -3341,7 +3341,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 209,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "POLIUSHKO_OLEKSANDER",
@@ -3357,7 +3357,7 @@
     "p3": 1,
     "pout": 0,
     "pos": 210,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "MURRO_NICHOLAS",
@@ -3373,7 +3373,7 @@
     "p3": 1,
     "pout": 0,
     "pos": 211,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "BERARDI_MICHELE",
@@ -3389,7 +3389,7 @@
     "p3": 0,
     "pout": 5,
     "pos": 212,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "AYALA_ARELLANO_EDUARD_EMANUEL",
@@ -3405,7 +3405,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 213,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "BETTONI_DIEGO",
@@ -3421,7 +3421,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 214,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "PRADELLA_NIAL",
@@ -3437,7 +3437,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 215,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "CARRIZO_OLIVARES_LUCIANO",
@@ -3453,7 +3453,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 216,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "GENOVESE_PIETRO",
@@ -3469,7 +3469,7 @@
     "p3": 1,
     "pout": 2,
     "pos": 217,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "TURCO_NICOLAS",
@@ -3485,7 +3485,7 @@
     "p3": 0,
     "pout": 5,
     "pos": 218,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "PEDERSOLI_NOLAN",
@@ -3501,7 +3501,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 219,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "PASIN_GIOVANNI",
@@ -3517,7 +3517,7 @@
     "p3": 1,
     "pout": 1,
     "pos": 220,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "STIBLIK_MAREK",
@@ -3533,7 +3533,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 221,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "GENGHINI_GIACOMO",
@@ -3549,7 +3549,7 @@
     "p3": 1,
     "pout": 1,
     "pos": 222,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "MILETO_LUCA",
@@ -3565,7 +3565,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 223,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "ANDRADE_FERNANDEZ_OMAR",
@@ -3581,7 +3581,7 @@
     "p3": 1,
     "pout": 1,
     "pos": 224,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "SHANNON_HARRISON",
@@ -3597,7 +3597,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 225,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "SCHIRO_JACOPO",
@@ -3613,7 +3613,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 226,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "WILLEMS_SANDER",
@@ -3629,7 +3629,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 227,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "STOPELLI_GABRIELE",
@@ -3645,7 +3645,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 228,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "SHANNON_HARRY",
@@ -3661,7 +3661,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 229,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "MOLLO_GIANMARIA",
@@ -3677,7 +3677,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 230,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "BROMBINI_ENRICO",
@@ -3693,7 +3693,7 @@
     "p3": 0,
     "pout": 6,
     "pos": 231,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "CHINELLATO_MATTIA",
@@ -3709,7 +3709,7 @@
     "p3": 1,
     "pout": 4,
     "pos": 232,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "GUSMEROLI_DANIELE",
@@ -3725,7 +3725,7 @@
     "p3": 0,
     "pout": 3,
     "pos": 233,
-    "trend": -2
+    "trend": 0
   },
   {
     "atleta_id": "RAMPONI_LORENZO",
@@ -3741,7 +3741,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 234,
-    "trend": null
+    "trend": 0
   },
   {
     "atleta_id": "FORTUNA_DAVIDE",
@@ -3757,7 +3757,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 235,
-    "trend": -3
+    "trend": 0
   },
   {
     "atleta_id": "DI_BERNARDO_FABIO",
@@ -3773,7 +3773,7 @@
     "p3": 0,
     "pout": 4,
     "pos": 236,
-    "trend": -3
+    "trend": 0
   },
   {
     "atleta_id": "ALBREHT_BLAZ",
@@ -3789,7 +3789,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 237,
-    "trend": -3
+    "trend": 0
   },
   {
     "atleta_id": "ROSSI_MATTIA",
@@ -3805,7 +3805,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 238,
-    "trend": -3
+    "trend": 0
   },
   {
     "atleta_id": "BERTOLA_LUCA",
@@ -3821,7 +3821,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 239,
-    "trend": -3
+    "trend": 0
   },
   {
     "atleta_id": "PITTA_JACOPO",
@@ -3837,7 +3837,7 @@
     "p3": 0,
     "pout": 2,
     "pos": 240,
-    "trend": -3
+    "trend": 0
   },
   {
     "atleta_id": "COCCI_FILIPPO",
@@ -3853,7 +3853,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 241,
-    "trend": null
+    "trend": 0
   },
   {
     "atleta_id": "ORHOLM_L_NSETH_SINDRE",
@@ -3869,7 +3869,7 @@
     "p3": 0,
     "pout": 1,
     "pos": 242,
-    "trend": -4
+    "trend": 0
   },
   {
     "atleta_id": "TAPPA_SIMONE_FRANCESCO",
@@ -3885,7 +3885,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 243,
-    "trend": -4
+    "trend": 0
   },
   {
     "atleta_id": "ZANGRANDI_PIETRO",
@@ -3901,7 +3901,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 244,
-    "trend": -4
+    "trend": 0
   },
   {
     "atleta_id": "FURLANIS_ANDREA",
@@ -3917,7 +3917,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 245,
-    "trend": -4
+    "trend": 0
   },
   {
     "atleta_id": "PREVEJSEK_MAI",
@@ -3933,7 +3933,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 246,
-    "trend": -4
+    "trend": 0
   },
   {
     "atleta_id": "DALCANALE_MICHELE",
@@ -3949,7 +3949,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 247,
-    "trend": -4
+    "trend": 0
   },
   {
     "atleta_id": "POSTPISCHL_FILIPPO",
@@ -3965,7 +3965,7 @@
     "p3": 0,
     "pout": 0,
     "pos": 248,
-    "trend": -4
+    "trend": 0
   },
   {
     "atleta_id": "CUTRONA_FRANCESCO",
@@ -3981,6 +3981,22 @@
     "p3": 0,
     "pout": 0,
     "pos": 249,
+    "trend": 0
+  },
+  {
+    "atleta_id": "POZZATO_MATTEO",
+    "cognome": "POZZATO",
+    "nome": "MATTEO",
+    "team_id": "VC_SAN_VENDEMIANO",
+    "team_nome": "VC SAN VENDEMIANO",
+    "punti": 15,
+    "vittorie": 1,
+    "gare": 1,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0,
+    "pout": 0,
+    "pos": 250,
     "trend": null
   },
   {
@@ -3996,8 +4012,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 3,
-    "pos": 250,
-    "trend": -5
+    "pos": 251,
+    "trend": -1
   },
   {
     "atleta_id": "HUSENICA_MILAN",
@@ -4012,8 +4028,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 251,
-    "trend": -5
+    "pos": 252,
+    "trend": -1
   },
   {
     "atleta_id": "CALONI_MATTIA",
@@ -4028,8 +4044,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 252,
-    "trend": -5
+    "pos": 253,
+    "trend": -1
   },
   {
     "atleta_id": "SZCZYPKOWSKI_PATRYK",
@@ -4044,8 +4060,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 253,
-    "trend": -5
+    "pos": 254,
+    "trend": -1
   },
   {
     "atleta_id": "SELLA_JACOPO",
@@ -4060,8 +4076,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 254,
-    "trend": -5
+    "pos": 255,
+    "trend": -1
   },
   {
     "atleta_id": "MUGNAI_ANDREA",
@@ -4076,8 +4092,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 255,
-    "trend": -5
+    "pos": 256,
+    "trend": -1
   },
   {
     "atleta_id": "LUPSA_LUKA",
@@ -4092,8 +4108,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 256,
-    "trend": -5
+    "pos": 257,
+    "trend": -1
   },
   {
     "atleta_id": "KLACAR_JOAKIM",
@@ -4108,8 +4124,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 257,
-    "trend": -5
+    "pos": 258,
+    "trend": -1
   },
   {
     "atleta_id": "IACOBELLIS_ENRICO",
@@ -4124,8 +4140,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 258,
-    "trend": -5
+    "pos": 259,
+    "trend": -1
   },
   {
     "atleta_id": "MARDEGAN_BRUNO",
@@ -4140,8 +4156,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 259,
-    "trend": -5
+    "pos": 260,
+    "trend": -1
   },
   {
     "atleta_id": "LINGENHAG_LAURIN",
@@ -4156,8 +4172,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 1,
-    "pos": 260,
-    "trend": -5
+    "pos": 261,
+    "trend": -1
   },
   {
     "atleta_id": "FERNANDEZ_RUIZ_JORGE_LUIS",
@@ -4172,8 +4188,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 261,
-    "trend": -5
+    "pos": 262,
+    "trend": -1
   },
   {
     "atleta_id": "PIRRONE_MATTEO",
@@ -4188,8 +4204,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 262,
-    "trend": -5
+    "pos": 263,
+    "trend": -1
   },
   {
     "atleta_id": "PODO_MASSIMO",
@@ -4204,8 +4220,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 263,
-    "trend": -5
+    "pos": 264,
+    "trend": -1
   },
   {
     "atleta_id": "SCARPIELLO_ANDREA",
@@ -4220,8 +4236,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 264,
-    "trend": -5
+    "pos": 265,
+    "trend": -1
   },
   {
     "atleta_id": "CORNELLA_DANIEL",
@@ -4236,8 +4252,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 265,
-    "trend": -5
+    "pos": 266,
+    "trend": -1
   },
   {
     "atleta_id": "CHITO_ALESSANDRO",
@@ -4252,8 +4268,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 266,
-    "trend": -5
+    "pos": 267,
+    "trend": -1
   },
   {
     "atleta_id": "BASILICO_RICCARDO",
@@ -4268,8 +4284,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 267,
-    "trend": -5
+    "pos": 268,
+    "trend": -1
   },
   {
     "atleta_id": "OCCOFFER_FEDERICO",
@@ -4284,8 +4300,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 5,
-    "pos": 268,
-    "trend": -5
+    "pos": 269,
+    "trend": -1
   },
   {
     "atleta_id": "DI_GIACOMO_GIOELE",
@@ -4300,8 +4316,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 269,
-    "trend": -5
+    "pos": 270,
+    "trend": -1
   },
   {
     "atleta_id": "SPAMPINATO_GIANLUCA",
@@ -4316,8 +4332,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 270,
-    "trend": -5
+    "pos": 271,
+    "trend": -1
   },
   {
     "atleta_id": "BRAMINI_GORETTI_GIORGIO",
@@ -4332,8 +4348,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 1,
-    "pos": 271,
-    "trend": -5
+    "pos": 272,
+    "trend": -1
   },
   {
     "atleta_id": "LEONI_DANIELE",
@@ -4348,8 +4364,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 272,
-    "trend": -5
+    "pos": 273,
+    "trend": -1
   },
   {
     "atleta_id": "HAUGETUN_KRISTIAN",
@@ -4364,8 +4380,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 273,
-    "trend": -5
+    "pos": 274,
+    "trend": -1
   },
   {
     "atleta_id": "FURENES_MADS",
@@ -4380,8 +4396,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 274,
-    "trend": -5
+    "pos": 275,
+    "trend": -1
   },
   {
     "atleta_id": "COLOMBO_ANDREA",
@@ -4396,8 +4412,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 275,
-    "trend": -5
+    "pos": 276,
+    "trend": -1
   },
   {
     "atleta_id": "CASARIN_LUCA",
@@ -4412,8 +4428,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 276,
-    "trend": -5
+    "pos": 277,
+    "trend": -1
   },
   {
     "atleta_id": "ROIJACKERS_MATT",
@@ -4428,8 +4444,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 277,
-    "trend": -5
+    "pos": 278,
+    "trend": -1
   },
   {
     "atleta_id": "SOTO_CERVANTES_ALEJANDRO",
@@ -4444,8 +4460,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 278,
-    "trend": -5
+    "pos": 279,
+    "trend": -1
   },
   {
     "atleta_id": "BERENCSI_BENEDEK",
@@ -4460,8 +4476,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 279,
-    "trend": -5
+    "pos": 280,
+    "trend": -1
   },
   {
     "atleta_id": "INSELVINI_TOMMASO",
@@ -4476,8 +4492,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 280,
-    "trend": -5
+    "pos": 281,
+    "trend": -1
   },
   {
     "atleta_id": "BETTINELLI_FRANCESCO",
@@ -4492,8 +4508,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 281,
-    "trend": -5
+    "pos": 282,
+    "trend": -1
   },
   {
     "atleta_id": "ROVERETTO_SIMONE",
@@ -4508,8 +4524,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 282,
-    "trend": -5
+    "pos": 283,
+    "trend": -1
   },
   {
     "atleta_id": "BENEVIERI_FILIPPO",
@@ -4524,8 +4540,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 283,
-    "trend": -5
+    "pos": 284,
+    "trend": -1
   },
   {
     "atleta_id": "COPPOLINO_EDOARDO_JOE",
@@ -4540,8 +4556,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 284,
-    "trend": -5
+    "pos": 285,
+    "trend": -1
   },
   {
     "atleta_id": "MANCA_SAMUELE",
@@ -4556,8 +4572,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 285,
-    "trend": -5
+    "pos": 286,
+    "trend": -1
   },
   {
     "atleta_id": "DEJAK_LENART",
@@ -4572,8 +4588,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 286,
-    "trend": -5
+    "pos": 287,
+    "trend": -1
   },
   {
     "atleta_id": "POSADA_FRANCO_JOSE_MANUEL",
@@ -4588,8 +4604,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 287,
-    "trend": -5
+    "pos": 288,
+    "trend": -1
   },
   {
     "atleta_id": "MOCCI_EDOARDO",
@@ -4604,8 +4620,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 288,
-    "trend": -5
+    "pos": 289,
+    "trend": -1
   },
   {
     "atleta_id": "TONIZZO_JOELE",
@@ -4620,8 +4636,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 289,
-    "trend": -5
+    "pos": 290,
+    "trend": -1
   },
   {
     "atleta_id": "CATTANEO_FEDERICO",
@@ -4636,8 +4652,8 @@
     "p2": 1,
     "p3": 0,
     "pout": 0,
-    "pos": 290,
-    "trend": null
+    "pos": 291,
+    "trend": -1
   },
   {
     "atleta_id": "COLLINA_RICCARDO",
@@ -4652,8 +4668,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 291,
-    "trend": -6
+    "pos": 292,
+    "trend": -1
   },
   {
     "atleta_id": "NICOSIA_TOMMASO",
@@ -4668,8 +4684,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 292,
-    "trend": -6
+    "pos": 293,
+    "trend": -1
   },
   {
     "atleta_id": "BALDELLI_ALESSANDRO",
@@ -4684,8 +4700,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 293,
-    "trend": -6
+    "pos": 294,
+    "trend": -1
   },
   {
     "atleta_id": "NICCOLINI_STEFANO",
@@ -4700,8 +4716,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 294,
-    "trend": -6
+    "pos": 295,
+    "trend": -1
   },
   {
     "atleta_id": "TAMASHIRO_CAPPELLETTI_KEN_GEO",
@@ -4716,8 +4732,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 295,
-    "trend": -6
+    "pos": 296,
+    "trend": -1
   },
   {
     "atleta_id": "IETTA_EDOARDO",
@@ -4732,8 +4748,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 296,
-    "trend": -6
+    "pos": 297,
+    "trend": -1
   },
   {
     "atleta_id": "SOLAVAGGIONE_PIETRO",
@@ -4748,8 +4764,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 297,
-    "trend": -6
+    "pos": 298,
+    "trend": -1
   },
   {
     "atleta_id": "CONTON_ALESSANDRO",
@@ -4764,8 +4780,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 298,
-    "trend": -6
+    "pos": 299,
+    "trend": -1
   },
   {
     "atleta_id": "MILIS_JODY",
@@ -4780,8 +4796,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 299,
-    "trend": -6
+    "pos": 300,
+    "trend": -1
   },
   {
     "atleta_id": "RESTREPO_LOAIZA_OSCAR_IVAN",
@@ -4796,8 +4812,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 300,
-    "trend": -6
+    "pos": 301,
+    "trend": -1
   },
   {
     "atleta_id": "CONGIU_FILIPPO",
@@ -4812,8 +4828,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 301,
-    "trend": -6
+    "pos": 302,
+    "trend": -1
   },
   {
     "atleta_id": "KROYTOR_IAROSLAV",
@@ -4828,8 +4844,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 302,
-    "trend": -6
+    "pos": 303,
+    "trend": -1
   },
   {
     "atleta_id": "FARSETTI_BRANDO",
@@ -4844,8 +4860,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 303,
-    "trend": -6
+    "pos": 304,
+    "trend": -1
   },
   {
     "atleta_id": "MAJNIC_MAKS",
@@ -4860,8 +4876,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 304,
-    "trend": -6
+    "pos": 305,
+    "trend": -1
   },
   {
     "atleta_id": "DI_BARTOLO_LUIGI",
@@ -4876,8 +4892,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 305,
-    "trend": -6
+    "pos": 306,
+    "trend": -1
   },
   {
     "atleta_id": "BARDIERU_CRISTIAN",
@@ -4892,8 +4908,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 306,
-    "trend": -6
+    "pos": 307,
+    "trend": -1
   },
   {
     "atleta_id": "GONZA_TOMAZ",
@@ -4908,8 +4924,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 307,
-    "trend": -6
+    "pos": 308,
+    "trend": -1
   },
   {
     "atleta_id": "SKORNIAKOV_BORIS",
@@ -4924,8 +4940,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 308,
-    "trend": -6
+    "pos": 309,
+    "trend": -1
   },
   {
     "atleta_id": "STETSIV_ARTUR",
@@ -4940,8 +4956,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 309,
-    "trend": -6
+    "pos": 310,
+    "trend": -1
   },
   {
     "atleta_id": "BUFFOLI_GABRIELE",
@@ -4956,8 +4972,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 0,
-    "pos": 310,
-    "trend": null
+    "pos": 311,
+    "trend": -1
   },
   {
     "atleta_id": "SIEGERS_EMIL",
@@ -4972,8 +4988,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 311,
-    "trend": -7
+    "pos": 312,
+    "trend": -1
   },
   {
     "atleta_id": "MUNARI_RICCARDO",
@@ -4988,8 +5004,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 312,
-    "trend": -7
+    "pos": 313,
+    "trend": -1
   },
   {
     "atleta_id": "MARCHESE_ELIA",
@@ -5004,8 +5020,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 313,
-    "trend": -7
+    "pos": 314,
+    "trend": -1
   },
   {
     "atleta_id": "ALFIER_ARI_IVO",
@@ -5020,8 +5036,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 314,
-    "trend": -7
+    "pos": 315,
+    "trend": -1
   },
   {
     "atleta_id": "MATYASIK_MAKSYMILIAN",
@@ -5036,8 +5052,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 315,
-    "trend": -7
+    "pos": 316,
+    "trend": -1
   },
   {
     "atleta_id": "ROVIRA_ALESSANDRO",
@@ -5052,8 +5068,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 316,
-    "trend": -7
+    "pos": 317,
+    "trend": -1
   },
   {
     "atleta_id": "ORLANDI_GIACOMO",
@@ -5068,8 +5084,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 317,
-    "trend": -7
+    "pos": 318,
+    "trend": -1
   },
   {
     "atleta_id": "BURONI_SIMONE",
@@ -5084,8 +5100,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 318,
-    "trend": -7
+    "pos": 319,
+    "trend": -1
   },
   {
     "atleta_id": "MARZOCCHI_ALESSANDRO",
@@ -5100,8 +5116,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 319,
-    "trend": -7
+    "pos": 320,
+    "trend": -1
   },
   {
     "atleta_id": "BRESOLIN_FEDERICO",
@@ -5116,8 +5132,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 320,
-    "trend": -7
+    "pos": 321,
+    "trend": -1
   },
   {
     "atleta_id": "TAMAGNONE_MATTEO",
@@ -5132,8 +5148,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 321,
-    "trend": -7
+    "pos": 322,
+    "trend": -1
   },
   {
     "atleta_id": "SOLLA_LEONARDO",
@@ -5148,8 +5164,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 322,
-    "trend": -7
+    "pos": 323,
+    "trend": -1
   },
   {
     "atleta_id": "GOIJERT_NOEL",
@@ -5164,8 +5180,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 323,
-    "trend": -7
+    "pos": 324,
+    "trend": -1
   },
   {
     "atleta_id": "CERMENATI_PIETRO",
@@ -5180,8 +5196,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 324,
-    "trend": -7
+    "pos": 325,
+    "trend": -1
   },
   {
     "atleta_id": "DERGANC_ANTON",
@@ -5196,8 +5212,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 325,
-    "trend": -7
+    "pos": 326,
+    "trend": -1
   },
   {
     "atleta_id": "BRAMBILLA_STEFANO",
@@ -5212,8 +5228,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 326,
-    "trend": -7
+    "pos": 327,
+    "trend": -1
   },
   {
     "atleta_id": "SANI_DANIEL",
@@ -5228,8 +5244,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 327,
-    "trend": -7
+    "pos": 328,
+    "trend": -1
   },
   {
     "atleta_id": "GUTIERREZ_CARRASCO_CLAUDIO_DARIO",
@@ -5244,8 +5260,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 328,
-    "trend": -7
+    "pos": 329,
+    "trend": -1
   },
   {
     "atleta_id": "GHIDINI_GIANFILIPPO",
@@ -5260,8 +5276,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 329,
-    "trend": -7
+    "pos": 330,
+    "trend": -1
   },
   {
     "atleta_id": "NATALE_DIEGO",
@@ -5276,8 +5292,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 330,
-    "trend": -7
+    "pos": 331,
+    "trend": -1
   },
   {
     "atleta_id": "MITORAJ_IGOR_JAKUB",
@@ -5292,8 +5308,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 331,
-    "trend": -7
+    "pos": 332,
+    "trend": -1
   },
   {
     "atleta_id": "PIERAZZUOLI_GABRIELE",
@@ -5308,8 +5324,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 332,
-    "trend": -7
+    "pos": 333,
+    "trend": -1
   },
   {
     "atleta_id": "KALAN_MATIC",
@@ -5324,8 +5340,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 333,
-    "trend": -7
+    "pos": 334,
+    "trend": -1
   },
   {
     "atleta_id": "PONTOGLIO_MATTEO",
@@ -5340,8 +5356,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 334,
-    "trend": -7
+    "pos": 335,
+    "trend": -1
   },
   {
     "atleta_id": "ROCCIA_MANUEL",
@@ -5356,8 +5372,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 335,
-    "trend": -7
+    "pos": 336,
+    "trend": -1
   },
   {
     "atleta_id": "CAPODARCA_MATTEO",
@@ -5372,8 +5388,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 336,
-    "trend": -7
+    "pos": 337,
+    "trend": -1
   },
   {
     "atleta_id": "CHINELLO_GIANMARIA",
@@ -5388,8 +5404,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 337,
-    "trend": -7
+    "pos": 338,
+    "trend": -1
   },
   {
     "atleta_id": "GRASIC_ANDRAZ",
@@ -5404,8 +5420,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 338,
-    "trend": -7
+    "pos": 339,
+    "trend": -1
   },
   {
     "atleta_id": "DAL_PUPPO_RICCARDO",
@@ -5420,8 +5436,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 339,
-    "trend": -7
+    "pos": 340,
+    "trend": -1
   },
   {
     "atleta_id": "KANCERS_HELVIJS",
@@ -5436,8 +5452,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 340,
-    "trend": -7
+    "pos": 341,
+    "trend": -1
   },
   {
     "atleta_id": "TURATI_LORENZO",
@@ -5452,8 +5468,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 3,
-    "pos": 341,
-    "trend": -7
+    "pos": 342,
+    "trend": -1
   },
   {
     "atleta_id": "TENTONI_GIOELE",
@@ -5468,8 +5484,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 342,
-    "trend": -7
+    "pos": 343,
+    "trend": -1
   },
   {
     "atleta_id": "SELLATI_DANIELE",
@@ -5484,8 +5500,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 343,
-    "trend": -7
+    "pos": 344,
+    "trend": -1
   },
   {
     "atleta_id": "FOGLI_TOMMASO",
@@ -5500,8 +5516,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 344,
-    "trend": -7
+    "pos": 345,
+    "trend": -1
   },
   {
     "atleta_id": "GABRIELE_MATTEO",
@@ -5516,8 +5532,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 4,
-    "pos": 345,
-    "trend": -7
+    "pos": 346,
+    "trend": -1
   },
   {
     "atleta_id": "CUNICO_THOMAS",
@@ -5532,8 +5548,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 346,
-    "trend": -7
+    "pos": 347,
+    "trend": -1
   },
   {
     "atleta_id": "RANT_LOVRO",
@@ -5548,8 +5564,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 347,
-    "trend": -7
+    "pos": 348,
+    "trend": -1
   },
   {
     "atleta_id": "SCHIAVINATO_GIOVANNI",
@@ -5564,8 +5580,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 348,
-    "trend": -7
+    "pos": 349,
+    "trend": -1
   },
   {
     "atleta_id": "GALFRE_JACOPO",
@@ -5580,8 +5596,8 @@
     "p2": 0,
     "p3": 1,
     "pout": 3,
-    "pos": 349,
-    "trend": -7
+    "pos": 350,
+    "trend": -1
   },
   {
     "atleta_id": "SALM_JANN",
@@ -5596,8 +5612,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 350,
-    "trend": -7
+    "pos": 351,
+    "trend": -1
   },
   {
     "atleta_id": "COATES_BENJAMIN",
@@ -5612,8 +5628,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 351,
-    "trend": -7
+    "pos": 352,
+    "trend": -1
   },
   {
     "atleta_id": "WISHART_EVANDER",
@@ -5628,8 +5644,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 352,
-    "trend": -7
+    "pos": 353,
+    "trend": -1
   },
   {
     "atleta_id": "MILANI_LORENZO",
@@ -5644,8 +5660,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 353,
-    "trend": -7
+    "pos": 354,
+    "trend": -1
   },
   {
     "atleta_id": "WARD_OLIVER",
@@ -5660,8 +5676,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 354,
-    "trend": -7
+    "pos": 355,
+    "trend": -1
   },
   {
     "atleta_id": "ARGENTINO_SALVATORE",
@@ -5676,8 +5692,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 355,
-    "trend": -7
+    "pos": 356,
+    "trend": -1
   },
   {
     "atleta_id": "MARCHESE_GIOELE",
@@ -5692,8 +5708,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 356,
-    "trend": -7
+    "pos": 357,
+    "trend": -1
   },
   {
     "atleta_id": "SORCI_NICOLO",
@@ -5708,8 +5724,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 357,
-    "trend": -7
+    "pos": 358,
+    "trend": -1
   },
   {
     "atleta_id": "SPANJAARD_SJOERD",
@@ -5724,8 +5740,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 358,
-    "trend": -7
+    "pos": 359,
+    "trend": -1
   },
   {
     "atleta_id": "BERBERI_ANGELO",
@@ -5740,8 +5756,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 359,
-    "trend": -7
+    "pos": 360,
+    "trend": -1
   },
   {
     "atleta_id": "ARENA_NICOLO",
@@ -5756,8 +5772,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 360,
-    "trend": -7
+    "pos": 361,
+    "trend": -1
   },
   {
     "atleta_id": "DOBERSCHUTZ_OSKAR",
@@ -5772,8 +5788,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 361,
-    "trend": -7
+    "pos": 362,
+    "trend": -1
   },
   {
     "atleta_id": "PINNA_ROBERTO",
@@ -5788,8 +5804,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 362,
-    "trend": -7
+    "pos": 363,
+    "trend": -1
   },
   {
     "atleta_id": "SERINI_MATTIA",
@@ -5804,8 +5820,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 363,
-    "trend": -7
+    "pos": 364,
+    "trend": -1
   },
   {
     "atleta_id": "QUOTADAMO_FELIPE",
@@ -5820,8 +5836,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 364,
-    "trend": -7
+    "pos": 365,
+    "trend": -1
   },
   {
     "atleta_id": "PASSONI_MICHELE",
@@ -5836,8 +5852,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 365,
-    "trend": -7
+    "pos": 366,
+    "trend": -1
   },
   {
     "atleta_id": "INOUE_YUKI",
@@ -5852,8 +5868,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 366,
-    "trend": -7
+    "pos": 367,
+    "trend": -1
   },
   {
     "atleta_id": "VIERO_FILIPPO",
@@ -5868,8 +5884,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 367,
-    "trend": -7
+    "pos": 368,
+    "trend": -1
   },
   {
     "atleta_id": "ACTIS_SAMUELE",
@@ -5884,8 +5900,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 368,
-    "trend": -7
+    "pos": 369,
+    "trend": -1
   },
   {
     "atleta_id": "TASSI_CESARE",
@@ -5900,8 +5916,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 369,
-    "trend": -7
+    "pos": 370,
+    "trend": -1
   },
   {
     "atleta_id": "BATTISTELLI_PIETRO",
@@ -5916,8 +5932,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 370,
-    "trend": -7
+    "pos": 371,
+    "trend": -1
   },
   {
     "atleta_id": "CIBIN_NICOLO",
@@ -5932,8 +5948,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 371,
-    "trend": -7
+    "pos": 372,
+    "trend": -1
   },
   {
     "atleta_id": "CAVATORTA_LUCA",
@@ -5948,8 +5964,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 372,
-    "trend": -7
+    "pos": 373,
+    "trend": -1
   },
   {
     "atleta_id": "MICANTI_LEONARDO",
@@ -5964,8 +5980,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 373,
-    "trend": -7
+    "pos": 374,
+    "trend": -1
   },
   {
     "atleta_id": "RUFFILLI_ALESSANDRO",
@@ -5980,8 +5996,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 374,
-    "trend": -7
+    "pos": 375,
+    "trend": -1
   },
   {
     "atleta_id": "PAPI_RUBEN",
@@ -5996,8 +6012,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 375,
-    "trend": -7
+    "pos": 376,
+    "trend": -1
   },
   {
     "atleta_id": "OTONICAR_MIHA",
@@ -6012,8 +6028,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 376,
-    "trend": -7
+    "pos": 377,
+    "trend": -1
   },
   {
     "atleta_id": "LO_PICCOLO_DOMENICO",
@@ -6028,8 +6044,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 377,
-    "trend": -7
+    "pos": 378,
+    "trend": -1
   },
   {
     "atleta_id": "SGHERRI_MIRKO",
@@ -6044,8 +6060,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 378,
-    "trend": -7
+    "pos": 379,
+    "trend": -1
   },
   {
     "atleta_id": "DA_CAMPO_GABRIELE",
@@ -6060,8 +6076,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 379,
-    "trend": -7
+    "pos": 380,
+    "trend": -1
   },
   {
     "atleta_id": "ZAMUDIO_PEREZ_GIANLUIGI",
@@ -6076,8 +6092,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 380,
-    "trend": -7
+    "pos": 381,
+    "trend": -1
   },
   {
     "atleta_id": "BELLIN_DAVIDE",
@@ -6092,8 +6108,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 381,
-    "trend": -7
+    "pos": 382,
+    "trend": -1
   },
   {
     "atleta_id": "BANNER_WIL",
@@ -6108,8 +6124,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 382,
-    "trend": -7
+    "pos": 383,
+    "trend": -1
   },
   {
     "atleta_id": "ZECCHIN_RICCARDO",
@@ -6124,8 +6140,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 383,
-    "trend": -7
+    "pos": 384,
+    "trend": -1
   },
   {
     "atleta_id": "ROSSETTO_MATTEO",
@@ -6140,8 +6156,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 384,
-    "trend": -7
+    "pos": 385,
+    "trend": -1
   },
   {
     "atleta_id": "FESTOSI_MARCO",
@@ -6156,8 +6172,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 385,
-    "trend": -7
+    "pos": 386,
+    "trend": -1
   },
   {
     "atleta_id": "TASSI_EDOARDO",
@@ -6172,8 +6188,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 386,
-    "trend": -7
+    "pos": 387,
+    "trend": -1
   },
   {
     "atleta_id": "ASTORRI_MARTINO",
@@ -6188,8 +6204,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 387,
-    "trend": -7
+    "pos": 388,
+    "trend": -1
   },
   {
     "atleta_id": "VILLA_MATTEO",
@@ -6204,8 +6220,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 388,
-    "trend": -7
+    "pos": 389,
+    "trend": -1
   },
   {
     "atleta_id": "BORRE_FABIEN",
@@ -6220,8 +6236,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 389,
-    "trend": -7
+    "pos": 390,
+    "trend": -1
   },
   {
     "atleta_id": "MOTTARELLA_THOMAS",
@@ -6236,8 +6252,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 390,
-    "trend": null
+    "pos": 391,
+    "trend": -1
   },
   {
     "atleta_id": "VIVIANI_ALESSANDRO",
@@ -6252,8 +6268,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 391,
-    "trend": null
+    "pos": 392,
+    "trend": -1
   },
   {
     "atleta_id": "TOFFALORI_LEONARDO",
@@ -6268,8 +6284,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 392,
-    "trend": -9
+    "pos": 393,
+    "trend": -1
   },
   {
     "atleta_id": "PELLONI_MARCELLO",
@@ -6284,8 +6300,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 393,
-    "trend": -9
+    "pos": 394,
+    "trend": -1
   },
   {
     "atleta_id": "ANDREOLI_CALCAGNI_TIMOTHY",
@@ -6300,8 +6316,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 394,
-    "trend": -9
+    "pos": 395,
+    "trend": -1
   },
   {
     "atleta_id": "PIANI_MATTIA",
@@ -6316,8 +6332,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 395,
-    "trend": -9
+    "pos": 396,
+    "trend": -1
   },
   {
     "atleta_id": "MICALI_MATTEO",
@@ -6332,8 +6348,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 396,
-    "trend": -9
+    "pos": 397,
+    "trend": -1
   },
   {
     "atleta_id": "GHISOLI_EDOARDO",
@@ -6348,8 +6364,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 397,
-    "trend": -9
+    "pos": 398,
+    "trend": -1
   },
   {
     "atleta_id": "PERISELLO_ALBERTO",
@@ -6364,8 +6380,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 398,
-    "trend": -9
+    "pos": 399,
+    "trend": -1
   },
   {
     "atleta_id": "GENOVESE_RICCARDO",
@@ -6380,8 +6396,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 399,
-    "trend": -9
+    "pos": 400,
+    "trend": -1
   },
   {
     "atleta_id": "GIOVANNINI_LEONARDO",
@@ -6396,8 +6412,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 400,
-    "trend": -9
+    "pos": 401,
+    "trend": -1
   },
   {
     "atleta_id": "RESEN_JAKOB",
@@ -6412,8 +6428,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 401,
-    "trend": -9
+    "pos": 402,
+    "trend": -1
   },
   {
     "atleta_id": "SANLAVILLE_TRISTAN",
@@ -6428,8 +6444,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 402,
-    "trend": -9
+    "pos": 403,
+    "trend": -1
   },
   {
     "atleta_id": "DOUGLAS_SAVAGE_ZACHARY",
@@ -6444,8 +6460,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 403,
-    "trend": -9
+    "pos": 404,
+    "trend": -1
   },
   {
     "atleta_id": "HVALA_NIK",
@@ -6460,8 +6476,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 404,
-    "trend": -9
+    "pos": 405,
+    "trend": -1
   },
   {
     "atleta_id": "PASTERSKI_FILIP",
@@ -6476,8 +6492,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 405,
-    "trend": -9
+    "pos": 406,
+    "trend": -1
   },
   {
     "atleta_id": "ROTINI_FEDERICO",
@@ -6492,8 +6508,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 406,
-    "trend": -9
+    "pos": 407,
+    "trend": -1
   },
   {
     "atleta_id": "VERONI_RICCARDO",
@@ -6508,8 +6524,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 407,
-    "trend": -9
+    "pos": 408,
+    "trend": -1
   },
   {
     "atleta_id": "CASTELLANI_CESARE",
@@ -6524,8 +6540,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 408,
-    "trend": -9
+    "pos": 409,
+    "trend": -1
   },
   {
     "atleta_id": "NATALE_RICCARDO",
@@ -6540,8 +6556,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 409,
-    "trend": -9
+    "pos": 410,
+    "trend": -1
   },
   {
     "atleta_id": "PERJU_ROSTISLAV",
@@ -6556,8 +6572,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 410,
-    "trend": -9
+    "pos": 411,
+    "trend": -1
   },
   {
     "atleta_id": "FAVERO_LORENZO",
@@ -6572,8 +6588,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 411,
-    "trend": -9
+    "pos": 412,
+    "trend": -1
   },
   {
     "atleta_id": "CUDA_ISACCO",
@@ -6588,8 +6604,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 412,
-    "trend": -9
+    "pos": 413,
+    "trend": -1
   },
   {
     "atleta_id": "SIRIZZOTTI_LEONARDO",
@@ -6604,8 +6620,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 413,
-    "trend": null
+    "pos": 414,
+    "trend": -1
   },
   {
     "atleta_id": "APICELLA_DOMENICO",
@@ -6620,8 +6636,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 414,
-    "trend": -10
+    "pos": 415,
+    "trend": -1
   },
   {
     "atleta_id": "REPSE_URBAN",
@@ -6636,8 +6652,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 415,
-    "trend": -10
+    "pos": 416,
+    "trend": -1
   },
   {
     "atleta_id": "BOLZAN_THOMAS",
@@ -6652,8 +6668,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 416,
-    "trend": -10
+    "pos": 417,
+    "trend": -1
   },
   {
     "atleta_id": "STAROVOITOV_DMYTRO",
@@ -6668,8 +6684,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 417,
-    "trend": -10
+    "pos": 418,
+    "trend": -1
   },
   {
     "atleta_id": "CASABONA_IVAN_ALDO",
@@ -6684,8 +6700,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 418,
-    "trend": -10
+    "pos": 419,
+    "trend": -1
   },
   {
     "atleta_id": "ALTAVILLA_GIORDANO",
@@ -6700,8 +6716,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 419,
-    "trend": -10
+    "pos": 420,
+    "trend": -1
   },
   {
     "atleta_id": "BARTOLOTTA_DANIEL",
@@ -6716,8 +6732,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 420,
-    "trend": -10
+    "pos": 421,
+    "trend": -1
   },
   {
     "atleta_id": "BONVEGNA_CESARE",
@@ -6732,8 +6748,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 421,
-    "trend": -10
+    "pos": 422,
+    "trend": -1
   },
   {
     "atleta_id": "BESANA_EMANUELE",
@@ -6748,8 +6764,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 422,
-    "trend": -10
+    "pos": 423,
+    "trend": -1
   },
   {
     "atleta_id": "DI_LAURO_GIOVANNI",
@@ -6764,8 +6780,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 423,
-    "trend": -10
+    "pos": 424,
+    "trend": -1
   },
   {
     "atleta_id": "ZITNIK_ALEN",
@@ -6780,8 +6796,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 424,
-    "trend": -10
+    "pos": 425,
+    "trend": -1
   },
   {
     "atleta_id": "GERBAUDO_PIETRO",
@@ -6796,8 +6812,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 425,
-    "trend": -10
+    "pos": 426,
+    "trend": -1
   },
   {
     "atleta_id": "NIERI_NICCOLO",
@@ -6812,8 +6828,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 426,
-    "trend": -10
+    "pos": 427,
+    "trend": -1
   },
   {
     "atleta_id": "ORI_ENEA",
@@ -6828,8 +6844,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 427,
-    "trend": -10
+    "pos": 428,
+    "trend": -1
   },
   {
     "atleta_id": "FARAZ_KHATIEB",
@@ -6844,8 +6860,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 428,
-    "trend": -10
+    "pos": 429,
+    "trend": -1
   },
   {
     "atleta_id": "RANDAZZO_VITO",
@@ -6860,8 +6876,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 429,
-    "trend": -10
+    "pos": 430,
+    "trend": -1
   },
   {
     "atleta_id": "SPINOZZI_EMANUELE",
@@ -6876,8 +6892,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 430,
-    "trend": -10
+    "pos": 431,
+    "trend": -1
   },
   {
     "atleta_id": "RADRIZZANI_LUCA",
@@ -6892,8 +6908,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 431,
-    "trend": -10
+    "pos": 432,
+    "trend": -1
   },
   {
     "atleta_id": "POLIUSHKO_SERHII",
@@ -6908,8 +6924,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 432,
-    "trend": -10
+    "pos": 433,
+    "trend": -1
   },
   {
     "atleta_id": "LONGONI_DAVIDE",
@@ -6924,8 +6940,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 433,
-    "trend": null
+    "pos": 434,
+    "trend": -1
   },
   {
     "atleta_id": "D_ADDA_FILIPPO",
@@ -6940,8 +6956,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 434,
-    "trend": -11
+    "pos": 435,
+    "trend": -1
   },
   {
     "atleta_id": "GIUSTACCHINI_NICOLA",
@@ -6956,8 +6972,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 435,
-    "trend": -11
+    "pos": 436,
+    "trend": -1
   },
   {
     "atleta_id": "CUDA_GABRIELE",
@@ -6972,8 +6988,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 2,
-    "pos": 436,
-    "trend": -11
+    "pos": 437,
+    "trend": -1
   },
   {
     "atleta_id": "STEMBAL_DAVID",
@@ -6988,8 +7004,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 437,
-    "trend": -11
+    "pos": 438,
+    "trend": -1
   },
   {
     "atleta_id": "GIUSTOLISI_GIUSEPPE",
@@ -7004,8 +7020,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 438,
-    "trend": -11
+    "pos": 439,
+    "trend": -1
   },
   {
     "atleta_id": "AFFINI_LUDOVICO",
@@ -7020,8 +7036,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 439,
-    "trend": -11
+    "pos": 440,
+    "trend": -1
   },
   {
     "atleta_id": "AMBROSIONI_SIMONE",
@@ -7036,8 +7052,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 440,
-    "trend": -11
+    "pos": 441,
+    "trend": -1
   },
   {
     "atleta_id": "GHELFI_LORENZO_MASSIMO",
@@ -7052,8 +7068,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 441,
-    "trend": -11
+    "pos": 442,
+    "trend": -1
   },
   {
     "atleta_id": "CASAGRANDE_FILIPPO",
@@ -7068,8 +7084,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 442,
-    "trend": -11
+    "pos": 443,
+    "trend": -1
   },
   {
     "atleta_id": "RICCADONA_EDOARDO",
@@ -7084,8 +7100,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 443,
-    "trend": -11
+    "pos": 444,
+    "trend": -1
   },
   {
     "atleta_id": "MANTOVANI_GIULIO",
@@ -7100,8 +7116,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 444,
-    "trend": -11
+    "pos": 445,
+    "trend": -1
   },
   {
     "atleta_id": "ANTONACCI_ALESSANDRO",
@@ -7116,8 +7132,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 445,
-    "trend": -11
+    "pos": 446,
+    "trend": -1
   },
   {
     "atleta_id": "LISORINI_LEONE",
@@ -7132,8 +7148,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 446,
-    "trend": -11
+    "pos": 447,
+    "trend": -1
   },
   {
     "atleta_id": "BENEDETTO_GIOVANNI",
@@ -7148,8 +7164,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 447,
-    "trend": -11
+    "pos": 448,
+    "trend": -1
   },
   {
     "atleta_id": "BOLZONI_SIMONE",
@@ -7164,8 +7180,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 448,
-    "trend": -11
+    "pos": 449,
+    "trend": -1
   },
   {
     "atleta_id": "BONINO_ALESSANDRO",
@@ -7180,8 +7196,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 449,
-    "trend": -11
+    "pos": 450,
+    "trend": -1
   },
   {
     "atleta_id": "TRICA_THEODOR_STEFAN",
@@ -7196,8 +7212,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 450,
-    "trend": -11
+    "pos": 451,
+    "trend": -1
   },
   {
     "atleta_id": "BARATTERO_FILIPPO",
@@ -7212,8 +7228,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 451,
-    "trend": -11
+    "pos": 452,
+    "trend": -1
   },
   {
     "atleta_id": "TAMIETTI_GABRIELE",
@@ -7228,8 +7244,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 1,
-    "pos": 452,
-    "trend": -11
+    "pos": 453,
+    "trend": -1
   },
   {
     "atleta_id": "FIOCCHI_FILIPPO_MARIA",
@@ -7244,8 +7260,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 453,
-    "trend": -11
+    "pos": 454,
+    "trend": -1
   },
   {
     "atleta_id": "FAVILLI_EMANUELE",
@@ -7260,8 +7276,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 454,
-    "trend": -11
+    "pos": 455,
+    "trend": -1
   },
   {
     "atleta_id": "MAGNI_DANIELE",
@@ -7276,8 +7292,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 455,
-    "trend": -11
+    "pos": 456,
+    "trend": -1
   },
   {
     "atleta_id": "OSMETTI_MATTIA",
@@ -7292,8 +7308,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 456,
-    "trend": -11
+    "pos": 457,
+    "trend": -1
   },
   {
     "atleta_id": "LAFACE_GIUSEPPE_PIETRO",
@@ -7308,8 +7324,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 457,
-    "trend": -11
+    "pos": 458,
+    "trend": -1
   },
   {
     "atleta_id": "PELLIS_FLAVIO",
@@ -7324,8 +7340,8 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 458,
-    "trend": null
+    "pos": 459,
+    "trend": -1
   },
   {
     "atleta_id": "ABDELSAMAD_IBRAHIM_MOHAMED_ADAM",
@@ -7340,7 +7356,7 @@
     "p2": 0,
     "p3": 0,
     "pout": 0,
-    "pos": 459,
-    "trend": null
+    "pos": 460,
+    "trend": -1
   }
 ]

@@ -2,7 +2,7 @@
   {
     "team_id": "A_S_D_S_C_PADOVANI",
     "team_nome": "A.S.D. S.C. PADOVANI",
-    "punti": 1810,
+    "punti": 1741,
     "vittorie": 17,
     "p1": 17,
     "p2": 17,
@@ -38,7 +38,7 @@
   {
     "team_id": "TEAM_HOPPLA",
     "team_nome": "TEAM HOPPLA'",
-    "punti": 1146,
+    "punti": 1138,
     "vittorie": 12,
     "p1": 12,
     "p2": 10,
@@ -62,7 +62,7 @@
   {
     "team_id": "BELTRAMI_TSA_TRE_COLLI",
     "team_nome": "BELTRAMI TSA TRE COLLI",
-    "punti": 913,
+    "punti": 867,
     "vittorie": 6,
     "p1": 6,
     "p2": 14,
@@ -74,7 +74,7 @@
   {
     "team_id": "SOLME_OLMO_ARVEDI",
     "team_nome": "SOLME - OLMO - ARVEDI",
-    "punti": 778,
+    "punti": 764,
     "vittorie": 8,
     "p1": 8,
     "p2": 4,
@@ -122,7 +122,7 @@
   {
     "team_id": "MG_K_VIS_COSTRUZIONI_E_AMBIENTE",
     "team_nome": "MG K-VIS COSTRUZIONI E AMBIENTE",
-    "punti": 497,
+    "punti": 466,
     "vittorie": 3,
     "p1": 3,
     "p2": 8,
@@ -254,7 +254,7 @@
   {
     "team_id": "V_C_MENDRISIO",
     "team_nome": "V.C.MENDRISIO",
-    "punti": 282,
+    "punti": 274,
     "vittorie": 2,
     "p1": 2,
     "p2": 1,
@@ -338,7 +338,7 @@
   {
     "team_id": "ASD_G_C_SISSIO_TEAM",
     "team_nome": "ASD G.C. SISSIO TEAM",
-    "punti": 193,
+    "punti": 190,
     "vittorie": 0,
     "p1": 0,
     "p2": 3,
@@ -398,7 +398,7 @@
   {
     "team_id": "GOODSHOP_YOYOGURT",
     "team_nome": "GOODSHOP YOYOGURT",
-    "punti": 132,
+    "punti": 131,
     "vittorie": 2,
     "p1": 2,
     "p2": 1,
@@ -422,7 +422,7 @@
   {
     "team_id": "UCRAINA",
     "team_nome": "UCRAINA",
-    "punti": 129,
+    "punti": 119,
     "vittorie": 1,
     "p1": 1,
     "p2": 0,
@@ -552,18 +552,6 @@
     "pos": 46
   },
   {
-    "team_id": "GS_MALTINTI_LAMPADARI_BANCA_CAMBIANO",
-    "team_nome": "GS MALTINTI LAMPADARI BANCA CAMBIANO",
-    "punti": 78,
-    "vittorie": 1,
-    "p1": 1,
-    "p2": 0,
-    "p3": 0,
-    "pout": 12,
-    "n_atleti": 3,
-    "pos": 47
-  },
-  {
     "team_id": "ARAN_CUCINE_VEJUS",
     "team_nome": "ARAN CUCINE VEJUS",
     "punti": 76,
@@ -573,7 +561,7 @@
     "p3": 1,
     "pout": 9,
     "n_atleti": 4,
-    "pos": 48
+    "pos": 47
   },
   {
     "team_id": "TIROL_KTM_CYCLING_TEAM",
@@ -585,7 +573,7 @@
     "p3": 0,
     "pout": 4,
     "n_atleti": 3,
-    "pos": 49
+    "pos": 48
   },
   {
     "team_id": "WWV_HAGENS_BERMAN_JAYCO",
@@ -597,7 +585,7 @@
     "p3": 0,
     "pout": 9,
     "n_atleti": 5,
-    "pos": 50
+    "pos": 49
   },
   {
     "team_id": "BELTRAMI_TSA_LA_RISORSA_UMANA_VC_RE",
@@ -609,6 +597,18 @@
     "p3": 2,
     "pout": 7,
     "n_atleti": 5,
+    "pos": 50
+  },
+  {
+    "team_id": "GS_MALTINTI_LAMPADARI_BANCA_CAMBIANO",
+    "team_nome": "GS MALTINTI LAMPADARI BANCA CAMBIANO",
+    "punti": 70,
+    "vittorie": 1,
+    "p1": 1,
+    "p2": 0,
+    "p3": 0,
+    "pout": 12,
+    "n_atleti": 3,
     "pos": 51
   },
   {

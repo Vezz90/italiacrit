@@ -1877,5 +1877,620 @@
     "tappe": [],
     "lat": 41.90936,
     "lng": 12.46325
+  },
+  "64_TROFEO_LAIGUEGLIA_2027-03-03": {
+    "raceid": "183291",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183291&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 64° TROFEO LAIGUEGLIA Strada 64° TROFEO LAIGUEGLIA ID Gara: 183291 | <br><b>Data:</b> 03/03/2027 INFORMAZIONI GENERALI Localita: ALBENGA - LAIGUEGLIA <br><b>Provincia:</b> SV <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI Vice <br><b>Direttore di Corsa:</b> VALENTINI NICOLO' <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> EXTRAGIRO RACE S.S.D.A.R.L. <br><b>Indirizzo:</b> VIA DELLA REPUBBLICA, 10 <br><b>CAP:</b> 40027 Citta: MORDANO <br><b>Provincia:</b> BO <br><b>Telefono:</b> 3703363654 <br><b>Email:</b> INFO@EXTRAGIRORACE.IT ISCRIZIONI <br><b>Luogo:</b> EXTRAGIRO RACE S.S.D. a.r.l. <br><b>Indirizzo:</b> VIA DELLA REPUBBLICA, 10, 40027 MORDANO, BO <br><b>Telefono:</b> 3703363654 <br><b>Email:</b> info@extragirorace.it Sito: www.extragirorace.it <br><b>Iscrizioni Dal - Al:</b> 11/02/2027 - 27/02/2027 RITROVO PROVE 1 - 64° TROFEO LAIGUEGLIA <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 03/03/2027 <br><b>Descrizione:</b> Il percorso del 63° Trofeo Laigueglia prevede sostanziali variazioni rispetto alle ultime edizioni. Infatti dopo 62 anni per la prima volta il Trofeo Laigueglia parte da una località diversa, Albenga. Il km0 è posizionato appena fuori dal centro abitato di Albenga, precisamente sulla via Aurelia SS1, la direzione della gara è la medesima della Milano – San Remo. Si transita la prima volta dall’abitato di Laigueglia e, dopo 8,5 km, si imbocca quindi il Capo Mele, (lunghezza di circa 1.7 km, una pendenza media del 4.2-4.3% e picchi che raggiungono il 6.7-7.2%), per poi scendere nell’abitato di Andora da cui, sempre proseguendo sulla SS1, al km 18 di corsa si sale sul Capo Cervo, la pendenza è generalmente modesta, (lunghezza di circa 3,2 km, pendenza media intorno dal 2.4% al 3.7% con punte massime che raggiungono il 5.8%); scendiamo verso l’abitato di San Bartolomeo al Mare per poi giungere a Diano Marina dove al km 22,8 inizia il Capo Berta, (lunghezza di circa 1.9 km, una pendenza me <br><b>Luogo Ritrovo:</b> Albenga (SV) <br><b>Indirizzo Ritrovo:</b> Piazza del Popolo <br><b>Orario Ritrovo:</b> 10:00 <br><b>Luogo Partenza:</b> Via E. D'Aste - Albenga (SV) <br><b>Orario Partenza:</b> 11:25 <br><b>Luogo Arrivo:</b> Corso Badarò Laigueglia (SV) <br><b>Orario Arrivo:</b> 14:10 <br><b>Luogo Verifica:</b> Centro Civico Seimur Piazza San Matteo Laigueglia (SV) dalle 15 alle 16:45 17:00 il 2 febbraio 2027 <br><b>Punto Incontro DS:</b> Centro Civico Seimur Piazza San Matteo Laigueglia (SV) ore 17:00 il 2 febbraio 2027 <br><b>Lunghezza KM:</b> 192,2 Servizi: Ultimi 3km Discesa del Capo Mele lunga circa 2000 metri, strada molto ampia, ultimo chilometro i primi 600 metri sono in leggera discesa ed i restanti 400 metri pianeggianti, di cui a 120 metri dalla linea di arrivo si devia leggermente verso destra e la sede stradale si restringe da 10 metri a 5. AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Albenga (SV)",
+    "indirizzo_ritrovo": "Piazza del Popolo",
+    "orario_partenza": "11:25",
+    "km": "192,2 Servizi: Ultimi 3km Discesa del Capo Mele lunga circa 2000 metri, strada molto ampia, ultimo chilometro i primi 600 metri sono in leggera discesa ed i restanti 400 metri pianeggianti, di cui a 120 metri dalla linea di arrivo si devia leggermente verso destra e la sede stradale si restringe da 10 metri a 5. AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 64° TROFEO LAIGUEGLIA Strada 64° TROFEO LAIGUEGLIA ID Gara: 183291 | Data: 03/03/2027 INFORMAZIONI GENERALI Localita: ALBENGA - LAIGUEGLIA",
+    "location_str": "Piazza del Popolo, Albenga (SV), Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2027-03-03",
+        "descrizione": "Il percorso del 63° Trofeo Laigueglia prevede sostanziali variazioni rispetto alle ultime edizioni. Infatti dopo 62 anni per la prima volta il Trofeo Laigueglia parte da una località diversa, Albenga. Il km0 è posizionato appena fuori dal centro abitato di Albenga, precisamente sulla via Aurelia SS1, la direzione della gara è la  medesima della Milano – San Remo. Si transita la prima volta dall’abitato di Laigueglia e, dopo 8,5 km, si imbocca quindi il Capo Mele, (lunghezza di circa 1.7 km, una pendenza media del 4.2-4.3% e picchi che raggiungono il 6.7-7.2%), per poi scendere nell’abitato di Andora da cui, sempre proseguendo sulla SS1, al km 18 di corsa si sale sul Capo Cervo, la pendenza è generalmente modesta, (lunghezza di circa 3,2 km, pendenza media intorno dal 2.4% al 3.7% con punte massime che raggiungono il 5.8%); scendiamo verso l’abitato di San Bartolomeo al Mare per poi giungere a Diano Marina dove al km 22,8 inizia il Capo Berta, (lunghezza di circa 1.9 km, una pendenza me",
+        "luogo_ritrovo": "Albenga (SV)",
+        "indirizzo_ritrovo": "Piazza del Popolo",
+        "orario_ritrovo": "10:00",
+        "luogo_partenza": "Via E. D'Aste - Albenga (SV)",
+        "orario_partenza": "11:25",
+        "luogo_arrivo": "Corso Badarò Laigueglia (SV)",
+        "orario_arrivo": "14:10",
+        "km": "192,2"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "STRADE_BIANCHE_2027-03-06": {
+    "raceid": "183290",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183290&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara STRADE BIANCHE Strada STRADE BIANCHE ID Gara: 183290 | <br><b>Data:</b> 06/03/2027 INFORMAZIONI GENERALI Localita: SIENA <br><b>Provincia:</b> SI <br><b>Categoria:</b> (1.UWT) un giorno World Tour <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "TIRRENO_ADRIATICO_2027-03-08": {
+    "raceid": "183292",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183292&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara TIRRENO - ADRIATICO Strada TIRRENO - ADRIATICO ID Gara: 183292 | <br><b>Data:</b> 08/03/2027 - 14/03/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> LU <br><b>Categoria:</b> (2.UWT) a tappe World Tour <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "66_GRAN_PREMIO_SAN_GIUSEPPE_2027-03-14": {
+    "raceid": "183199",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183199&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 66° GRAN PREMIO SAN GIUSEPPE Strada 66° GRAN PREMIO SAN GIUSEPPE ID Gara: 183199 | <br><b>Data:</b> 14/03/2027 INFORMAZIONI GENERALI Localita: MONTECASSIANO (MC) <br><b>Provincia:</b> MC <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categorie Ammesse:</b> UNDER 23 tesserati appartenenti a Federazioni affiliate alla F.C.I. e alla U.CI. Minimo 4 e massino 6 corridori per squadra. <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> VELO CLUB MONTECASSIANO A.S.D. <br><b>Indirizzo:</b> P.ZA CINGOLANI 3 <br><b>CAP:</b> 62010 Citta: MONTECASSIANO <br><b>Provincia:</b> MC <br><b>Telefono:</b> 3382015313 <br><b>Email:</b> VELOCLUBMONTECASSIANO@GMAIL.COM ISCRIZIONI <br><b>Luogo:</b> Velo Club Montecassiano <br><b>Indirizzo:</b> Piazza Cingolani 3, 62010 Montecassiano, MC <br><b>Telefono:</b> 338-2015313 <br><b>Email:</b> veloclubmontecassiano@gmail.com <br><b>Iscrizioni Dal - Al:</b> 10/01/2026 - RITROVO PROVE 1 - 66° GRAN PREMIO SAN GIUSEPPE <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 14/03/2027 <br><b>Descrizione:</b> Montecassiano P.zza-Via Garibaldi-Località Annunziata-Viale dei Mori-Via don Ezio Cingolani-Via 8 Marzo - Via G. Deledda -(Stabilimento Balducci Spa-Km.3 tratto turistico)-Indi:Via G.Deledda-Via 8 Marzo-Sant'Anna-Sambucheto-S.S.77-S.Egidio-Bivio Fornaci-ValleCascia-S.R.361-Montecassiano Km.10-Indi:Montecassiano-Bivio Collina-Croce di Vissani-Vissani-Montecassiano-Sambucheto-SS 77-S.Egidio-Bivio Fornaci-Vallecascia-SR 361-Montecassiano Km.19 da ripetere 8 volte. <br><b>Note:</b> Percorso impegnativo per passisti veloci. <br><b>Luogo Ritrovo:</b> Montecassiano (MC) <br><b>Indirizzo Ritrovo:</b> Pizza Unità d'Italia <br><b>Orario Ritrovo:</b> 11:50 <br><b>Luogo Partenza:</b> Via G.Deledda Stabilimento Balducci Spa - Z.I. <br><b>Orario Partenza:</b> 13:15 <br><b>Luogo Arrivo:</b> Montecassiano - Viale Italia <br><b>Orario Arrivo:</b> 17:15 <br><b>Luogo Verifica:</b> 14 Marzo 2024 - 08:30 - 10:00 <br><b>Punto Incontro DS:</b> Ore 10:10 auditorium san marco piazza unita' d'italia <br><b>Lunghezza KM:</b> 162 Servizi: Assistenza meccanica con 3 autovetture, nr. 6 auto per giuria e direzione corsa del Team Racing Service di Bologna, assistenza sanitaria della Croce Gialla Recanati con due ambulanze , un'auto medica e due medici. Radio corsa Team s.c.a offida Transenne e palchi di \"Servizi sportivi Srls\". Scorta tecnica a cura della POLIZIA STRADALE di Macerata e moto club Morrovalle. AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Montecassiano (MC)",
+    "indirizzo_ritrovo": "Pizza Unità d'Italia",
+    "orario_partenza": "13:15",
+    "km": "162 Servizi: Assistenza meccanica con 3 autovetture, nr. 6 auto per giuria e direzione corsa del Team Racing Service di Bologna, assistenza sanitaria della Croce Gialla Recanati con due ambulanze , un'auto medica e due medici. Radio corsa Team s.c.a offida Transenne e palchi di \"Servizi sportivi Srls\". Scorta tecnica a cura della POLIZIA STRADALE di Macerata e moto club Morrovalle. AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 66° GRAN PREMIO SAN GIUSEPPE Strada 66° GRAN PREMIO SAN GIUSEPPE ID Gara: 183199 | Data: 14/03/2027 INFORMAZIONI GENERALI Localita: MONTECASSIANO (MC)",
+    "location_str": "Pizza Unità d'Italia, Montecassiano (MC), Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2027-03-14",
+        "descrizione": "Montecassiano P.zza-Via Garibaldi-Località Annunziata-Viale dei Mori-Via don Ezio Cingolani-Via 8 Marzo - Via G. Deledda -(Stabilimento Balducci Spa-Km.3 tratto turistico)-Indi:Via G.Deledda-Via 8 Marzo-Sant'Anna-Sambucheto-S.S.77-S.Egidio-Bivio Fornaci-ValleCascia-S.R.361-Montecassiano Km.10-Indi:Montecassiano-Bivio Collina-Croce di Vissani-Vissani-Montecassiano-Sambucheto-SS 77-S.Egidio-Bivio Fornaci-Vallecascia-SR 361-Montecassiano Km.19 da ripetere 8 volte.",
+        "luogo_ritrovo": "Montecassiano (MC)",
+        "indirizzo_ritrovo": "Pizza Unità d'Italia",
+        "orario_ritrovo": "11:50",
+        "luogo_partenza": "Via G.Deledda Stabilimento Balducci Spa - Z.I.",
+        "orario_partenza": "13:15",
+        "luogo_arrivo": "Montecassiano - Viale Italia",
+        "orario_arrivo": "17:15",
+        "km": "162"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "MILANO_TORINO_2027-03-17": {
+    "raceid": "183293",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183293&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara MILANO-TORINO Strada MILANO-TORINO ID Gara: 183293 | <br><b>Data:</b> 17/03/2027 INFORMAZIONI GENERALI Localita: Milano - Torino <br><b>Provincia:</b> MI <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "MILANO_SANREMO_2027-03-20": {
+    "raceid": "183294",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183294&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara MILANO-SANREMO Strada MILANO-SANREMO ID Gara: 183294 | <br><b>Data:</b> 20/03/2027 INFORMAZIONI GENERALI Localita: Pavia - Sanremo <br><b>Provincia:</b> PV <br><b>Categoria:</b> (1.UWT) un giorno World Tour <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "SETTIMANA_INTERNAZIONALE_COPPI_E_BARTALI_2027-03-24": {
+    "raceid": "183296",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183296&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara SETTIMANA INTERNAZIONALE COPPI E BARTALI Strada SETTIMANA INTERNAZIONALE COPPI E BARTALI ID Gara: 183296 | <br><b>Data:</b> 24/03/2027 - 28/03/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> BO <br><b>Categoria:</b> (2.1) A tappe Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> GRUPPO SPORTIVO EMILIA S.R.L. <br><b>Indirizzo:</b> VIA M. SERENARI 8 <br><b>CAP:</b> 40033 Citta: CASALECCHIO DI RENO <br><b>Provincia:</b> BO <br><b>Telefono:</b> 3482811612 <br><b>Email:</b> INFO@GSEMILIA.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA M. SERENARI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA M. SERENARI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "88_GIRO_DEL_BELVEDERE_2027-03-29": {
+    "raceid": "183203",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183203&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 88° GIRO DEL BELVEDERE Strada 88° GIRO DEL BELVEDERE ID Gara: 183203 | <br><b>Data:</b> 29/03/2027 INFORMAZIONI GENERALI Localita: VILLA DI VILLA - Frazione di CORDIGNANO - TREVISO <br><b>Provincia:</b> TV <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categorie Ammesse:</b> Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Specifica Gara:</b> 47° Gran Premio BIT <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> PRO BELVEDERE APS <br><b>Indirizzo:</b> PIAZZA IV NOVEMBRE <br><b>CAP:</b> 31016 Citta: CORDIGNANO <br><b>Provincia:</b> TV <br><b>Telefono:</b> 3389920989 <br><b>Email:</b> info@probelvedere.it ISCRIZIONI <br><b>Luogo:</b> PRO BELVEDERE APS <br><b>Indirizzo:</b> c/o Carlet Gianfranco - Via Hermada, 39, 31016 Cordignano, TV <br><b>Telefono:</b> 3497800123 <br><b>Email:</b> teams@probelvedere.it Sito: http://www.girodelbelvedere.it <br><b>Iscrizioni Dal - Al:</b> 01/01/2027 - 25/03/2027 RITROVO PROVE 1 - 88° GIRO DEL BELVEDERE <br><b>Tipo:</b> Corsa singola <br><b>Prova:</b> 1 <br><b>Data:</b> 29/03/2027 <br><b>Descrizione:</b> Il percorso è composto da 3 diversi circuiti. Il primo si snoda su un circuito di 9,4 km comprensivo della piccola salita delle \"Conche\" (circa 1 km al 5% con punta massima 9%). Questo circuito è da ripetersi 8 volte, ed è seguito da 5 giri del secondo circuito, similare al primo ma con una iniziale ulteriore salita (“Piai della Vigna”) di complessivi 500metri con una pendenza che arriva al 15%. La parte finale della gara si sviluppa poi su 2 giri di un circuito di 18,9 km comprendente in avvio nuovamente le salita di “Piai della Vigna” e delle “Conche” e dopo circa 5km la salita che porta a Montaner dal versante di Borgo Canalet della lunghezza di 1,7 km con pendenza media del 12% e punte del 18-20%; segue una breve discesa di 0,8 km che porta ad una nuova breve ma intensa salita (0,5 km con pendenza media 12% e massima 17%). Segue una discesa impegnativa di circa 2,5 km ed un successivo tratto pianeggiante con lieve pendenza favorevole di 6,5 km fino all’arrivo. <br><b>Note:</b> Presentazione Team e Premiazione finale in Villa Mocenigo (200metri dopo la linea di partenza/arrivo). <br><b>Luogo Ritrovo:</b> Scuola Primaria Villa di Villa <br><b>Indirizzo Ritrovo:</b> Via General Cantore - Cordignano (Tv) <br><b>Orario Ritrovo:</b> 08:00 <br><b>Luogo Partenza:</b> Via Doge Alvise IV Mocenigo - Cordignano (Tv) <br><b>Orario Partenza:</b> 13:15 <br><b>Luogo Arrivo:</b> Via Doge Alvise IV Mocenigo - Cordignano (Tv) <br><b>Orario Arrivo:</b> 17:20 <br><b>Luogo Verifica:</b> c/o Scuola Primaria in Via General Cantore (Villa di Villa) - Cordignano (Tv) dalle 08.30 alle 10:30 <br><b>Punto Incontro DS:</b> c/o Scuola Primaria in Via General Cantore (Villa di Villa) - Cordignano (Tv) alle ore 10:45 <br><b>Lunghezza KM:</b> 168 AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": "Scuola Primaria Villa di Villa",
+    "indirizzo_ritrovo": "Via General Cantore - Cordignano (Tv)",
+    "orario_partenza": "13:15",
+    "km": "168 AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 88° GIRO DEL BELVEDERE Strada 88° GIRO DEL BELVEDERE ID Gara: 183203 | Data: 29/03/2027 INFORMAZIONI GENERALI Localita: VILLA DI VILLA - Frazione di CORDIGNANO - TREVISO",
+    "location_str": "Via General Cantore - Cordignano (Tv), Scuola Primaria Villa di Villa, Italia",
+    "tappe": [
+      {
+        "numero": 1,
+        "tipo": "Corsa singola",
+        "data": "2027-03-29",
+        "descrizione": "Il percorso è composto da 3 diversi circuiti. Il primo si snoda su un circuito di 9,4 km comprensivo della piccola salita delle \"Conche\" (circa 1 km al 5% con punta massima 9%). Questo circuito è da ripetersi 8 volte, ed è seguito da 5 giri del secondo circuito, similare al primo ma con una iniziale ulteriore salita (“Piai della Vigna”) di complessivi 500metri con una pendenza che arriva al 15%.  La parte finale della gara si sviluppa poi su 2 giri di un circuito di 18,9 km comprendente in avvio nuovamente le salita di “Piai della Vigna” e delle “Conche” e dopo circa 5km la salita che porta a Montaner dal versante di Borgo Canalet della lunghezza di 1,7 km con pendenza media del 12% e punte del 18-20%; segue una breve discesa di 0,8 km che porta ad una nuova breve ma intensa salita (0,5 km con pendenza media 12% e massima 17%). Segue una discesa impegnativa di circa 2,5 km ed un successivo tratto pianeggiante con lieve pendenza favorevole di 6,5 km fino all’arrivo.",
+        "luogo_ritrovo": "Scuola Primaria Villa di Villa",
+        "indirizzo_ritrovo": "Via General Cantore - Cordignano (Tv)",
+        "orario_ritrovo": "08:00",
+        "luogo_partenza": "Via Doge Alvise IV Mocenigo - Cordignano (Tv)",
+        "orario_partenza": "13:15",
+        "luogo_arrivo": "Via Doge Alvise IV Mocenigo - Cordignano (Tv)",
+        "orario_arrivo": "17:20",
+        "km": "168"
+      }
+    ],
+    "lat": null,
+    "lng": null
+  },
+  "G_P_EMILIA_2027-03-29": {
+    "raceid": "183295",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183295&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara G.P. EMILIA Strada G.P. EMILIA ID Gara: 183295 | <br><b>Data:</b> 29/03/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> BO <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> GRUPPO SPORTIVO EMILIA S.R.L. <br><b>Indirizzo:</b> VIA M. SERENARI 8 <br><b>CAP:</b> 40033 Citta: CASALECCHIO DI RENO <br><b>Provincia:</b> BO <br><b>Telefono:</b> 3482811612 <br><b>Email:</b> INFO@GSEMILIA.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA M. SERENARI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA M. SERENARI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "64_G_P_PALIO_DEL_RECIOTO_2027-03-30": {
+    "raceid": "183204",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183204&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 64° G.P. PALIO DEL RECIOTO Strada 64° G.P. PALIO DEL RECIOTO ID Gara: 183204 | <br><b>Data:</b> 30/03/2027 INFORMAZIONI GENERALI Localita: NEGRAR - VERONA <br><b>Provincia:</b> VR <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> VALPOLICELLA BEST SSD ARL <br><b>Indirizzo:</b> VIA IV NOVEMBRE, 7 <br><b>CAP:</b> 37024 Citta: NEGRAR DI VALPOLICELLA <br><b>Provincia:</b> VR <br><b>Telefono:</b> 3939840825 <br><b>Email:</b> mail@valpolicella.best ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA IV NOVEMBRE, 7",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA IV NOVEMBRE, 7, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "TOUR_OF_THE_ALPS_2027-04-19": {
+    "raceid": "183297",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183297&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara TOUR OF THE ALPS Strada TOUR OF THE ALPS ID Gara: 183297 | <br><b>Data:</b> 19/04/2027 - 23/04/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> TN <br><b>Categoria:</b> (2.Pro) A tappe UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> SPORT ALTO GARDA S.R.L. - SOCIETA' SPORTIVA DILETTANTISTICA <br><b>Indirizzo:</b> VIA S. CATERINA 74/D <br><b>CAP:</b> 38062 Citta: ARCO <br><b>Provincia:</b> TN <br><b>Telefono:</b> 3356932550 <br><b>Email:</b> amministrazione@sportaltogarda.com ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA S. CATERINA 74/D",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA S. CATERINA 74/D, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "80_GRAN_PREMIO_DELLA_LIBERAZIONE_2027-04-25": {
+    "raceid": "183208",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183208&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 80° GRAN PREMIO DELLA LIBERAZIONE Strada 80° GRAN PREMIO DELLA LIBERAZIONE ID Gara: 183208 | <br><b>Data:</b> 25/04/2027 INFORMAZIONI GENERALI Localita: ROMA <br><b>Provincia:</b> RM <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> TERENZI SPORT EVENTI S.S.D. A R.L. <br><b>Indirizzo:</b> VIA PAOLO EMILIO 7 <br><b>CAP:</b> 00192 Citta: ROMA <br><b>Provincia:</b> RM <br><b>Telefono:</b> 3777075965 <br><b>Email:</b> terenzisporteventi@gmail.com ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA PAOLO EMILIO 7",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA PAOLO EMILIO 7, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GIRO_DELL_APPENNINO_2027-04-25": {
+    "raceid": "183298",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183298&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DELL'APPENNINO Strada GIRO DELL'APPENNINO ID Gara: 183298 | <br><b>Data:</b> 25/04/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> GE <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> GIRO DELL'APPENNINO SSD A RL <br><b>Indirizzo:</b> VIA BEATA CHIARA 6 <br><b>CAP:</b> 16164 Citta: GENOVA <br><b>Provincia:</b> GE <br><b>Telefono:</b> 3342112676 <br><b>Email:</b> girodellappennino@uspontedecimo.it ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA BEATA CHIARA 6",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA BEATA CHIARA 6, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GIRO_D_ITALIA_2027-05-08": {
+    "raceid": "183299",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183299&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO D'ITALIA Strada GIRO D'ITALIA ID Gara: 183299 | <br><b>Data:</b> 08/05/2027 - 30/05/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> TS <br><b>Categoria:</b> (2.UWT) a tappe World Tour <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "38_GRAN_PREMIO_INDUSTRIE_DEL_MARMO_2027-05-09": {
+    "raceid": "183210",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183210&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 38° GRAN PREMIO INDUSTRIE DEL MARMO Strada 38° GRAN PREMIO INDUSTRIE DEL MARMO ID Gara: 183210 | <br><b>Data:</b> 09/05/2027 INFORMAZIONI GENERALI Localita: MARINA DI CARRARA <br><b>Provincia:</b> MS <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> ASS. SPORTIVA DILETTANTISTICA S.C. FAUSTO COPPI CARRARA <br><b>Indirizzo:</b> V. G. CARDUCCI 11 BIS <br><b>CAP:</b> 54033 Citta: CARRARA <br><b>Provincia:</b> MS <br><b>Telefono:</b> 0585842901 <br><b>Email:</b> ASDFAUSTOCOPPICARRARA@GMAIL.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "V. G. CARDUCCI 11 BIS",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "V. G. CARDUCCI 11 BIS, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "55_COPPA_DELLA_PACE_52_TROFEO_FRATELLI_ANELLI_2027-06-06": {
+    "raceid": "183215",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183215&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 55^ COPPA DELLA PACE - 52° TROFEO FRATELLI ANELLI Strada 55^ COPPA DELLA PACE - 52° TROFEO FRATELLI ANELLI ID Gara: 183215 | <br><b>Data:</b> 06/06/2027 INFORMAZIONI GENERALI Localita: SANT'ERMETE <br><b>Provincia:</b> RN <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> ASSOCIAZIONE SPORTIVA DILETTANTISTICA PEDALE RIMINESE <br><b>Indirizzo:</b> VIA FLAMINIA, 28 <br><b>CAP:</b> 47923 Citta: RIMINI <br><b>Provincia:</b> RN <br><b>Telefono:</b> 3331277610 <br><b>Email:</b> PEDALERIMINESE@GMAIL.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA FLAMINIA, 28",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA FLAMINIA, 28, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GIRO_D_ITALIA_NEXT_GEN_2027-06-13": {
+    "raceid": "183216",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183216&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO D'ITALIA NEXT GEN Strada GIRO D'ITALIA NEXT GEN ID Gara: 183216 | <br><b>Data:</b> 13/06/2027 - 20/06/2027 INFORMAZIONI GENERALI Localita: VARIE LOCALITA' <br><b>Provincia:</b> MI <br><b>Categoria:</b> (2.2 MU) Under 23 a tappe <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "63_GIRO_CICLISTICO_DELLA_VALLE_D_AOSTA_MONT_BLANC_2027-07-14": {
+    "raceid": "183220",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183220&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 63° GIRO CICLISTICO DELLA VALLE D'AOSTA - MONT BLANC Strada 63° GIRO CICLISTICO DELLA VALLE D'AOSTA - MONT BLANC ID Gara: 183220 | <br><b>Data:</b> 14/07/2027 - 18/07/2027 INFORMAZIONI GENERALI Localita: VARIE LOCALITA' <br><b>Provincia:</b> AO <br><b>Categoria:</b> (2.2 MU) Under 23 a tappe <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": ", , AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 63° GIRO CICLISTICO DELLA VALLE D'AOSTA - MONT BLANC Strada 63° GIRO CICLISTICO DELLA VALLE D'AOSTA - MONT BLANC ID Gara: 183220 | Data: 14/07/2027 - 18/07/2027 INFORMAZIONI GENERALI Localita: VARIE LOCALITA'",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": ", , AGGIUNGI QUESTA GARA AL CALENDARIO Home Ricerca Gare Dettaglio Gara Dettaglio Gara 63° GIRO CICLISTICO DELLA VALLE D'AOSTA - MONT BLANC Strada 63° GIRO CICLISTICO DELLA VALLE D'AOSTA - MONT BLANC ID Gara: 183220 | Data: 14/07/2027 - 18/07/2027 INFORMAZIONI GENERALI Localita: VARIE LOCALITA', Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "84_BASSANO_MONTE_GRAPPA_2027-07-25": {
+    "raceid": "183221",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183221&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 84^ BASSANO - MONTE GRAPPA Strada 84^ BASSANO - MONTE GRAPPA ID Gara: 183221 | <br><b>Data:</b> 25/07/2027 INFORMAZIONI GENERALI Localita: BASSANO DEL GRAPPA - VICENZA <br><b>Provincia:</b> VI <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> VELOCE CLUB BASSANO 1892 A.S. DILETTANTISTICA <br><b>Indirizzo:</b> VIA PIAVE 27 PRESSO VELODROMO MERCANTE <br><b>CAP:</b> 36061 Citta: BASSANO DEL GRAPPA <br><b>Provincia:</b> VI <br><b>Telefono:</b> +393387037523 <br><b>Email:</b> VELOCECLUBBASSANO1892@GMAIL.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA PIAVE 27 PRESSO VELODROMO MERCANTE",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA PIAVE 27 PRESSO VELODROMO MERCANTE, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "PICCOLA_TRE_VALLI_VARESINE_WOMEN_J_2027-07-29": {
+    "raceid": "183520",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183520&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara PICCOLA TRE VALLI VARESINE WOMEN J Strada PICCOLA TRE VALLI VARESINE WOMEN J ID Gara: 183520 | <br><b>Data:</b> 29/07/2027 - 01/08/2027 INFORMAZIONI GENERALI Localita: CASALE LITTA <br><b>Provincia:</b> VA <br><b>Categoria:</b> (2.1 WJ N Cup) <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> DONNE JUNIOR NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> S.C. ALFREDO BINDA S.S.D.R.L. <br><b>Indirizzo:</b> VIA DE CRISTOFORIS 12 <br><b>CAP:</b> 21100 Citta: VARESE <br><b>Provincia:</b> VA <br><b>Telefono:</b> 3381819530 <br><b>Email:</b> BINDA@TREVALLIVARESINE.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA DE CRISTOFORIS 12",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA DE CRISTOFORIS 12, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "51_GRAN_PREMIO_SPORTIVI_DI_POGGIANA_51_TROFEO_BONIN_COSTRUZIONI_GRAN_PREMIO_2G_VERNICIATURA_2027-08-08": {
+    "raceid": "183222",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183222&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 51° GRAN PREMIO SPORTIVI DI POGGIANA - 51° TROFEO BONIN COSTRUZIONI - GRAN PREMIO 2G VERNICIATURA Strada 51° GRAN PREMIO SPORTIVI DI POGGIANA - 51° TROFEO BONIN COSTRUZIONI - GRAN PREMIO 2G VERNICIATURA ID Gara: 183222 | <br><b>Data:</b> 08/08/2027 INFORMAZIONI GENERALI Localita: POGGIANA DI RIESE PIO X - TREVISO <br><b>Provincia:</b> TV <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> U.C. ASOLO BIKE POGGIANA ASS. SPORTIVA DILETTANTISTICA <br><b>Indirizzo:</b> VIA BERNARDI 53 <br><b>CAP:</b> 31039 Citta: RIESE PIO X <br><b>Provincia:</b> TV <br><b>Telefono:</b> 333/6527655-0423485251 <br><b>Email:</b> ASOLOBIKEPOGGIANA@GMAIL.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA BERNARDI 53",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA BERNARDI 53, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "55_GRAN_PREMIO_CAPODARCO_COMUNITA_DI_CAPODARCO_2027-08-16": {
+    "raceid": "183223",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183223&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 55° GRAN PREMIO CAPODARCO - COMUNITA' DI CAPODARCO Strada 55° GRAN PREMIO CAPODARCO - COMUNITA' DI CAPODARCO ID Gara: 183223 | <br><b>Data:</b> 16/08/2027 INFORMAZIONI GENERALI Localita: CAPODARCO DI FERMO - FM <br><b>Provincia:</b> AP <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> A.S.D. G.C. CAPODARCO - COMUNITA' DI CAPODARCO <br><b>Indirizzo:</b> FRAZIONE CAPODARCO - PIAZZA LIBERTA', S.C.N. <br><b>CAP:</b> 63900 Citta: FERMO <br><b>Provincia:</b> FM <br><b>Telefono:</b> 338/8354120 <br><b>Email:</b> INFO@GPCAPODARCO.NET ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "FRAZIONE CAPODARCO - PIAZZA LIBERTA', S.C.N",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "FRAZIONE CAPODARCO - PIAZZA LIBERTA', S.C.N, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "MEMORIAL_MARCO_PANTANI_2027-09-11": {
+    "raceid": "183300",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183300&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara MEMORIAL MARCO PANTANI Strada MEMORIAL MARCO PANTANI ID Gara: 183300 | <br><b>Data:</b> 11/09/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> FC <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> GRUPPO SPORTIVO EMILIA S.R.L. <br><b>Indirizzo:</b> VIA M. SERENARI 8 <br><b>CAP:</b> 40033 Citta: CASALECCHIO DI RENO <br><b>Provincia:</b> BO <br><b>Telefono:</b> 3482811612 <br><b>Email:</b> INFO@GSEMILIA.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA M. SERENARI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA M. SERENARI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "TROFEO_MATTEOTTI_2027-09-12": {
+    "raceid": "183301",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183301&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara TROFEO MATTEOTTI Strada TROFEO MATTEOTTI ID Gara: 183301 | <br><b>Data:</b> 12/09/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> PE <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> TROFEO MATTEOTTI SPORT & EVENTS S.S.D. A R.L. <br><b>Indirizzo:</b> VIA BALILLA 13/14 <br><b>CAP:</b> 65121 Citta: PESCARA <br><b>Provincia:</b> PE <br><b>Telefono:</b> 3486063001 <br><b>Email:</b> stefano.giuliani@ymail.com ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA BALILLA 13/14",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA BALILLA 13/14, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "IL_GIRO_D_ABRUZZO_2027-09-14": {
+    "raceid": "183302",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183302&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara IL GIRO D'ABRUZZO Strada IL GIRO D'ABRUZZO ID Gara: 183302 | <br><b>Data:</b> 14/09/2027 - 17/09/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> PE <br><b>Categoria:</b> (2.1) A tappe Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> A tappe <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GP_INDUSTRIA_ARTIGIANATO_2027-09-26": {
+    "raceid": "183305",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183305&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GP INDUSTRIA & ARTIGIANATO Strada GP INDUSTRIA & ARTIGIANATO ID Gara: 183305 | <br><b>Data:</b> 26/09/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> PT <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> UNIONE CICLISTICA LARCIANESE SSD A R.L <br><b>Indirizzo:</b> VIA ROMA 20 <br><b>CAP:</b> 51036 Citta: LARCIANO <br><b>Provincia:</b> PT <br><b>Telefono:</b> 3349394488 <br><b>Email:</b> info@ciclismolarcianese.it ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA ROMA 20",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA ROMA 20, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "57_RUOTA_D_ORO_95_G_P_FESTA_DEL_PERDONO_2027-09-28": {
+    "raceid": "183226",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183226&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 57^ RUOTA D'ORO - 95° G.P. FESTA DEL PERDONO Strada 57^ RUOTA D'ORO - 95° G.P. FESTA DEL PERDONO ID Gara: 183226 | <br><b>Data:</b> 28/09/2027 INFORMAZIONI GENERALI Localita: TERRANUOVA BRACCIOLINI <br><b>Provincia:</b> AR <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> FUTURA TEAM ASSOCIAZIONE SPORTIVA DILETTANTISTICA <br><b>Indirizzo:</b> VIA MONTEMASSI N.48 <br><b>CAP:</b> 52026 Citta: CASTELFRANCO PIANDISCÒ <br><b>Provincia:</b> AR <br><b>Telefono:</b> 055960679 <br><b>Email:</b> FUTURATEAM2004@GMAIL.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA MONTEMASSI N.48",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA MONTEMASSI N.48, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GIRO_DELLA_TOSCANA_MEMORIAL_ALFREDO_MARTINI_2027-09-29": {
+    "raceid": "183306",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183306&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DELLA TOSCANA - MEMORIAL ALFREDO MARTINI Strada GIRO DELLA TOSCANA - MEMORIAL ALFREDO MARTINI ID Gara: 183306 | <br><b>Data:</b> 29/09/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> PI <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> UNIONE CICLISTICA PECCIOLESE S.S.D. A R.L. <br><b>Indirizzo:</b> VIA ROMA, 7 <br><b>CAP:</b> 56037 Citta: PECCIOLI <br><b>Provincia:</b> PI <br><b>Telefono:</b> 3473317756 <br><b>Email:</b> GIANLUCA@MERLINIMOLESTI.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA ROMA, 7",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA ROMA, 7, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GRAN_PREMIO_CITTA_DI_PECCIOLI_COPPA_SABATINI_2027-09-30": {
+    "raceid": "183307",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183307&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GRAN PREMIO CITTÀ DI PECCIOLI - COPPA SABATINI Strada GRAN PREMIO CITTÀ DI PECCIOLI - COPPA SABATINI ID Gara: 183307 | <br><b>Data:</b> 30/09/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> PI <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> UNIONE CICLISTICA PECCIOLESE S.S.D. A R.L. <br><b>Indirizzo:</b> VIA ROMA, 7 <br><b>CAP:</b> 56037 Citta: PECCIOLI <br><b>Provincia:</b> PI <br><b>Telefono:</b> 3473317756 <br><b>Email:</b> GIANLUCA@MERLINIMOLESTI.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA ROMA, 7",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA ROMA, 7, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "99_IL_LOMBARDIA_UNDER_23_2027-10-02": {
+    "raceid": "183227",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183227&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara 99° IL LOMBARDIA UNDER 23 Strada 99° IL LOMBARDIA UNDER 23 ID Gara: 183227 | <br><b>Data:</b> 02/10/2027 INFORMAZIONI GENERALI Localita: OGGIONO <br><b>Provincia:</b> LC <br><b>Categoria:</b> (1.2 MU) Under 23 <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> ELITE - UNDER 23 NAZ/INT <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> VELO CLUB OGGIONO ASSOCIAZIONE SPORTIVA DILETTANTISTICA <br><b>Indirizzo:</b> VIA PAPA PAOLO VI, 5 <br><b>CAP:</b> 23848 Citta: OGGIONO <br><b>Provincia:</b> LC <br><b>Telefono:</b> 3392071642 <br><b>Email:</b> VELOCLUBOGGIONO@GMAIL.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA PAPA PAOLO VI, 5",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA PAPA PAOLO VI, 5, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GIRO_DELL_EMILIA_2027-10-02": {
+    "raceid": "183308",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183308&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DELL'EMILIA Strada GIRO DELL'EMILIA ID Gara: 183308 | <br><b>Data:</b> 02/10/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> BO <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> GRUPPO SPORTIVO EMILIA S.R.L. <br><b>Indirizzo:</b> VIA M. SERENARI 8 <br><b>CAP:</b> 40033 Citta: CASALECCHIO DI RENO <br><b>Provincia:</b> BO <br><b>Telefono:</b> 3482811612 <br><b>Email:</b> INFO@GSEMILIA.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA M. SERENARI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA M. SERENARI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "COPPA_AGOSTONI_GIRO_DELLE_BRIANZE_2027-10-03": {
+    "raceid": "183309",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183309&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara COPPA AGOSTONI - GIRO DELLE BRIANZE Strada COPPA AGOSTONI - GIRO DELLE BRIANZE ID Gara: 183309 | <br><b>Data:</b> 03/10/2027 INFORMAZIONI GENERALI Localita: lissone <br><b>Provincia:</b> MB <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> SPORT CLUB MOBILI LISSONE SSD ARL <br><b>Indirizzo:</b> VIA SAURO 4/A <br><b>CAP:</b> 20851 Citta: LISSONE <br><b>Provincia:</b> MB <br><b>Telefono:</b> 3332726860 <br><b>Email:</b> INFO@SCMOBILILISSONE.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA SAURO 4/A",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA SAURO 4/A, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "COPPA_BERNOCCHI_GP_BANCO_BPM_2027-10-04": {
+    "raceid": "183311",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183311&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara COPPA BERNOCCHI - GP BANCO BPM Strada COPPA BERNOCCHI - GP BANCO BPM ID Gara: 183311 | <br><b>Data:</b> 04/10/2027 INFORMAZIONI GENERALI Localita: LEGNANO <br><b>Provincia:</b> VA <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> UNIONE SPORTIVA LEGNANESE 1913 SRL SD <br><b>Indirizzo:</b> VIA M.QUADRIO, 22 <br><b>CAP:</b> 20025 Citta: LEGNANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 3516780466 <br><b>Email:</b> U.S.LEGNANESE@VIRGILIO.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA M.QUADRIO, 22",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA M.QUADRIO, 22, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "TRE_VALLI_VARESINE_2027-10-05": {
+    "raceid": "183310",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183310&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara TRE VALLI VARESINE Strada TRE VALLI VARESINE ID Gara: 183310 | <br><b>Data:</b> 05/10/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> VA <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> S.C. ALFREDO BINDA S.S.D.R.L. <br><b>Indirizzo:</b> VIA DE CRISTOFORIS 12 <br><b>CAP:</b> 21100 Citta: VARESE <br><b>Provincia:</b> VA <br><b>Telefono:</b> 3381819530 <br><b>Email:</b> BINDA@TREVALLIVARESINE.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA DE CRISTOFORIS 12",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA DE CRISTOFORIS 12, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GRAN_PIEMONTE_2027-10-07": {
+    "raceid": "183312",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183312&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GRAN PIEMONTE Strada GRAN PIEMONTE ID Gara: 183312 | <br><b>Data:</b> 07/10/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> CN <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "IL_LOMBARDIA_2027-10-09": {
+    "raceid": "183313",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183313&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara IL LOMBARDIA Strada IL LOMBARDIA ID Gara: 183313 | <br><b>Data:</b> 09/10/2027 INFORMAZIONI GENERALI Localita: BERGAMO - COMO <br><b>Provincia:</b> BG <br><b>Categoria:</b> (1.UWT) un giorno World Tour <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> R.C.S. SPORT S.P.A. <br><b>Indirizzo:</b> VIA RIZZOLI 8 <br><b>CAP:</b> 20132 Citta: MILANO <br><b>Provincia:</b> MI <br><b>Telefono:</b> 0225848764 <br><b>Email:</b> CICLISMO.RCSSPORT@RCS.IT ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA RIZZOLI 8",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA RIZZOLI 8, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "GIRO_DEL_VENETO_2027-10-13": {
+    "raceid": "183314",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183314&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GIRO DEL VENETO Strada GIRO DEL VENETO ID Gara: 183314 | <br><b>Data:</b> 13/10/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> VI <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23 <br><b>CAP:</b> 36063 Citta: MAROSTICA <br><b>Provincia:</b> VI <br><b>Telefono:</b> 04441270164 <br><b>Email:</b> INFO@VENTUROSPORT.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA MONTE GRAPPA 23",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA MONTE GRAPPA 23, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
+  },
+  "VENETO_CLASSIC_2027-10-17": {
+    "raceid": "183315",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183315&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara VENETO CLASSIC Strada VENETO CLASSIC ID Gara: 183315 | <br><b>Data:</b> 17/10/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> VI <br><b>Categoria:</b> (1.Pro) UCI ProSeries <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> VENTURO S.S.D. A R.L. <br><b>Indirizzo:</b> VIA MONTE GRAPPA 23 <br><b>CAP:</b> 36063 Citta: MAROSTICA <br><b>Provincia:</b> VI <br><b>Telefono:</b> 04441270164 <br><b>Email:</b> INFO@VENTUROSPORT.COM ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA MONTE GRAPPA 23",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA MONTE GRAPPA 23, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
   }
 }
