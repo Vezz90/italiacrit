@@ -138,6 +138,18 @@ class Stagioni(unittest.TestCase):
                 self.assertEqual(ids.count(buona["id"]), 1, n)
                 self.assertEqual(len(ids), 2 + altre, n)
 
+    def test_corsa_a_tappe_resta_divisa_e_tiene_il_moltiplicatore(self):
+        nome = "74^ COPPA DEL MOBILIO"
+        def riga(data, n, m=2): return {**voce(data, n), "fci_id": "179002", "tipo": "nazionale", "moltiplicatore": m}
+        divise = [riga("2026-10-12", nome + " PRIMA TAPPA"), riga("2026-10-13", nome + " SECONDA TAPPA"), riga("2026-10-13", nome + " CLASSIFICA GENERALE", 3)]
+        (self.dir / "calendar.json").write_text(json.dumps(CAL[2026] + divise), encoding="utf-8")
+        self.giro("2026-10-25", G26, cal={**CAL, 2026: CAL[2026] + [riga("2026-10-13", nome)]})
+        self.assertEqual({g["id"] for g in self.leggi("calendar.json") if "MOBILIO" in g["id"]}, {g["id"] for g in divise})
+        mappa = {"2026-10-12": divise[:1]}   # resta solo la prima tappa: cronometro e gara in linea sono della stessa corsa
+        for n, atteso in ((nome + " - CRONOMETRO", (2, "nazionale")), (nome + " - CLASSIFICA GENERALE", (3, "nazionale")), ("COPPA DEL MOBILIO ALLIEVI", (1, "regionale"))):
+            self.assertEqual(f.resolve_multiplier(n, "2026-10-13", mappa)[:2], atteso, n)
+        self.assertEqual(f.resolve_multiplier(nome + " - CRONOMETRO", "2026-11-13", mappa)[0], 1)
+
     def test_calendario_nuovo_scaricato_subito_anche_se_letto_da_poco(self):
         self.giro("2026-12-31", G26, recente=True)   # la lettura del 25 ottobre risulta fatta adesso, ma il 2027 manca
         self.assertEqual(self.anni, [2026, 2027])

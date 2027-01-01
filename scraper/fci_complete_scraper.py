@@ -1,7 +1,7 @@
 import asyncio, requests, json, re, sys, time, unicodedata, html as HTMLMOD, argparse, logging, os
 from bs4 import BeautifulSoup
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from difflib import SequenceMatcher
 try:
     from .calendar_scraper import scrape_calendar_fci
@@ -204,6 +204,24 @@ def load_user_overrides():
         except: return {}
     return {}
 
+_RIGA_TAPPA = re.compile(r"\b(prologo|(prima|seconda|terza|quarta|quinta|sesta|settima|ottava|nona|decima|\d+) tappa|classifica generale)$")
+
+def nome_senza_tappa(nome) -> str:
+    """Nome della corsa a tappe a cui appartiene una riga del calendario ("" se la riga non e' una tappa)."""
+    n = match_norm(nome)
+    base = _RIGA_TAPPA.sub("", n).strip()
+    return base if base != n and len(base.split()) >= 2 else ""
+
+def tappa_sorella(scraped_norm, race_date, cal_map):
+    """Una tappa della stessa corsa (entro 10 giorni): cronoprologhi e semitappe spesso non hanno una riga loro in calendario."""
+    giorno = datetime.fromisoformat(race_date).date()
+    for diff in sorted(range(-10, 11), key=abs):
+        for entry in cal_map.get((giorno + timedelta(days=diff)).isoformat(), []):
+            base = nome_senza_tappa(entry["nome"])
+            if base and (scraped_norm + " ").startswith(base + " ") and "classifica generale" not in match_norm(entry["nome"]):
+                return entry
+    return None
+
 def resolve_multiplier(race_name_raw, race_date, cal_map):
     """Matching gerarchico: Overrides -> Exact -> Fuzzy -> Keywords."""
     
@@ -243,6 +261,11 @@ def resolve_multiplier(race_name_raw, race_date, cal_map):
                 best_match = entry
         if best_match:
             reason = "fuzzy_match"
+
+    if not best_match:
+        best_match = tappa_sorella(scraped_norm, race_date, cal_map)
+        if best_match:
+            reason = "stage_race_match"
 
     if best_match:
         m = best_match["moltiplicatore"]
@@ -1255,6 +1278,8 @@ async def _giro(anno: int, cambio: bool = False) -> bool:
             # risultati veri finivano solo sotto il nome nuovo). Si aggiorna
             # la riga esistente sul posto invece di crearne una fantasma.
             old = existing_by_fci.get(g.get("fci_id")) if g.get("fci_id") else None
+            if old and nome_senza_tappa(old["nome"]) == match_norm(g["nome"]):
+                continue   # la FCI ha una riga sola per la corsa a tappe: la nostra e' gia' divisa, non va sovrascritta
             if old:
                 old.update(g)
                 existing_ids.add(g["id"])
