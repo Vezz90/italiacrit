@@ -117,7 +117,7 @@ function datiDove({ calendario, oggi, dal, al }) {
   return { dal, al, totale: tutte.length, gare: scelte, discipline: [...new Set(tutte.map(g => g.disc))].sort(), fonti: ['FCI'] };
 }
 
-// prossime gare per categoria (14 giorni): le mostra l'ufficio nella pagina, non escono su Instagram
+// prossime gare per categoria, uomini e donne insieme (14 giorni): le mostra l'ufficio nella pagina, non escono su Instagram
 function codiciCalendario(cat, cx) {
   const t = String(cat || '').toUpperCase(), misto = cx || /M\/F|MULTICATEGORIA|PROMISCUA|TUTTE LE CAT/.test(t), sessi = misto ? ['M', 'F'] : /DONN|FEMMIN|ALLIEVE/.test(t) ? ['F'] : ['M'], b = [];
   if (/MULTICATEGORIA DA ESORD|TUTTE LE CAT/.test(t)) b.push('ES1', 'ES2', 'AL', 'JUN', 'ELI');
@@ -130,7 +130,7 @@ function codiciCalendario(cat, cx) {
 function prossimeGare({ calendario, oggi }) {
   const fine = shift(oggi, 14), out = {}, viste = new Set();
   for (const c of (calendario || []).filter(g => g.data >= oggi && g.data <= fine && g.nome && g.nome.trim() !== '-' && !/POSTICIPAT|ANNULLAT|RINVIAT|SOSPES/i.test(g.nome)).sort((a, b) => a.data.localeCompare(b.data))) {
-    for (const cod of codiciCalendario(c.categoria, c._cx)) {
+    for (const cod of new Set(codiciCalendario(c.categoria, c._cx).map(x => x.slice(0, -2)))) {
       const k = cod + '|' + c.data + '|' + norm(c.nome); if (viste.has(k)) continue; viste.add(k);
       if (!out[cod]) out[cod] = { n: 0, nome: nomeGara(c.nome), data: c.data }; out[cod].n++;
     }

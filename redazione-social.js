@@ -177,8 +177,8 @@
     aggiorna: () => fai('Rileggo risultati e calendario…', async (p, t) => { if (p && aperta(p)) await salvaSeCambiato(p, t); await rileggi(true); }, 'Programmazione'),
     approva: () => cambiaStato('Controllo i dati…', 'approvata'), scarta: () => cambiaStato('Scarto…', 'scartata'), riprendi: () => cambiaStato('Riprendo…', 'da_approvare'),
     salva: () => fai('Salvo e ricontrollo…', salvaSeCambiato),
-    riscrivi: () => fai('L\'Autore sta scrivendo un\'altra versione…', async (p, t) => { await salvaSeCambiato(p, t); metti((await api(`/${encodeURIComponent(p.id)}/testo`, { method: 'POST', body: {} })).proposta); }, 'Autore testi'),
-    scarica: () => fai('Preparo i file…', async p => { (await immagini(p)).forEach((u, i) => { const a = document.createElement('a'); a.href = u; a.download = `${p.id.toLowerCase()}-${i + 1}.jpg`; a.click(); }); }, 'Grafico post'),
+    riscrivi: () => fai('Scrivo un\'altra versione…', async (p, t) => { await salvaSeCambiato(p, t); metti((await api(`/${encodeURIComponent(p.id)}/testo`, { method: 'POST', body: {} })).proposta); }, 'Revisore'),
+    scarica: () => fai('Preparo i file…', async p => { (await immagini(p)).forEach((u, i) => { const a = document.createElement('a'); a.href = u; a.download = `${p.id.toLowerCase()}-${i + 1}.jpg`; a.click(); }); }, 'Grafico'),
     pubblica: () => fai('Pubblico su Instagram…', async (p, t) => {
       const q = await salvaSeCambiato(p, t); if (q.stato !== 'approvata' && q.stato !== 'in_pubblicazione') throw new Error('Hai cambiato il testo: approvalo di nuovo prima di pubblicare');
       const l = await immagini(q); if (!confirm(`Pubblicare ora ${q.kind === 'story' ? 'la storia' : 'il post'} sul profilo Instagram ICS?\n\n${q.titolo}\n${l.length} ${l.length === 1 ? 'immagine' : 'immagini'}`)) return;
@@ -187,7 +187,7 @@
     autore: () => { const v = box().querySelector('#sx-autore').value.trim(); if (v.length < 3) return toast('Scrivi il nome dell\'autore', 'error'); return salvaPermessi([...S.permessi.filter(a => a.autore.toLowerCase() !== v.toLowerCase()), { autore: v, permesso: true, nota: 'Permesso segnato a mano' }]); },
     esclusi: () => { const nomi = box().querySelector('#sx-esclusi').value.split('\n').map(s => s.trim()).filter(Boolean); if (nomi.some(x => x.split(/\s+/).length < 2)) return toast('Scrivi nome e cognome, uno per riga', 'error'); return fai('Salvo l\'elenco…', async (p, t) => { if (p && aperta(p)) await salvaSeCambiato(p, t); S.dati = await api('/esclusi', { method: 'PUT', body: { esclusi: nomi } }); }); },
   };
-  const salvaPermessi = autori => fai('Salvo i permessi…', async () => { S.permessi = (await api('/foto-permessi', { method: 'PUT', body: { autori } })).autori; }, 'Grafico post');
+  const salvaPermessi = autori => fai('Salvo i permessi…', async () => { S.permessi = (await api('/foto-permessi', { method: 'PUT', body: { autori } })).autori; }, 'Grafico');
   async function cambiaVoce(id) {                                           // il testo non salvato si salva prima di cambiare proposta
     const p = scelta(), t = testoOra(); if (p && aperta(p) && t !== undefined && t !== p.testo) await fai('Salvo il testo…', salvaSeCambiato);
     if (S.err) return; S.sel = id; S.n = 0; disegna();
