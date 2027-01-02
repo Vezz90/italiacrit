@@ -22085,110 +22085,6 @@
     "fci_id": "183153"
   },
   {
-    "id": "TROFEO_CITTA_DI_SANGIULIANO_MILANES_VALEVOLE_COME_PROVA_UNICA_DI_CAMPIONATO_PROVINCIALE_2026-05-10",
-    "fci_id": "180845",
-    "nome": "TROFEO CITTÀ DI SANGIULIANO MILANES_Valevole come prova unica di campionato provinciale",
-    "data": "2026-05-10",
-    "tipo": "regionale",
-    "moltiplicatore": 1,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "LOMBARDIA",
-    "categoria": "Esordienti 2° anno",
-    "luogo": "SAN GIULIANO MILANESE"
-  },
-  {
-    "id": "GARA_SU_STRADA_SAMATZAI_2026-05-10",
-    "fci_id": "181760",
-    "nome": "GARA SU  STRADA SAMATZAI",
-    "data": "2026-05-10",
-    "tipo": "regionale",
-    "moltiplicatore": 1,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "SARDEGNA",
-    "categoria": "Promiscua  All - Jun",
-    "luogo": "SAMATZAI"
-  },
-  {
-    "id": "RINVIATA_MEMORIAL_DARIO_E_FRANCESCO_MARRONE_2026-05-28",
-    "fci_id": "180432",
-    "nome": "RINVIATA MEMORIAL DARIO E FRANCESCO MARRONE",
-    "data": "2026-05-28",
-    "tipo": "regionale",
-    "moltiplicatore": 1,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "ABRUZZO",
-    "categoria": "Crono Multicategoria da Esordienti m/f",
-    "luogo": "FOSSACESIA MARINA"
-  },
-  {
-    "id": "36_CASUT_CIMOLAIS_RINVIATA_2026-07-12",
-    "fci_id": "180415",
-    "nome": "36° CASUT - CIMOLAIS - RINVIATA",
-    "data": "2026-07-12",
-    "tipo": "regionale",
-    "moltiplicatore": 1,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "FRIULI VENEZIA GIULIA",
-    "categoria": "Allievi",
-    "luogo": "CIMOLAIS"
-  },
-  {
-    "id": "RINVIATA_21_TROFEO_COMUNE_PIEVE_VERGONTE_2026-08-15",
-    "fci_id": "180137",
-    "nome": "-----RINVIATA---------21° TROFEO COMUNE PIEVE VERGONTE",
-    "data": "2026-08-15",
-    "tipo": "regionale",
-    "moltiplicatore": 1,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "PIEMONTE",
-    "categoria": "Esordienti 1°/2° anno",
-    "luogo": "PIEVE VERGONTE VB"
-  },
-  {
-    "id": "RINVIATA_17_MEMORIAL_MAURIZIO_BERTOLINI_2026-08-15",
-    "fci_id": "180138",
-    "nome": "-----------RINVIATA----------17° MEMORIAL MAURIZIO BERTOLINI",
-    "data": "2026-08-15",
-    "tipo": "regionale",
-    "moltiplicatore": 1,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "PIEMONTE",
-    "categoria": "Allievi",
-    "luogo": "PIEVE VERGONTE VB"
-  },
-  {
-    "id": "RINVIATA_10_TROFEO_DONINI_LOGISTICA_2026-08-15",
-    "fci_id": "180139",
-    "nome": "--------RINVIATA-----------10° TROFEO DONINI LOGISTICA",
-    "data": "2026-08-15",
-    "tipo": "regionale",
-    "moltiplicatore": 1,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "PIEMONTE",
-    "categoria": "Promiscua De - Da",
-    "luogo": "PIEVE VERGONTE VB"
-  },
-  {
-    "id": "GIRO_DI_CAMPANIA_2026-09-20",
-    "fci_id": "182894",
-    "nome": "GIRO DI CAMPANIA",
-    "data": "2026-09-20",
-    "tipo": "internazionale",
-    "moltiplicatore": 3,
-    "campionato_regionale": false,
-    "campionato_italiano": false,
-    "regione": "CAMPANIA",
-    "categoria": "Classe 1 pro",
-    "luogo": "VARIE LOCALITà"
-  },
-  {
     "id": "CHALLENGER_GIRO_DEL_SALENTO_CAROLI_HOTELS_TROFEO_GALLIPOLI_MATINO_2027-02-05",
     "fci_id": "183347",
     "nome": "CHALLENGER GIRO DEL SALENTO - CAROLI HOTELS - TROFEO GALLIPOLI - MATINO",
@@ -22288,7 +22184,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LIGURIA",
     "categoria": "UCI ProSeries",
     "luogo": "ALBENGA - LAIGUEGLIA"
   },
@@ -22314,7 +22210,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "TOSCANA",
     "categoria": "un giorno World Tour",
     "luogo": "SIENA"
   },
@@ -22340,7 +22236,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "TOSCANA",
     "categoria": "a tappe World Tour",
     "luogo": "VARIE LOCALITà"
   },
@@ -22392,7 +22288,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LOMBARDIA",
     "categoria": "Classe 1 pro",
     "luogo": "MILANO - TORINO"
   },
@@ -22431,7 +22327,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LOMBARDIA",
     "categoria": "un giorno World Tour",
     "luogo": "PAVIA - SANREMO"
   },
@@ -22470,7 +22366,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "EMILIA ROMAGNA",
     "categoria": "A tappe Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -22509,7 +22405,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "EMILIA ROMAGNA",
     "categoria": "Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -22704,7 +22600,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "TRENTO",
     "categoria": "A tappe  UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },
@@ -22769,7 +22665,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LIGURIA",
     "categoria": "Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -22925,7 +22821,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "FRIULI VENEZIA GIULIA",
     "categoria": "a tappe World Tour",
     "luogo": "VARIE LOCALITà"
   },
@@ -23744,7 +23640,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "EMILIA ROMAGNA",
     "categoria": "Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -23770,7 +23666,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "ABRUZZO",
     "categoria": "Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -23783,7 +23679,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "ABRUZZO",
     "categoria": "A tappe Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -23796,7 +23692,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LAZIO",
     "categoria": "Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -23822,7 +23718,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "TOSCANA",
     "categoria": "UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },
@@ -23848,7 +23744,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "TOSCANA",
     "categoria": "Classe 1 pro",
     "luogo": "VARIE LOCALITà"
   },
@@ -23861,7 +23757,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "TOSCANA",
     "categoria": "UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },
@@ -24056,7 +23952,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "EMILIA ROMAGNA",
     "categoria": "UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },
@@ -24082,7 +23978,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LOMBARDIA",
     "categoria": "Classe 1 pro",
     "luogo": "LISSONE"
   },
@@ -24095,7 +23991,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LOMBARDIA",
     "categoria": "UCI ProSeries",
     "luogo": "LEGNANO"
   },
@@ -24134,7 +24030,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LOMBARDIA",
     "categoria": "UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },
@@ -24147,7 +24043,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "PIEMONTE",
     "categoria": "UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },
@@ -24160,7 +24056,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "LOMBARDIA",
     "categoria": "un giorno World Tour",
     "luogo": "BERGAMO - COMO"
   },
@@ -24199,7 +24095,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "VENETO",
     "categoria": "UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },
@@ -24212,7 +24108,7 @@
     "moltiplicatore": 3,
     "campionato_regionale": false,
     "campionato_italiano": false,
-    "regione": "",
+    "regione": "VENETO",
     "categoria": "UCI ProSeries",
     "luogo": "VARIE LOCALITà"
   },

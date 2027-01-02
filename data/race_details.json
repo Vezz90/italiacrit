@@ -35225,5 +35225,20 @@
     "tappe": [],
     "lat": null,
     "lng": null
+  },
+  "GRAN_PREMIO_DEL_LAZIO_2027-09-18": {
+    "raceid": "183303",
+    "fci_url": "https://www.federciclismo.it/ricerca-gare/dettaglio-gara/?raceid=183303&site=strada_it",
+    "info": [
+      "Home Ricerca Gare Dettaglio Gara Dettaglio Gara GRAN PREMIO DEL LAZIO Strada GRAN PREMIO DEL LAZIO ID Gara: 183303 | <br><b>Data:</b> 18/09/2027 INFORMAZIONI GENERALI Localita: varie località <br><b>Provincia:</b> FR <br><b>Categoria:</b> (1.1) Classe 1 pro <br><b>Categoria Geografica:</b> Internazionale <br><b>Tipo di Gara:</b> In linea \\ strada <br><b>Tipo di Programma:</b> PROFESSIONISTI <br><b>Approvazione:</b> In fase di approvazione ORGANIZZATORE <br><b>Nome:</b> TERENZI SPORT EVENTI S.S.D. A R.L. <br><b>Indirizzo:</b> VIA PAOLO EMILIO 7 <br><b>CAP:</b> 00192 Citta: ROMA <br><b>Provincia:</b> RM <br><b>Telefono:</b> 3777075965 <br><b>Email:</b> terenzisporteventi@gmail.com ISCRIZIONI <br><b>Indirizzo:</b> , , AGGIUNGI QUESTA GARA AL CALENDARIO"
+    ],
+    "luogo_ritrovo": null,
+    "indirizzo_ritrovo": "VIA PAOLO EMILIO 7",
+    "orario_partenza": null,
+    "km": null,
+    "location_str": "VIA PAOLO EMILIO 7, Italia",
+    "tappe": [],
+    "lat": null,
+    "lng": null
   }
 }
